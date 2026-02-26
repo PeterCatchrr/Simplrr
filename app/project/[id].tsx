@@ -174,7 +174,7 @@ export default function ProjectDetailScreen() {
   const useImage = isImageTheme(bgTheme);
   const containerBg = getBackgroundStyle(bgTheme, colors.background);
   const isDarkBg = bgTheme === "grad-dark" || bgTheme === "img-mountain" || bgTheme === "img-forest";
-  const contentTextColor = isDarkBg ? "#fff" : colors.text;
+  const contentTextColor = isDarkBg ? "#fff" : "#000000";
   const contentSecondaryColor = isDarkBg ? "rgba(255,255,255,0.6)" : colors.textSecondary;
   const contentBorderColor = isDarkBg ? "rgba(255,255,255,0.15)" : colors.border;
 

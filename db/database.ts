@@ -450,6 +450,7 @@ export async function seedDemoData(): Promise<void> {
   const nextWeek = todayEnd + 86400000 * 5;
   const twoDaysAgo = todayEnd - 86400000 * 2;
 
+  const p0Id = generateId();
   const p1Id = generateId();
   const p2Id = generateId();
   const p3Id = generateId();
@@ -476,6 +477,7 @@ export async function seedDemoData(): Promise<void> {
   ];
 
   const projectsList: Project[] = [
+    { id: p0Id, name: "Inbox", emoji: "", notes: "Start here - add your lists, tasks etc", color: "#0760FB", groupId: null, sortOrder: 0, createdAt: now - 120000, backgroundTheme: null },
     { id: p1Id, name: "Work", emoji: "", notes: "Tasks and deadlines for the office", color: "#0760FB", groupId: null, sortOrder: 1, createdAt: now - 100000, backgroundTheme: null },
     { id: p2Id, name: "Personal", emoji: "", notes: "Personal goals and errands", color: "#7159FF", groupId: null, sortOrder: 2, createdAt: now - 50000, backgroundTheme: null },
     { id: p3Id, name: "Shopping", emoji: "", notes: "", color: "#FF9500", groupId: null, sortOrder: 3, createdAt: now - 30000, backgroundTheme: null },

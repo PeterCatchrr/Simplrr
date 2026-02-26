@@ -228,6 +228,13 @@ export default function ListsScreen() {
     ).length;
   }, [tasks]);
 
+  const inboxProject = useMemo(
+    () => projects.find((p) => p.name === "Inbox" && !p.groupId),
+    [projects]
+  );
+
+  const inboxTaskCount = inboxProject ? (taskCounts[inboxProject.id] || 0) : 0;
+
   const ungroupedProjects = useMemo(
     () =>
       projects
@@ -338,15 +345,17 @@ export default function ListsScreen() {
             iconBg={colors.surfaceSecondary}
             label="Inbox"
             subtitle="start here - add your lists, tasks etc"
-            count={inboxTasks.length}
+            count={inboxTaskCount}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.navigate("/(tabs)");
+              if (inboxProject) {
+                router.push({ pathname: "/project/[id]", params: { id: inboxProject.id } });
+              }
             }}
           />
           {ungroupedProjects
             .filter((p) => p.name === "Personal" || p.name === "Shopping")
-            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .filter((p) => p.name !== "Inbox")
             .map((project) => (
               <UserListRow
                 key={project.id}
@@ -430,10 +439,10 @@ export default function ListsScreen() {
               />
             ))}
 
-          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping").length > 0 && (
+          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping" && p.name !== "Inbox").length > 0 && (
             <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: listGroups.length > 0 ? 16 : 0 }]}>Lists</Text>
           )}
-          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping").map((project) => (
+          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping" && p.name !== "Inbox").map((project) => (
             <UserListRow
               key={project.id}
               project={project}
