@@ -32,10 +32,24 @@ export default function TodayScreen() {
     toggleFocus,
     createTask,
     projects,
+    createProject,
+    createListGroup,
   } = useData();
 
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showFabMenu, setShowFabMenu] = useState(false);
+  const [showAddTaskModal, setShowAddTaskModal] = useState(false);
+  const [showAddListModal, setShowAddListModal] = useState(false);
+  const [showAddGroupModal, setShowAddGroupModal] = useState(false);
   const [newTaskText, setNewTaskText] = useState("");
+  const [newListName, setNewListName] = useState("");
+  const [newListColor, setNewListColor] = useState("#0760FB");
+  const [newGroupName, setNewGroupName] = useState("");
+
+  const LIST_COLORS = [
+    "#0760FB", "#7159FF", "#FF5D39", "#FFC734", "#34C759",
+    "#FF9500", "#FF2D55", "#5856D6", "#00C7BE", "#AF52DE",
+    "#8E8E93", "#007AFF",
+  ];
 
   const handleComplete = useCallback(async (id: string) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -54,30 +68,45 @@ export default function TodayScreen() {
     }
   }, [toggleFocus]);
 
-  const handleQuickAdd = useCallback(async (title: string) => {
+  const handleQuickAdd = useCallback(async () => {
+    const trimmed = newTaskText.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const today = new Date();
     today.setHours(23, 59, 59, 999);
-    await createTask(title, null, today.getTime());
-  }, [createTask]);
+    await createTask(trimmed, null, today.getTime());
+    setNewTaskText("");
+    setShowAddTaskModal(false);
+  }, [newTaskText, createTask]);
+
+  const handleCreateList = useCallback(async () => {
+    const trimmed = newListName.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await createProject(trimmed, "list", "", newListColor);
+    setNewListName("");
+    setNewListColor("#0760FB");
+    setShowAddListModal(false);
+  }, [newListName, newListColor, createProject]);
+
+  const handleCreateGroup = useCallback(async () => {
+    const trimmed = newGroupName.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await createListGroup(trimmed);
+    setNewGroupName("");
+    setShowAddGroupModal(false);
+  }, [newGroupName, createListGroup]);
 
   const handleFabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setShowAddModal(true);
-  };
-
-  const handleSubmitTask = () => {
-    const trimmed = newTaskText.trim();
-    if (!trimmed) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    handleQuickAdd(trimmed);
-    setNewTaskText("");
-    setShowAddModal(false);
+    setShowFabMenu(true);
   };
 
   const getProjectName = (projectId: string | null) => {
     if (!projectId) return undefined;
     const project = projects.find((p) => p.id === projectId);
-    return project ? `${project.emoji} ${project.name}` : undefined;
+    return project ? (project.emoji ? `${project.emoji} ${project.name}` : project.name) : undefined;
   };
 
   const sections = [];
@@ -185,20 +214,89 @@ export default function TodayScreen() {
       </Pressable>
 
       <Modal
-        visible={showAddModal}
+        visible={showFabMenu}
         transparent
         animationType="fade"
-        onRequestClose={() => setShowAddModal(false)}
+        onRequestClose={() => setShowFabMenu(false)}
+      >
+        <Pressable style={styles.fabMenuOverlay} onPress={() => setShowFabMenu(false)}>
+          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 80 }]}>
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowAddTaskModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: accent }]}>
+                <Ionicons name="add" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New Task</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Quickly add a task to today
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.fabMenuDivider, { backgroundColor: colors.border }]} />
+
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowAddListModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: "#7159FF" }]}>
+                <Ionicons name="list" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New List</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Organize tasks into a dedicated list
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.fabMenuDivider, { backgroundColor: colors.border }]} />
+
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowAddGroupModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: "#34C759" }]}>
+                <Ionicons name="folder-outline" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New Group</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Group lists by area, such as Work or Home
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showAddTaskModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAddTaskModal(false)}
       >
         <KeyboardAvoidingView
           style={styles.modalOverlay}
           behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
-          <Pressable style={styles.modalBackdrop} onPress={() => setShowAddModal(false)} />
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowAddTaskModal(false)} />
           <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: colors.text }]}>New Task</Text>
-              <Pressable onPress={() => setShowAddModal(false)} hitSlop={10}>
+              <Pressable onPress={() => setShowAddTaskModal(false)} hitSlop={10}>
                 <Ionicons name="close" size={24} color={colors.textSecondary} />
               </Pressable>
             </View>
@@ -208,12 +306,12 @@ export default function TodayScreen() {
               placeholderTextColor={colors.textSecondary}
               value={newTaskText}
               onChangeText={setNewTaskText}
-              onSubmitEditing={handleSubmitTask}
+              onSubmitEditing={handleQuickAdd}
               returnKeyType="done"
               autoFocus
             />
             <Pressable
-              onPress={handleSubmitTask}
+              onPress={handleQuickAdd}
               style={[styles.modalButton, { backgroundColor: accent, opacity: newTaskText.trim().length > 0 ? 1 : 0.5 }]}
               disabled={newTaskText.trim().length === 0}
             >
@@ -221,6 +319,86 @@ export default function TodayScreen() {
             </Pressable>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal
+        visible={showAddListModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAddListModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowAddListModal(false)}>
+          <Pressable
+            style={[styles.modalContent, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text, marginBottom: 20 }]}>New List</Text>
+            <TextInput
+              style={[styles.modalInput, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
+              placeholder="List name"
+              placeholderTextColor={colors.textSecondary}
+              value={newListName}
+              onChangeText={setNewListName}
+              autoFocus
+            />
+            <Text style={[styles.colorLabel, { color: colors.textSecondary }]}>Color</Text>
+            <View style={styles.colorGrid}>
+              {LIST_COLORS.map((color) => (
+                <Pressable key={color} onPress={() => setNewListColor(color)} style={styles.colorOption}>
+                  <View style={[styles.colorDotLg, { backgroundColor: color }, newListColor === color && styles.colorDotSel]} />
+                </Pressable>
+              ))}
+            </View>
+            <View style={styles.buttonRow}>
+              <Pressable style={[styles.btnHalf, { backgroundColor: colors.surfaceSecondary }]} onPress={() => setShowAddListModal(false)}>
+                <Text style={[styles.btnText, { color: colors.text }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.btnHalf, { backgroundColor: accent, opacity: newListName.trim() ? 1 : 0.5 }]}
+                onPress={handleCreateList}
+                disabled={!newListName.trim()}
+              >
+                <Text style={[styles.btnText, { color: "#fff" }]}>Create</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showAddGroupModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAddGroupModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowAddGroupModal(false)}>
+          <Pressable
+            style={[styles.modalContent, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[styles.modalTitle, { color: colors.text, marginBottom: 20 }]}>New Group</Text>
+            <TextInput
+              style={[styles.modalInput, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
+              placeholder="Group name"
+              placeholderTextColor={colors.textSecondary}
+              value={newGroupName}
+              onChangeText={setNewGroupName}
+              autoFocus
+            />
+            <View style={styles.buttonRow}>
+              <Pressable style={[styles.btnHalf, { backgroundColor: colors.surfaceSecondary }]} onPress={() => setShowAddGroupModal(false)}>
+                <Text style={[styles.btnText, { color: colors.text }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.btnHalf, { backgroundColor: accent, opacity: newGroupName.trim() ? 1 : 0.5 }]}
+                onPress={handleCreateGroup}
+                disabled={!newGroupName.trim()}
+              >
+                <Text style={[styles.btnText, { color: "#fff" }]}>Create</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
     </View>
   );
@@ -293,13 +471,59 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 8,
   },
+  fabMenuOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  fabMenuSheet: {
+    position: "absolute",
+    right: 16,
+    borderRadius: 16,
+    padding: 8,
+    width: 280,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  fabMenuItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 12,
+    gap: 12,
+  },
+  fabMenuIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fabMenuTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  fabMenuTitle: {
+    fontSize: 15,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  fabMenuDesc: {
+    fontSize: 12,
+    fontFamily: "Outfit_400Regular",
+  },
+  fabMenuDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 12,
+  },
   modalOverlay: {
     flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "flex-end",
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(0,0,0,0.4)",
   },
   modalContent: {
     borderTopLeftRadius: 20,
@@ -332,6 +556,48 @@ const styles = StyleSheet.create({
   },
   modalButtonText: {
     color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  colorLabel: {
+    fontSize: 14,
+    fontFamily: "Outfit_600SemiBold",
+    marginBottom: 12,
+  },
+  colorGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 24,
+  },
+  colorOption: {
+    padding: 4,
+  },
+  colorDotLg: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  colorDotSel: {
+    borderWidth: 3,
+    borderColor: "#fff",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 3,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  btnHalf: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  btnText: {
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
   },

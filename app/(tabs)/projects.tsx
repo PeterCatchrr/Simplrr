@@ -9,6 +9,7 @@ import {
   TextInput,
   Platform,
   Alert,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -19,18 +20,9 @@ import { useData } from "@/contexts/DataContext";
 import { Project, ListGroup } from "@/types";
 
 const LIST_COLORS = [
-  "#0760FB",
-  "#7159FF",
-  "#FF5D39",
-  "#FFC734",
-  "#34C759",
-  "#FF9500",
-  "#FF2D55",
-  "#5856D6",
-  "#00C7BE",
-  "#AF52DE",
-  "#8E8E93",
-  "#007AFF",
+  "#0760FB", "#7159FF", "#FF5D39", "#FFC734", "#34C759",
+  "#FF9500", "#FF2D55", "#5856D6", "#00C7BE", "#AF52DE",
+  "#8E8E93", "#007AFF",
 ];
 
 function SmartListRow({
@@ -71,7 +63,6 @@ function SmartListRow({
       <Text style={[styles.smartListCount, { color: colors.textSecondary }]}>
         {count}
       </Text>
-      <Feather name="chevron-right" size={16} color={colors.textSecondary} />
     </Pressable>
   );
 }
@@ -180,6 +171,7 @@ export default function ListsScreen() {
     updateListGroup,
     getProjectTaskCounts,
     getSetting,
+    createTask,
   } = useData();
 
   const [showUpcoming, setShowUpcoming] = useState(true);
@@ -192,9 +184,12 @@ export default function ListsScreen() {
 
   const [showCreateListModal, setShowCreateListModal] = useState(false);
   const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [showFabMenu, setShowFabMenu] = useState(false);
   const [newListName, setNewListName] = useState("");
   const [newListColor, setNewListColor] = useState(LIST_COLORS[0]);
   const [newGroupName, setNewGroupName] = useState("");
+  const [newTaskText, setNewTaskText] = useState("");
   const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -272,6 +267,15 @@ export default function ListsScreen() {
     setShowCreateGroupModal(false);
   }, [newGroupName, createListGroup]);
 
+  const handleCreateTask = useCallback(async () => {
+    const trimmed = newTaskText.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await createTask(trimmed, null);
+    setNewTaskText("");
+    setShowCreateTaskModal(false);
+  }, [newTaskText, createTask]);
+
   const handleToggleGroup = useCallback(
     async (group: ListGroup) => {
       Haptics.selectionAsync();
@@ -280,20 +284,34 @@ export default function ListsScreen() {
     [updateListGroup]
   );
 
+  const handleFabPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowFabMenu(true);
+  };
+
+  const handleSearchPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    router.push("/(tabs)/search");
+  };
+
   const topInset = Platform.OS === "web" ? 67 : 0;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView
         contentContainerStyle={{
-          paddingTop: topInset,
+          paddingTop: topInset + 8,
           paddingBottom: Platform.OS === "web" ? 84 : 100,
         }}
         showsVerticalScrollIndicator={false}
       >
-        <View style={[styles.pageHeader, { paddingTop: 8 }]}>
-          <Text style={[styles.pageTitle, { color: colors.text }]}>Lists</Text>
-        </View>
+        <Pressable
+          style={[styles.searchBar, { backgroundColor: colors.surface }]}
+          onPress={handleSearchPress}
+        >
+          <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
+          <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>Quick Find</Text>
+        </Pressable>
 
         <View style={styles.smartListsSection}>
           <SmartListRow
@@ -350,12 +368,6 @@ export default function ListsScreen() {
         <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.userListsSection}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              MY LISTS
-            </Text>
-          </View>
-
           {ungroupedProjects.map((project) => (
             <UserListRow
               key={project.id}
@@ -389,36 +401,125 @@ export default function ListsScreen() {
             </View>
           )}
         </View>
-
-        <View style={styles.bottomActions}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.bottomAction,
-              { opacity: pressed ? 0.6 : 1 },
-            ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowCreateListModal(true);
-            }}
-          >
-            <Ionicons name="add" size={20} color={accent} />
-            <Text style={[styles.bottomActionText, { color: accent }]}>New List</Text>
-          </Pressable>
-          <Pressable
-            style={({ pressed }) => [
-              styles.bottomAction,
-              { opacity: pressed ? 0.6 : 1 },
-            ]}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              setShowCreateGroupModal(true);
-            }}
-          >
-            <Ionicons name="add" size={20} color={accent} />
-            <Text style={[styles.bottomActionText, { color: accent }]}>New Group</Text>
-          </Pressable>
-        </View>
       </ScrollView>
+
+      <Pressable
+        onPress={handleFabPress}
+        style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+      >
+        <Ionicons name="add" size={28} color="#FFFFFF" />
+      </Pressable>
+
+      <Modal
+        visible={showFabMenu}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowFabMenu(false)}
+      >
+        <Pressable style={styles.fabMenuOverlay} onPress={() => setShowFabMenu(false)}>
+          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 80 }]}>
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowCreateTaskModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: accent }]}>
+                <Ionicons name="add" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New Task</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Quickly add a task to your inbox
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.fabMenuDivider, { backgroundColor: colors.border }]} />
+
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowCreateListModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: "#7159FF" }]}>
+                <Ionicons name="list" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New List</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Organize tasks into a dedicated list
+                </Text>
+              </View>
+            </Pressable>
+
+            <View style={[styles.fabMenuDivider, { backgroundColor: colors.border }]} />
+
+            <Pressable
+              style={styles.fabMenuItem}
+              onPress={() => {
+                setShowFabMenu(false);
+                setShowCreateGroupModal(true);
+              }}
+            >
+              <View style={[styles.fabMenuIconWrap, { backgroundColor: "#34C759" }]}>
+                <Ionicons name="folder-outline" size={18} color="#fff" />
+              </View>
+              <View style={styles.fabMenuTextWrap}>
+                <Text style={[styles.fabMenuTitle, { color: colors.text }]}>New Group</Text>
+                <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
+                  Group lists by area, such as Work or Home
+                </Text>
+              </View>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showCreateTaskModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCreateTaskModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowCreateTaskModal(false)} />
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
+            <View style={styles.sheetHeaderRow}>
+              <Text style={[styles.sheetTitle, { color: colors.text }]}>New Task</Text>
+              <Pressable onPress={() => setShowCreateTaskModal(false)} hitSlop={10}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+            <TextInput
+              style={[
+                styles.nameInput,
+                { color: colors.text, backgroundColor: colors.surfaceSecondary },
+              ]}
+              placeholder="What needs to be done?"
+              placeholderTextColor={colors.textSecondary}
+              value={newTaskText}
+              onChangeText={setNewTaskText}
+              onSubmitEditing={handleCreateTask}
+              returnKeyType="done"
+              autoFocus
+            />
+            <Pressable
+              onPress={handleCreateTask}
+              style={[styles.primaryButton, { backgroundColor: accent, opacity: newTaskText.trim().length > 0 ? 1 : 0.5 }]}
+              disabled={newTaskText.trim().length === 0}
+            >
+              <Text style={styles.primaryButtonText}>Add to Inbox</Text>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       <Modal
         visible={showCreateListModal}
@@ -451,7 +552,7 @@ export default function ListsScreen() {
                 <Pressable
                   key={color}
                   onPress={() => setNewListColor(color)}
-                  style={[styles.colorOption]}
+                  style={styles.colorOption}
                 >
                   <View
                     style={[
@@ -732,14 +833,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  pageHeader: {
-    paddingHorizontal: 20,
-    paddingBottom: 16,
+  searchBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginHorizontal: 16,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    gap: 8,
+    marginBottom: 16,
   },
-  pageTitle: {
-    fontSize: 32,
-    fontFamily: "Outfit_700Bold",
-    fontWeight: "700" as const,
+  searchPlaceholder: {
+    fontSize: 16,
+    fontFamily: "Outfit_400Regular",
   },
   smartListsSection: {
     paddingHorizontal: 20,
@@ -748,7 +854,7 @@ const styles = StyleSheet.create({
   smartListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 13,
     gap: 12,
   },
   smartListIcon: {
@@ -760,9 +866,8 @@ const styles = StyleSheet.create({
   },
   smartListLabel: {
     flex: 1,
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
-    fontWeight: "500" as const,
+    fontSize: 17,
+    fontFamily: "Outfit_600SemiBold",
   },
   smartListCount: {
     fontSize: 14,
@@ -776,18 +881,6 @@ const styles = StyleSheet.create({
   },
   userListsSection: {
     paddingHorizontal: 20,
-  },
-  sectionHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontFamily: "Outfit_600SemiBold",
-    fontWeight: "600" as const,
-    letterSpacing: 0.8,
   },
   userListRow: {
     flexDirection: "row",
@@ -804,7 +897,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
-    fontWeight: "500" as const,
   },
   userListCount: {
     fontSize: 14,
@@ -824,7 +916,6 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontFamily: "Outfit_700Bold",
-    fontWeight: "700" as const,
   },
   groupCount: {
     fontSize: 13,
@@ -843,26 +934,74 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
   },
-  bottomActions: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    gap: 4,
+  fab: {
+    position: "absolute",
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#0760FB",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0760FB",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
   },
-  bottomAction: {
+  fabMenuOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  fabMenuSheet: {
+    position: "absolute",
+    right: 16,
+    borderRadius: 16,
+    padding: 8,
+    width: 280,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  fabMenuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    gap: 8,
+    padding: 12,
+    gap: 12,
   },
-  bottomActionText: {
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
-    fontWeight: "500" as const,
+  fabMenuIconWrap: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fabMenuTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  fabMenuTitle: {
+    fontSize: 15,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  fabMenuDesc: {
+    fontSize: 12,
+    fontFamily: "Outfit_400Regular",
+  },
+  fabMenuDivider: {
+    height: StyleSheet.hairlineWidth,
+    marginHorizontal: 12,
   },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "flex-end",
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
   },
   createSheet: {
     borderTopLeftRadius: 20,
@@ -871,10 +1010,15 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     paddingHorizontal: 20,
   },
+  sheetHeaderRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 20,
+  },
   sheetTitle: {
     fontSize: 20,
     fontFamily: "Outfit_700Bold",
-    fontWeight: "700" as const,
     marginBottom: 20,
   },
   nameInput: {
@@ -888,7 +1032,6 @@ const styles = StyleSheet.create({
   colorLabel: {
     fontSize: 14,
     fontFamily: "Outfit_600SemiBold",
-    fontWeight: "600" as const,
     marginBottom: 12,
   },
   colorGrid: {
@@ -927,7 +1070,16 @@ const styles = StyleSheet.create({
   sheetButtonText: {
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
-    fontWeight: "600" as const,
+  },
+  primaryButton: {
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
   },
   optionsHeader: {
     flexDirection: "row",
@@ -944,7 +1096,6 @@ const styles = StyleSheet.create({
   optionLabel: {
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
-    fontWeight: "500" as const,
   },
   optionDivider: {
     height: 1,

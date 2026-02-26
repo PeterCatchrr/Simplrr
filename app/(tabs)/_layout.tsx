@@ -19,10 +19,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} md="list" />
         <Label>Lists</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="search">
-        <Icon sf={{ default: "magnifyingglass", selected: "magnifyingglass" }} md="search" />
-        <Label>Search</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} md="person" />
         <Label>Profile</Label>
@@ -90,11 +86,7 @@ function ClassicTabLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: "Search",
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons name="search-outline" size={size} color={color} />
-          ),
+          href: null,
         }}
       />
       <Tabs.Screen

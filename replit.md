@@ -37,13 +37,20 @@ Clean, minimal, generous padding, large bold headings (Outfit Bold), rounded cor
 
 ## Navigation & Routes
 
-### Tab Bar (4 tabs)
+### Tab Bar (3 visible tabs)
 | Tab | File | Icon |
 |---|---|---|
 | Today | `app/(tabs)/index.tsx` | star (yellow when active) |
 | Lists | `app/(tabs)/projects.tsx` | list |
-| Search | `app/(tabs)/search.tsx` | search |
 | Profile | `app/(tabs)/settings.tsx` | person-circle |
+
+Search is hidden from the tab bar (`href: null`). Accessed via "Quick Find" bar at top of Lists screen, which navigates to `app/(tabs)/search.tsx`.
+
+### FAB Popup Menu
+Both Today and Lists screens have a blue FAB that opens a popup with:
+- **New Task** — adds to inbox (Lists) or today (Today screen)
+- **New List** — opens list creation modal with color picker
+- **New Group** — opens group creation modal
 
 ### Stack Screens
 | Route | File | Description |
