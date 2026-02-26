@@ -67,7 +67,7 @@ function SmartListRow({
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#B0B0B5", marginTop: 1 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 1 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
