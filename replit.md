@@ -6,7 +6,8 @@ Simplrr is a premium cross-platform mobile task manager built with React Native 
 
 Core features:
 - **Today view**: Focus tasks (max 3), today's tasks, InspirationCard (subtle daily quote or verse based on user preference)
-- **Lists**: Smart lists (Inbox, Today, Upcoming, Logbook) + user-created lists with colors & groups
+- **Lists**: Smart lists (Today, Upcoming, Calendar, Brain Dump, Logbook) + user-created lists with colors & groups
+- **Brain Dump**: Quick idea capture screen (tasks without a list), move ideas to lists later
 - **Search**: Live search across task titles, notes, and tags
 - **Profile**: Photo upload, dark/light mode toggle, inspiration preference, settings, data management
 - **Task Detail**: Full editing with subtasks, due dates, tags, notes, list assignment, star/important
@@ -81,7 +82,10 @@ All via `AsyncStorage` in `db/database.ts` under `@simplrr_*` keys.
 User-controlled via `ThemeProvider` in `hooks/useTheme.ts`. Defaults to light (white). Stored in AsyncStorage under `@simplrr_theme`. Toggle in Profile > Appearance section.
 
 ### App Background
-App-wide background image configurable in Profile > Appearance > App Background. Stored as `appBackground` setting. Options: snow (default), forest, desert, mountain, waves, none. Images in `assets/images/bg-*.jpg` at 6% opacity via `ScreenBackground` component. Per-list backgrounds also support image themes (`img-snow`, etc.), gradients, and solid colors via `backgroundTheme` field on `Project`.
+App-wide background image configurable in Profile > Appearance > App Background. Stored as `appBackground` setting. Options: snow (default), forest, mountain, none. Images in `assets/images/bg-*.jpg` at 25% opacity via `ScreenBackground` component. Per-list backgrounds also support image themes (`img-snow`, `img-forest`, `img-mountain`), gradients, and solid colors via `backgroundTheme` field on `Project`.
+
+### Lists Organization
+Groups render above ungrouped Lists on the Lists screen. Lists can be moved into/out of groups via the "..." menu > "Add to Group" / "Move to Group" option. Sign out available in Profile settings.
 
 ### Inspiration
 Shows one item per day (deterministic by day-of-year). Only shows the user's chosen type (quote or verse). Changeable in Profile > Inspiration. No in-card toggle.

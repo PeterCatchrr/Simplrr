@@ -6,17 +6,13 @@ import { useData } from "@/contexts/DataContext";
 const BG_IMAGES: Record<string, any> = {
   snow: require("@/assets/images/bg-snow.jpg"),
   forest: require("@/assets/images/bg-forest.jpg"),
-  desert: require("@/assets/images/bg-desert.jpg"),
   mountain: require("@/assets/images/bg-mountain.jpg"),
-  waves: require("@/assets/images/bg-waves.jpg"),
 };
 
 export const APP_BG_OPTIONS = [
   { key: "snow", label: "Snow" },
   { key: "forest", label: "Forest" },
-  { key: "desert", label: "Desert" },
   { key: "mountain", label: "Mountain" },
-  { key: "waves", label: "Waves" },
   { key: "none", label: "None" },
 ];
 

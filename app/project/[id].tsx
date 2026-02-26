@@ -44,17 +44,13 @@ const BG_GRADIENTS = [
 const BG_IMAGES_MAP: Record<string, any> = {
   "img-snow": require("@/assets/images/bg-snow.jpg"),
   "img-forest": require("@/assets/images/bg-forest.jpg"),
-  "img-desert": require("@/assets/images/bg-desert.jpg"),
   "img-mountain": require("@/assets/images/bg-mountain.jpg"),
-  "img-waves": require("@/assets/images/bg-waves.jpg"),
 };
 
 const BG_IMAGE_OPTIONS = [
   { key: "img-snow", label: "Snow" },
   { key: "img-forest", label: "Forest" },
-  { key: "img-desert", label: "Desert" },
   { key: "img-mountain", label: "Mountain" },
-  { key: "img-waves", label: "Waves" },
 ];
 
 function getBackgroundStyle(theme: string | null | undefined, defaultBg: string) {

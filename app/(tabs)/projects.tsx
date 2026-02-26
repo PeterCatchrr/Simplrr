@@ -248,6 +248,7 @@ export default function ListsScreen() {
   const [showOptionsModal, setShowOptionsModal] = useState(false);
   const [showRenameModal, setShowRenameModal] = useState(false);
   const [showColorModal, setShowColorModal] = useState(false);
+  const [showMoveToGroupModal, setShowMoveToGroupModal] = useState(false);
   const [renameName, setRenameName] = useState("");
   const [renameColor, setRenameColor] = useState("");
 
@@ -391,21 +392,8 @@ export default function ListsScreen() {
         <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.userListsSection}>
-          {ungroupedProjects.length > 0 && (
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Lists</Text>
-          )}
-          {ungroupedProjects.map((project) => (
-            <UserListRow
-              key={project.id}
-              project={project}
-              onPress={() => handleProjectPress(project)}
-              onMore={() => handleProjectMore(project)}
-              taskCount={taskCounts[project.id] || 0}
-            />
-          ))}
-
           {listGroups.length > 0 && (
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: ungroupedProjects.length > 0 ? 16 : 0 }]}>Groups</Text>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Groups</Text>
           )}
           {listGroups
             .sort((a, b) => a.sortOrder - b.sortOrder)
@@ -420,6 +408,19 @@ export default function ListsScreen() {
                 onProjectMore={handleProjectMore}
               />
             ))}
+
+          {ungroupedProjects.length > 0 && (
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: listGroups.length > 0 ? 16 : 0 }]}>Lists</Text>
+          )}
+          {ungroupedProjects.map((project) => (
+            <UserListRow
+              key={project.id}
+              project={project}
+              onPress={() => handleProjectPress(project)}
+              onMore={() => handleProjectMore(project)}
+              taskCount={taskCounts[project.id] || 0}
+            />
+          ))}
 
           {ungroupedProjects.length === 0 && listGroups.length === 0 && (
             <View style={styles.emptyLists}>
@@ -723,6 +724,20 @@ export default function ListsScreen() {
                   <Text style={[styles.optionLabel, { color: colors.text }]}>Duplicate</Text>
                 </Pressable>
 
+                <Pressable
+                  style={styles.optionRow}
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setShowOptionsModal(false);
+                    setShowMoveToGroupModal(true);
+                  }}
+                >
+                  <Feather name="folder" size={20} color={colors.text} />
+                  <Text style={[styles.optionLabel, { color: colors.text }]}>
+                    {selectedProject?.groupId ? "Move to Group" : "Add to Group"}
+                  </Text>
+                </Pressable>
+
                 <View style={[styles.optionDivider, { backgroundColor: colors.border }]} />
 
                 <Pressable
@@ -853,6 +868,65 @@ export default function ListsScreen() {
                 <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Save</Text>
               </Pressable>
             </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showMoveToGroupModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowMoveToGroupModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowMoveToGroupModal(false)}>
+          <Pressable
+            style={[styles.createSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>Move to Group</Text>
+            {selectedProject?.groupId && (
+              <Pressable
+                style={styles.moveGroupRow}
+                onPress={async () => {
+                  if (!selectedProject) return;
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                  await updateProject(selectedProject.id, { groupId: null });
+                  setShowMoveToGroupModal(false);
+                }}
+              >
+                <Feather name="x-circle" size={18} color={colors.destructive} />
+                <Text style={[styles.moveGroupLabel, { color: colors.destructive }]}>Remove from Group</Text>
+              </Pressable>
+            )}
+            {listGroups
+              .sort((a, b) => a.sortOrder - b.sortOrder)
+              .map((group) => {
+                const isCurrentGroup = selectedProject?.groupId === group.id;
+                return (
+                  <Pressable
+                    key={group.id}
+                    style={[styles.moveGroupRow, isCurrentGroup && { opacity: 0.5 }]}
+                    disabled={isCurrentGroup}
+                    onPress={async () => {
+                      if (!selectedProject) return;
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      await updateProject(selectedProject.id, { groupId: group.id });
+                      setShowMoveToGroupModal(false);
+                    }}
+                  >
+                    <Feather name="folder" size={18} color={colors.text} />
+                    <Text style={[styles.moveGroupLabel, { color: colors.text }]}>{group.name}</Text>
+                    {isCurrentGroup && (
+                      <Ionicons name="checkmark" size={18} color={accent} style={{ marginLeft: "auto" }} />
+                    )}
+                  </Pressable>
+                );
+              })}
+            {listGroups.length === 0 && (
+              <Text style={[styles.moveGroupEmpty, { color: colors.textSecondary }]}>
+                No groups yet. Create one with the + button.
+              </Text>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
@@ -1139,5 +1213,21 @@ const styles = StyleSheet.create({
   optionDivider: {
     height: 1,
     marginVertical: 4,
+  },
+  moveGroupRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    gap: 12,
+  },
+  moveGroupLabel: {
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
+  },
+  moveGroupEmpty: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+    textAlign: "center",
+    paddingVertical: 20,
   },
 });
