@@ -7,6 +7,7 @@ export interface Project {
   groupId: string | null;
   sortOrder: number;
   createdAt: number;
+  backgroundTheme: string | null;
 }
 
 export interface ListGroup {

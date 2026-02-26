@@ -71,7 +71,7 @@ export default function SearchScreen() {
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   };
 
-  const topInset = Platform.OS === "web" ? 67 : 0;
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   const allItems = groupedResults.flatMap((group) => [
     { type: "header" as const, title: group.title, id: `header-${group.title}`, task: null as Task | null },

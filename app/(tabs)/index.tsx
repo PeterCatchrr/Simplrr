@@ -107,7 +107,7 @@ export default function TodayScreen() {
   const getProjectName = (projectId: string | null) => {
     if (!projectId) return undefined;
     const project = projects.find((p) => p.id === projectId);
-    return project ? (project.emoji ? `${project.emoji} ${project.name}` : project.name) : undefined;
+    return project ? project.name : undefined;
   };
 
   const sections = [];
@@ -161,7 +161,7 @@ export default function TodayScreen() {
     </View>
   );
 
-  const topInset = Platform.OS === "web" ? 67 : 0;
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <ScreenBackground>
@@ -328,10 +328,13 @@ export default function TodayScreen() {
         animationType="fade"
         onRequestClose={() => setShowAddListModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowAddListModal(false)}>
-          <Pressable
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowAddListModal(false)} />
+          <View
             style={[styles.modalContent, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
           >
             <Text style={[styles.modalTitle, { color: colors.text, marginBottom: 20 }]}>New List</Text>
             <TextInput
@@ -362,8 +365,8 @@ export default function TodayScreen() {
                 <Text style={[styles.btnText, { color: "#fff" }]}>Create</Text>
               </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
@@ -372,10 +375,13 @@ export default function TodayScreen() {
         animationType="fade"
         onRequestClose={() => setShowAddGroupModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowAddGroupModal(false)}>
-          <Pressable
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowAddGroupModal(false)} />
+          <View
             style={[styles.modalContent, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
           >
             <Text style={[styles.modalTitle, { color: colors.text, marginBottom: 20 }]}>New Group</Text>
             <TextInput
@@ -398,8 +404,8 @@ export default function TodayScreen() {
                 <Text style={[styles.btnText, { color: "#fff" }]}>Create</Text>
               </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScreenBackground>
   );

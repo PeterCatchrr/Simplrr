@@ -54,6 +54,7 @@ export async function createProject(
     groupId: groupId || null,
     sortOrder: maxSort + 1,
     createdAt: Date.now(),
+    backgroundTheme: null,
   };
   projects.push(project);
   await setAll(KEYS.projects, projects);
@@ -62,7 +63,7 @@ export async function createProject(
 
 export async function updateProject(
   id: string,
-  updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder">>
+  updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder" | "backgroundTheme">>
 ): Promise<void> {
   const projects = await getAll<Project>(KEYS.projects);
   const idx = projects.findIndex((p) => p.id === id);
@@ -475,10 +476,10 @@ export async function seedDemoData(): Promise<void> {
   ];
 
   const projectsList: Project[] = [
-    { id: p1Id, name: "Work", emoji: "briefcase", notes: "Tasks and deadlines for the office", color: "#0760FB", groupId: null, sortOrder: 1, createdAt: now - 100000 },
-    { id: p2Id, name: "Personal", emoji: "heart", notes: "Personal goals and errands", color: "#7159FF", groupId: null, sortOrder: 2, createdAt: now - 50000 },
-    { id: p3Id, name: "Shopping", emoji: "cart", notes: "", color: "#FF9500", groupId: null, sortOrder: 3, createdAt: now - 30000 },
-    { id: p4Id, name: "App Ideas", emoji: "bulb", notes: "Cool app concepts to explore", color: "#34C759", groupId: g1Id, sortOrder: 1, createdAt: now - 20000 },
+    { id: p1Id, name: "Work", emoji: "", notes: "Tasks and deadlines for the office", color: "#0760FB", groupId: null, sortOrder: 1, createdAt: now - 100000, backgroundTheme: null },
+    { id: p2Id, name: "Personal", emoji: "", notes: "Personal goals and errands", color: "#7159FF", groupId: null, sortOrder: 2, createdAt: now - 50000, backgroundTheme: null },
+    { id: p3Id, name: "Shopping", emoji: "", notes: "", color: "#FF9500", groupId: null, sortOrder: 3, createdAt: now - 30000, backgroundTheme: null },
+    { id: p4Id, name: "App Ideas", emoji: "", notes: "Cool app concepts to explore", color: "#34C759", groupId: g1Id, sortOrder: 1, createdAt: now - 20000, backgroundTheme: null },
   ];
 
   const t1 = generateId();

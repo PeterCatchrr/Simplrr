@@ -206,7 +206,7 @@ export default function SmartListScreen() {
                   style={[
                     styles.checkbox,
                     {
-                      borderColor: isCompleted ? accent : colors.border,
+                      borderColor: isCompleted ? accent : colors.textSecondary,
                       backgroundColor: isCompleted ? accent : "transparent",
                     },
                   ]}

@@ -303,7 +303,7 @@ export default function ListsScreen() {
     router.push("/(tabs)/search");
   };
 
-  const topInset = Platform.OS === "web" ? 67 : 0;
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <ScreenBackground>
@@ -549,11 +549,12 @@ export default function ListsScreen() {
         animationType="fade"
         onRequestClose={() => setShowCreateListModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowCreateListModal(false)}>
-          <Pressable
-            style={[styles.createSheet, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-          >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowCreateListModal(false)} />
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>New List</Text>
 
             <TextInput
@@ -605,8 +606,8 @@ export default function ListsScreen() {
                 <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Create</Text>
               </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
@@ -615,11 +616,12 @@ export default function ListsScreen() {
         animationType="fade"
         onRequestClose={() => setShowCreateGroupModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowCreateGroupModal(false)}>
-          <Pressable
-            style={[styles.createSheet, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-          >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowCreateGroupModal(false)} />
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>New Group</Text>
 
             <TextInput
@@ -652,8 +654,8 @@ export default function ListsScreen() {
                 <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Create</Text>
               </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal

@@ -15,7 +15,7 @@ interface DataContextValue {
   isLoading: boolean;
   refreshAll: () => Promise<void>;
   createProject: (name: string, emoji: string, notes?: string, color?: string, groupId?: string | null) => Promise<Project>;
-  updateProject: (id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder">>) => Promise<void>;
+  updateProject: (id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder" | "backgroundTheme">>) => Promise<void>;
   deleteProject: (id: string) => Promise<void>;
   duplicateList: (id: string) => Promise<Project | null>;
   createTask: (title: string, projectId?: string | null, dueDate?: number | null) => Promise<Task>;
@@ -99,7 +99,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return project;
   }, [refreshAll]);
 
-  const updateProject = useCallback(async (id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder">>) => {
+  const updateProject = useCallback(async (id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder" | "backgroundTheme">>) => {
     await DB.updateProject(id, updates);
     await refreshAll();
   }, [refreshAll]);

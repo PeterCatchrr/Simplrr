@@ -109,7 +109,7 @@ export default function ProfileScreen() {
     );
   }, [resetAllData]);
 
-  const topInset = Platform.OS === "web" ? 67 : 0;
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
 
   return (

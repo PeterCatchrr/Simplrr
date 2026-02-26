@@ -9,15 +9,51 @@ import {
   Modal,
   Alert,
   Platform,
+  ScrollView,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { QuickAddInput } from "@/components/QuickAddInput";
 import { Task, Project } from "@/types";
+
+const BG_SOLID_COLORS = [
+  { key: null, label: "Default", color: null },
+  { key: "solid-softblue", label: "Soft Blue", color: "#E8F0FE" },
+  { key: "solid-softgreen", label: "Soft Green", color: "#E6F4EA" },
+  { key: "solid-softpink", label: "Soft Pink", color: "#FCE4EC" },
+  { key: "solid-softpurple", label: "Soft Purple", color: "#EDE7F6" },
+  { key: "solid-softorange", label: "Soft Orange", color: "#FFF3E0" },
+  { key: "solid-softgray", label: "Soft Gray", color: "#F5F5F5" },
+  { key: "solid-softyellow", label: "Soft Yellow", color: "#FFFDE7" },
+];
+
+const BG_GRADIENTS = [
+  { key: "grad-bluepurple", label: "Blue Purple", colors: ["#667eea", "#764ba2"] as [string, string] },
+  { key: "grad-orangepink", label: "Sunset", colors: ["#f093fb", "#f5576c"] as [string, string] },
+  { key: "grad-greenteal", label: "Ocean", colors: ["#43e97b", "#38f9d7"] as [string, string] },
+  { key: "grad-dark", label: "Dark", colors: ["#2c3e50", "#1a1a2e"] as [string, string] },
+];
+
+function getBackgroundStyle(theme: string | null | undefined, defaultBg: string) {
+  if (!theme) return { backgroundColor: defaultBg };
+  const solid = BG_SOLID_COLORS.find((s) => s.key === theme);
+  if (solid && solid.color) return { backgroundColor: solid.color };
+  return { backgroundColor: defaultBg };
+}
+
+function isGradientTheme(theme: string | null | undefined): boolean {
+  return !!theme && theme.startsWith("grad-");
+}
+
+function getGradientColors(theme: string): [string, string] {
+  const g = BG_GRADIENTS.find((gr) => gr.key === theme);
+  return g ? g.colors : ["#667eea", "#764ba2"];
+}
 
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -43,6 +79,7 @@ export default function ProjectDetailScreen() {
   const [showOptions, setShowOptions] = useState(false);
   const [showRename, setShowRename] = useState(false);
   const [renameName, setRenameName] = useState("");
+  const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
 
   useEffect(() => {
     const p = projects.find((p) => p.id === id);
@@ -114,8 +151,16 @@ export default function ProjectDetailScreen() {
       : []),
   ];
 
-  return (
-    <View style={[s.container, { backgroundColor: colors.background }]}>
+  const bgTheme = project.backgroundTheme;
+  const useGradient = isGradientTheme(bgTheme);
+  const containerBg = getBackgroundStyle(bgTheme, colors.background);
+  const isDarkGradient = bgTheme === "grad-dark";
+  const contentTextColor = isDarkGradient ? "#fff" : colors.text;
+  const contentSecondaryColor = isDarkGradient ? "rgba(255,255,255,0.6)" : colors.textSecondary;
+  const contentBorderColor = isDarkGradient ? "rgba(255,255,255,0.15)" : colors.border;
+
+  const content = (
+    <>
       <FlatList
         data={allItems}
         keyExtractor={(item) => item.id}
@@ -153,9 +198,9 @@ export default function ProjectDetailScreen() {
                 <Feather
                   name={showCompleted ? "chevron-down" : "chevron-right"}
                   size={16}
-                  color={colors.textSecondary}
+                  color={contentSecondaryColor}
                 />
-                <Text style={[s.completedLabel, { color: colors.textSecondary }]}>
+                <Text style={[s.completedLabel, { color: contentSecondaryColor }]}>
                   Completed ({completedTasks.length})
                 </Text>
               </Pressable>
@@ -180,7 +225,7 @@ export default function ProjectDetailScreen() {
                   style={[
                     s.checkbox,
                     {
-                      borderColor: isCompleted ? projectColor : colors.border,
+                      borderColor: isCompleted ? projectColor : contentSecondaryColor,
                       backgroundColor: isCompleted ? projectColor : "transparent",
                     },
                   ]}
@@ -193,7 +238,7 @@ export default function ProjectDetailScreen() {
                   style={[
                     s.taskTitle,
                     {
-                      color: isCompleted ? colors.textSecondary : colors.text,
+                      color: isCompleted ? contentSecondaryColor : contentTextColor,
                       textDecorationLine: isCompleted ? "line-through" : "none",
                     },
                   ]}
@@ -202,30 +247,49 @@ export default function ProjectDetailScreen() {
                   {task.title}
                 </Text>
                 {task.dueDate && !isCompleted && (
-                  <Text style={[s.dueDate, { color: isOverdue ? colors.destructive : colors.textSecondary }]}>
+                  <Text style={[s.dueDate, { color: isOverdue ? colors.destructive : contentSecondaryColor }]}>
                     {formatDueDate(task.dueDate)}
                   </Text>
                 )}
               </View>
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
-              <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+              <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
             </Pressable>
           );
         }}
         ItemSeparatorComponent={() => (
-          <View style={[s.separator, { backgroundColor: colors.border }]} />
+          <View style={[s.separator, { backgroundColor: contentBorderColor }]} />
         )}
         ListEmptyComponent={
           <View style={s.emptyContainer}>
-            <Ionicons name="list-outline" size={48} color={colors.surfaceSecondary} />
-            <Text style={[s.emptyTitle, { color: colors.text }]}>No tasks yet</Text>
-            <Text style={[s.emptySubtitle, { color: colors.textSecondary }]}>Add a task to get started</Text>
+            <Ionicons name="list-outline" size={48} color={contentSecondaryColor} />
+            <Text style={[s.emptyTitle, { color: contentTextColor }]}>No tasks yet</Text>
+            <Text style={[s.emptySubtitle, { color: contentSecondaryColor }]}>Add a task to get started</Text>
           </View>
         }
       />
       <View style={{ paddingBottom: insets.bottom }}>
         <QuickAddInput placeholder="Add a task..." onAdd={handleAddTask} />
       </View>
+    </>
+  );
+
+  return (
+    <>
+      {useGradient ? (
+        <LinearGradient
+          colors={getGradientColors(bgTheme!)}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={s.container}
+        >
+          {content}
+        </LinearGradient>
+      ) : (
+        <View style={[s.container, containerBg]}>
+          {content}
+        </View>
+      )}
 
       <Modal
         visible={showOptions}
@@ -266,6 +330,18 @@ export default function ProjectDetailScreen() {
             >
               <Feather name="copy" size={20} color={colors.text} />
               <Text style={[s.optionLabel, { color: colors.text }]}>Duplicate</Text>
+            </Pressable>
+
+            <Pressable
+              style={s.optionRow}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setShowOptions(false);
+                setTimeout(() => setShowBackgroundPicker(true), 300);
+              }}
+            >
+              <Ionicons name="color-palette-outline" size={20} color={colors.text} />
+              <Text style={[s.optionLabel, { color: colors.text }]}>Change Background</Text>
             </Pressable>
 
             <View style={[s.optionDivider, { backgroundColor: colors.border }]} />
@@ -338,7 +414,78 @@ export default function ProjectDetailScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+
+      <Modal
+        visible={showBackgroundPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowBackgroundPicker(false)}
+      >
+        <Pressable style={s.modalOverlay} onPress={() => setShowBackgroundPicker(false)}>
+          <Pressable
+            style={[s.optionsSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 16 }]}>Background Theme</Text>
+
+            <Text style={[s.bgSectionLabel, { color: colors.textSecondary }]}>Solid Colors</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
+              {BG_SOLID_COLORS.map((item) => (
+                <Pressable
+                  key={item.key || "default"}
+                  style={s.bgSwatchWrap}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    await updateProject(project.id, { backgroundTheme: item.key });
+                    setShowBackgroundPicker(false);
+                  }}
+                >
+                  <View
+                    style={[
+                      s.bgSwatch,
+                      { backgroundColor: item.color || colors.background, borderColor: colors.border },
+                      (project.backgroundTheme || null) === item.key && { borderColor: accent, borderWidth: 3 },
+                    ]}
+                  >
+                    {!item.color && (
+                      <Feather name="slash" size={18} color={colors.textSecondary} />
+                    )}
+                  </View>
+                  <Text style={[s.bgSwatchLabel, { color: colors.textSecondary }]} numberOfLines={1}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
+            <Text style={[s.bgSectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>Gradients</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
+              {BG_GRADIENTS.map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={s.bgSwatchWrap}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    await updateProject(project.id, { backgroundTheme: item.key });
+                    setShowBackgroundPicker(false);
+                  }}
+                >
+                  <LinearGradient
+                    colors={item.colors}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={[
+                      s.bgSwatch,
+                      { borderColor: colors.border },
+                      project.backgroundTheme === item.key && { borderColor: accent, borderWidth: 3 },
+                    ]}
+                  />
+                  <Text style={[s.bgSwatchLabel, { color: colors.textSecondary }]} numberOfLines={1}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
 
@@ -487,5 +634,35 @@ const s = StyleSheet.create({
   renameBtnText: {
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
+  },
+  bgSectionLabel: {
+    fontSize: 13,
+    fontFamily: "Outfit_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 10,
+  },
+  bgRow: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+  bgSwatchWrap: {
+    alignItems: "center",
+    marginRight: 12,
+    width: 56,
+  },
+  bgSwatch: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bgSwatchLabel: {
+    fontSize: 10,
+    fontFamily: "Outfit_400Regular",
+    marginTop: 4,
+    textAlign: "center",
   },
 });

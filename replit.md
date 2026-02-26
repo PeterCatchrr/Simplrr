@@ -66,7 +66,7 @@ Both Today and Lists screens have a blue FAB that opens a popup with:
 ## Data Model
 
 Defined in `types/index.ts`:
-- `Project`: id, name, emoji, notes, color, groupId, sortOrder, createdAt
+- `Project`: id, name, emoji, notes, color, groupId, sortOrder, createdAt, backgroundTheme
 - `Task`: id, title, createdAt, dueDate, completedAt, isFocus, isImportant, projectId, tags[], notes
 - `Subtask`: id, title, isDone, taskId
 - `ListGroup`: id, name, isExpanded, sortOrder, createdAt
