@@ -436,6 +436,26 @@ export async function exportAllData(): Promise<object> {
   return { projects, tasks, subtasks, listGroups, tags, profile, exportedAt: new Date().toISOString() };
 }
 
+export async function ensureInboxExists(): Promise<void> {
+  const projects = await getAll<Project>(KEYS.projects);
+  const hasInbox = projects.some((p) => p.name === "Inbox" && !p.groupId);
+  if (hasInbox) return;
+  const minSort = projects.length > 0 ? Math.min(...projects.map((p) => p.sortOrder)) - 1 : 0;
+  const inbox: Project = {
+    id: generateId(),
+    name: "Inbox",
+    emoji: "",
+    notes: "Start here - add your lists, tasks etc",
+    color: "#0760FB",
+    groupId: null,
+    sortOrder: minSort,
+    createdAt: Date.now(),
+    backgroundTheme: null,
+  };
+  projects.push(inbox);
+  await setAll(KEYS.projects, projects);
+}
+
 export async function seedDemoData(): Promise<void> {
   const hasSeed = await getSetting("hasSeeded");
   if (hasSeed) return;

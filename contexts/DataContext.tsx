@@ -89,6 +89,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       await DB.seedDemoData();
+      await DB.ensureInboxExists();
       await refreshAll();
       setIsLoading(false);
     })();
