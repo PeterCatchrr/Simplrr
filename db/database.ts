@@ -1,5 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Project, Task, Subtask } from "@/types";
+import { Project, Task, Subtask, ListGroup, Tag, UserProfile } from "@/types";
 
 let _id = 0;
 function generateId(): string {
@@ -12,6 +12,9 @@ const KEYS = {
   tasks: "@simplrr_tasks",
   subtasks: "@simplrr_subtasks",
   settings: "@simplrr_settings",
+  listGroups: "@simplrr_listGroups",
+  tags: "@simplrr_tags",
+  profile: "@simplrr_profile",
 };
 
 async function getAll<T>(key: string): Promise<T[]> {
@@ -25,7 +28,7 @@ async function setAll<T>(key: string, data: T[]): Promise<void> {
 
 export async function getAllProjects(): Promise<Project[]> {
   const projects = await getAll<Project>(KEYS.projects);
-  return projects.sort((a, b) => b.createdAt - a.createdAt);
+  return projects.sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
 export async function getProject(id: string): Promise<Project | null> {
@@ -33,15 +36,34 @@ export async function getProject(id: string): Promise<Project | null> {
   return projects.find((p) => p.id === id) || null;
 }
 
-export async function createProject(name: string, emoji: string, notes?: string): Promise<Project> {
+export async function createProject(
+  name: string,
+  emoji: string,
+  notes?: string,
+  color?: string,
+  groupId?: string | null
+): Promise<Project> {
   const projects = await getAll<Project>(KEYS.projects);
-  const project: Project = { id: generateId(), name, emoji, notes: notes || "", createdAt: Date.now() };
+  const maxSort = projects.reduce((max, p) => Math.max(max, p.sortOrder), 0);
+  const project: Project = {
+    id: generateId(),
+    name,
+    emoji,
+    notes: notes || "",
+    color: color || "#0760FB",
+    groupId: groupId || null,
+    sortOrder: maxSort + 1,
+    createdAt: Date.now(),
+  };
   projects.push(project);
   await setAll(KEYS.projects, projects);
   return project;
 }
 
-export async function updateProject(id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes">>): Promise<void> {
+export async function updateProject(
+  id: string,
+  updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder">>
+): Promise<void> {
   const projects = await getAll<Project>(KEYS.projects);
   const idx = projects.findIndex((p) => p.id === id);
   if (idx === -1) return;
@@ -56,6 +78,35 @@ export async function deleteProject(id: string): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const updated = tasks.map((t) => (t.projectId === id ? { ...t, projectId: null } : t));
   await setAll(KEYS.tasks, updated);
+}
+
+export async function duplicateList(id: string): Promise<Project | null> {
+  const projects = await getAll<Project>(KEYS.projects);
+  const source = projects.find((p) => p.id === id);
+  if (!source) return null;
+  const maxSort = projects.reduce((max, p) => Math.max(max, p.sortOrder), 0);
+  const newProject: Project = {
+    ...source,
+    id: generateId(),
+    name: `${source.name} (Copy)`,
+    sortOrder: maxSort + 1,
+    createdAt: Date.now(),
+  };
+  projects.push(newProject);
+  await setAll(KEYS.projects, projects);
+
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const sourceTasks = tasks.filter((t) => t.projectId === id);
+  const newTasks = sourceTasks.map((t) => ({
+    ...t,
+    id: generateId(),
+    projectId: newProject.id,
+    completedAt: null,
+    createdAt: Date.now(),
+  }));
+  await setAll(KEYS.tasks, [...tasks, ...newTasks]);
+
+  return newProject;
 }
 
 export async function getAllTasks(): Promise<Task[]> {
@@ -87,7 +138,36 @@ export async function getFocusTasks(): Promise<Task[]> {
   return tasks.filter((t) => t.isFocus && !t.completedAt).sort((a, b) => b.createdAt - a.createdAt);
 }
 
-export async function createTask(title: string, projectId?: string | null, dueDate?: number | null): Promise<Task> {
+export async function getCompletedTasks(): Promise<Task[]> {
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks
+    .filter((t) => !!t.completedAt)
+    .sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+}
+
+export async function searchTasks(query: string): Promise<Task[]> {
+  if (!query.trim()) return [];
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const tags = await getAll<Tag>(KEYS.tags);
+  const lowerQuery = query.toLowerCase();
+
+  const tagIds = tags
+    .filter((tag) => tag.name.toLowerCase().includes(lowerQuery))
+    .map((tag) => tag.id);
+
+  return tasks.filter((t) => {
+    if (t.title.toLowerCase().includes(lowerQuery)) return true;
+    if (t.notes && t.notes.toLowerCase().includes(lowerQuery)) return true;
+    if (t.tags && t.tags.some((tagId) => tagIds.includes(tagId))) return true;
+    return false;
+  });
+}
+
+export async function createTask(
+  title: string,
+  projectId?: string | null,
+  dueDate?: number | null
+): Promise<Task> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const task: Task = {
     id: generateId(),
@@ -96,14 +176,20 @@ export async function createTask(title: string, projectId?: string | null, dueDa
     dueDate: dueDate || null,
     completedAt: null,
     isFocus: false,
+    isImportant: false,
     projectId: projectId || null,
+    tags: [],
+    notes: "",
   };
   tasks.push(task);
   await setAll(KEYS.tasks, tasks);
   return task;
 }
 
-export async function updateTask(id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "projectId">>): Promise<void> {
+export async function updateTask(
+  id: string,
+  updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes">>
+): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);
   if (idx === -1) return;
@@ -150,6 +236,14 @@ export async function toggleFocus(id: string): Promise<boolean> {
   return true;
 }
 
+export async function toggleImportant(id: string): Promise<void> {
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tasks[idx] = { ...tasks[idx], isImportant: !tasks[idx].isImportant };
+  await setAll(KEYS.tasks, tasks);
+}
+
 export async function getSubtasks(taskId: string): Promise<Subtask[]> {
   const subtasks = await getAll<Subtask>(KEYS.subtasks);
   return subtasks.filter((s) => s.taskId === taskId);
@@ -186,6 +280,123 @@ export async function getProjectTaskCounts(projectId: string): Promise<{ total: 
   };
 }
 
+export async function getAllListGroups(): Promise<ListGroup[]> {
+  const groups = await getAll<ListGroup>(KEYS.listGroups);
+  return groups.sort((a, b) => a.sortOrder - b.sortOrder);
+}
+
+export async function getListGroup(id: string): Promise<ListGroup | null> {
+  const groups = await getAll<ListGroup>(KEYS.listGroups);
+  return groups.find((g) => g.id === id) || null;
+}
+
+export async function createListGroup(name: string): Promise<ListGroup> {
+  const groups = await getAll<ListGroup>(KEYS.listGroups);
+  const maxSort = groups.reduce((max, g) => Math.max(max, g.sortOrder), 0);
+  const group: ListGroup = {
+    id: generateId(),
+    name,
+    isExpanded: true,
+    sortOrder: maxSort + 1,
+    createdAt: Date.now(),
+  };
+  groups.push(group);
+  await setAll(KEYS.listGroups, groups);
+  return group;
+}
+
+export async function updateListGroup(
+  id: string,
+  updates: Partial<Pick<ListGroup, "name" | "isExpanded" | "sortOrder">>
+): Promise<void> {
+  const groups = await getAll<ListGroup>(KEYS.listGroups);
+  const idx = groups.findIndex((g) => g.id === id);
+  if (idx === -1) return;
+  groups[idx] = { ...groups[idx], ...updates };
+  await setAll(KEYS.listGroups, groups);
+}
+
+export async function deleteListGroup(id: string): Promise<void> {
+  let groups = await getAll<ListGroup>(KEYS.listGroups);
+  groups = groups.filter((g) => g.id !== id);
+  await setAll(KEYS.listGroups, groups);
+  const projects = await getAll<Project>(KEYS.projects);
+  const updated = projects.map((p) => (p.groupId === id ? { ...p, groupId: null } : p));
+  await setAll(KEYS.projects, updated);
+}
+
+export async function getAllTags(): Promise<Tag[]> {
+  const tags = await getAll<Tag>(KEYS.tags);
+  return tags.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function getTag(id: string): Promise<Tag | null> {
+  const tags = await getAll<Tag>(KEYS.tags);
+  return tags.find((t) => t.id === id) || null;
+}
+
+export async function createTag(name: string, color: string): Promise<Tag> {
+  const tags = await getAll<Tag>(KEYS.tags);
+  const tag: Tag = {
+    id: generateId(),
+    name,
+    color,
+    createdAt: Date.now(),
+  };
+  tags.push(tag);
+  await setAll(KEYS.tags, tags);
+  return tag;
+}
+
+export async function updateTag(
+  id: string,
+  updates: Partial<Pick<Tag, "name" | "color">>
+): Promise<void> {
+  const tags = await getAll<Tag>(KEYS.tags);
+  const idx = tags.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tags[idx] = { ...tags[idx], ...updates };
+  await setAll(KEYS.tags, tags);
+}
+
+export async function deleteTag(id: string): Promise<void> {
+  let tags = await getAll<Tag>(KEYS.tags);
+  tags = tags.filter((t) => t.id !== id);
+  await setAll(KEYS.tags, tags);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const updated = tasks.map((t) => ({
+    ...t,
+    tags: t.tags ? t.tags.filter((tagId) => tagId !== id) : [],
+  }));
+  await setAll(KEYS.tasks, updated);
+}
+
+export async function getProfile(): Promise<UserProfile | null> {
+  const raw = await AsyncStorage.getItem(KEYS.profile);
+  return raw ? JSON.parse(raw) : null;
+}
+
+export async function saveProfile(profile: UserProfile): Promise<void> {
+  await AsyncStorage.setItem(KEYS.profile, JSON.stringify(profile));
+}
+
+export async function updateProfile(updates: Partial<UserProfile>): Promise<void> {
+  const existing = await getProfile();
+  if (!existing) {
+    const newProfile: UserProfile = {
+      name: "",
+      photoUri: null,
+      inspirationMode: "quote",
+      hasCompletedOnboarding: false,
+      createdAt: Date.now(),
+      ...updates,
+    };
+    await saveProfile(newProfile);
+  } else {
+    await saveProfile({ ...existing, ...updates });
+  }
+}
+
 export async function getSetting(key: string): Promise<string | null> {
   const settings = await getAll<{ key: string; value: string }>(KEYS.settings);
   const setting = settings.find((s) => s.key === key);
@@ -204,14 +415,25 @@ export async function setSetting(key: string, value: string): Promise<void> {
 }
 
 export async function resetAllData(): Promise<void> {
-  await AsyncStorage.multiRemove([KEYS.projects, KEYS.tasks, KEYS.subtasks, KEYS.settings]);
+  await AsyncStorage.multiRemove([
+    KEYS.projects,
+    KEYS.tasks,
+    KEYS.subtasks,
+    KEYS.settings,
+    KEYS.listGroups,
+    KEYS.tags,
+    KEYS.profile,
+  ]);
 }
 
 export async function exportAllData(): Promise<object> {
   const projects = await getAll<Project>(KEYS.projects);
   const tasks = await getAll<Task>(KEYS.tasks);
   const subtasks = await getAll<Subtask>(KEYS.subtasks);
-  return { projects, tasks, subtasks, exportedAt: new Date().toISOString() };
+  const listGroups = await getAll<ListGroup>(KEYS.listGroups);
+  const tags = await getAll<Tag>(KEYS.tags);
+  const profile = await getProfile();
+  return { projects, tasks, subtasks, listGroups, tags, profile, exportedAt: new Date().toISOString() };
 }
 
 export async function seedDemoData(): Promise<void> {
@@ -224,13 +446,39 @@ export async function seedDemoData(): Promise<void> {
   const todayEnd = today.getTime();
   const yesterday = todayEnd - 86400000;
   const tomorrow = todayEnd + 86400000;
+  const nextWeek = todayEnd + 86400000 * 5;
+  const twoDaysAgo = todayEnd - 86400000 * 2;
 
   const p1Id = generateId();
   const p2Id = generateId();
+  const p3Id = generateId();
+  const p4Id = generateId();
+
+  const g1Id = generateId();
+
+  const tag1 = generateId();
+  const tag2 = generateId();
+  const tag3 = generateId();
+  const tag4 = generateId();
+  const tag5 = generateId();
+
+  const tagsList: Tag[] = [
+    { id: tag1, name: "Errand", color: "#FF9500", createdAt: now },
+    { id: tag2, name: "Home", color: "#0760FB", createdAt: now },
+    { id: tag3, name: "Office", color: "#7159FF", createdAt: now },
+    { id: tag4, name: "Important", color: "#FFC734", createdAt: now },
+    { id: tag5, name: "Pending", color: "#8E8E93", createdAt: now },
+  ];
+
+  const groupsList: ListGroup[] = [
+    { id: g1Id, name: "Side Projects", isExpanded: true, sortOrder: 1, createdAt: now },
+  ];
 
   const projectsList: Project[] = [
-    { id: p1Id, name: "Work", emoji: "briefcase", notes: "Important work tasks and deadlines", createdAt: now - 100000 },
-    { id: p2Id, name: "Personal", emoji: "heart", notes: "Personal goals and errands", createdAt: now - 50000 },
+    { id: p1Id, name: "Work", emoji: "briefcase", notes: "Tasks and deadlines for the office", color: "#0760FB", groupId: null, sortOrder: 1, createdAt: now - 100000 },
+    { id: p2Id, name: "Personal", emoji: "heart", notes: "Personal goals and errands", color: "#7159FF", groupId: null, sortOrder: 2, createdAt: now - 50000 },
+    { id: p3Id, name: "Shopping", emoji: "cart", notes: "", color: "#FF9500", groupId: null, sortOrder: 3, createdAt: now - 30000 },
+    { id: p4Id, name: "App Ideas", emoji: "bulb", notes: "Cool app concepts to explore", color: "#34C759", groupId: g1Id, sortOrder: 1, createdAt: now - 20000 },
   ];
 
   const t1 = generateId();
@@ -239,24 +487,42 @@ export async function seedDemoData(): Promise<void> {
   const t4 = generateId();
   const t5 = generateId();
   const t6 = generateId();
+  const t7 = generateId();
+  const t8 = generateId();
+  const t9 = generateId();
+  const t10 = generateId();
+  const t11 = generateId();
+  const t12 = generateId();
 
   const tasksList: Task[] = [
-    { id: t1, title: "Review project proposal", createdAt: now - 90000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p1Id },
-    { id: t2, title: "Send weekly report", createdAt: now - 80000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p1Id },
-    { id: t3, title: "Update team documentation", createdAt: now - 70000, dueDate: tomorrow, completedAt: null, isFocus: false, projectId: p1Id },
-    { id: t4, title: "Buy groceries", createdAt: now - 60000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p2Id },
-    { id: t5, title: "Schedule dentist appointment", createdAt: now - 50000, dueDate: yesterday, completedAt: null, isFocus: false, projectId: p2Id },
-    { id: t6, title: "Read a new book chapter", createdAt: now - 40000, dueDate: null, completedAt: null, isFocus: false, projectId: null },
+    { id: t1, title: "Review project proposal", createdAt: now - 90000, dueDate: todayEnd, completedAt: null, isFocus: true, isImportant: true, projectId: p1Id, tags: [tag3, tag4], notes: "Check the budget section carefully" },
+    { id: t2, title: "Send weekly report", createdAt: now - 80000, dueDate: todayEnd, completedAt: null, isFocus: true, isImportant: false, projectId: p1Id, tags: [tag3], notes: "" },
+    { id: t3, title: "Update team documentation", createdAt: now - 70000, dueDate: tomorrow, completedAt: null, isFocus: false, isImportant: false, projectId: p1Id, tags: [], notes: "" },
+    { id: t4, title: "Buy groceries", createdAt: now - 60000, dueDate: todayEnd, completedAt: null, isFocus: true, isImportant: false, projectId: p3Id, tags: [tag1], notes: "Check the pantry first" },
+    { id: t5, title: "Schedule dentist appointment", createdAt: now - 50000, dueDate: yesterday, completedAt: null, isFocus: false, isImportant: true, projectId: p2Id, tags: [tag1, tag4], notes: "" },
+    { id: t6, title: "Read a new book chapter", createdAt: now - 40000, dueDate: null, completedAt: null, isFocus: false, isImportant: false, projectId: null, tags: [], notes: "Currently reading Atomic Habits" },
+    { id: t7, title: "Call the plumber", createdAt: now - 35000, dueDate: tomorrow, completedAt: null, isFocus: false, isImportant: false, projectId: p2Id, tags: [tag2, tag1], notes: "Kitchen sink is leaking" },
+    { id: t8, title: "Plan weekend trip", createdAt: now - 32000, dueDate: nextWeek, completedAt: null, isFocus: false, isImportant: false, projectId: p2Id, tags: [], notes: "" },
+    { id: t9, title: "Research fitness tracker API", createdAt: now - 28000, dueDate: nextWeek, completedAt: null, isFocus: false, isImportant: false, projectId: p4Id, tags: [tag5], notes: "" },
+    { id: t10, title: "Get birthday present for Mom", createdAt: now - 25000, dueDate: tomorrow, completedAt: null, isFocus: false, isImportant: true, projectId: p3Id, tags: [tag1], notes: "" },
+    { id: t11, title: "Finish Q3 presentation slides", createdAt: twoDaysAgo, dueDate: twoDaysAgo, completedAt: twoDaysAgo + 36000000, isFocus: false, isImportant: false, projectId: p1Id, tags: [tag3], notes: "" },
+    { id: t12, title: "Clean out garage", createdAt: twoDaysAgo - 86400000, dueDate: null, completedAt: yesterday + 10000000, isFocus: false, isImportant: false, projectId: p2Id, tags: [tag2], notes: "" },
   ];
 
   const subtasksList: Subtask[] = [
     { id: generateId(), title: "Read through proposal", isDone: true, taskId: t1 },
     { id: generateId(), title: "Add feedback notes", isDone: false, taskId: t1 },
-    { id: generateId(), title: "Get milk and eggs", isDone: false, taskId: t4 },
+    { id: generateId(), title: "Check budget numbers", isDone: false, taskId: t1 },
+    { id: generateId(), title: "Milk", isDone: false, taskId: t4 },
+    { id: generateId(), title: "Eggs", isDone: false, taskId: t4 },
+    { id: generateId(), title: "Bread", isDone: false, taskId: t4 },
+    { id: generateId(), title: "Fruit", isDone: false, taskId: t4 },
   ];
 
   await setAll(KEYS.projects, projectsList);
   await setAll(KEYS.tasks, tasksList);
   await setAll(KEYS.subtasks, subtasksList);
+  await setAll(KEYS.listGroups, groupsList);
+  await setAll(KEYS.tags, tagsList);
   await setSetting("hasSeeded", "true");
 }

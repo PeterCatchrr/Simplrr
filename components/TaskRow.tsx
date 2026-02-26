@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { useRouter } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { Task } from "@/types";
 
@@ -36,7 +37,8 @@ export function TaskRow({
   showDueDate = true,
   projectName,
 }: TaskRowProps) {
-  const { colors, accent } = useTheme();
+  const { colors, accent, star: starColor } = useTheme();
+  const router = useRouter();
   const translateX = useRef(new Animated.Value(0)).current;
   const isCompleted = !!task.completedAt;
 
@@ -134,7 +136,13 @@ export function TaskRow({
 
         <Pressable
           style={styles.content}
-          onPress={() => onPress?.(task)}
+          onPress={() => {
+            if (onPress) {
+              onPress(task);
+            } else {
+              router.push(`/task/${task.id}`);
+            }
+          }}
         >
           <Text
             style={[
@@ -189,7 +197,7 @@ export function TaskRow({
             <Ionicons
               name={task.isFocus ? "star" : "star-outline"}
               size={20}
-              color={task.isFocus ? accent : colors.textSecondary}
+              color={task.isFocus ? starColor : colors.textSecondary}
             />
           </Pressable>
         )}
@@ -242,6 +250,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
+    fontFamily: "Outfit_500Medium",
     lineHeight: 22,
   },
   meta: {
@@ -256,6 +265,7 @@ const styles = StyleSheet.create({
   },
   metaText: {
     fontSize: 12,
+    fontFamily: "Outfit_400Regular",
   },
   focusButton: {
     marginLeft: 12,

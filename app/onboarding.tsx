@@ -1,0 +1,481 @@
+import React, { useState, useRef } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  Dimensions,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  Image,
+  Platform,
+  useColorScheme,
+  ViewToken,
+} from "react-native";
+import { router } from "expo-router";
+import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
+import { LinearGradient } from "expo-linear-gradient";
+import { Ionicons } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useData } from "@/contexts/DataContext";
+import Colors from "@/constants/colors";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+interface OnboardingStep {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  iconColor: string;
+}
+
+const STEPS: OnboardingStep[] = [
+  {
+    id: "welcome",
+    title: "Simplrr",
+    subtitle: "Less noise. More done.",
+    description: "Let's get you set up in 30 seconds.",
+    icon: "checkmark-circle",
+    iconColor: "#0760FB",
+  },
+  {
+    id: "inbox",
+    title: "Brain dump here.",
+    subtitle: "We won't judge.",
+    description:
+      "Inbox catches every random thought so your head doesn't have to. Review later, panic never.",
+    icon: "file-tray",
+    iconColor: "#0760FB",
+  },
+  {
+    id: "today",
+    title: "Pick your battles.",
+    subtitle: "Each morning, choose what matters.",
+    description:
+      "Three focus slots. No more decision fatigue.",
+    icon: "star",
+    iconColor: "#FFC734",
+  },
+  {
+    id: "logbook",
+    title: "Your victory lap.",
+    subtitle: "Everything you finish lives here forever.",
+    description:
+      "Proof you're actually getting stuff done.",
+    icon: "checkmark-done",
+    iconColor: "#34C759",
+  },
+  {
+    id: "profile",
+    title: "One last thing",
+    subtitle: "What fuels you?",
+    description: "",
+    icon: "sparkles",
+    iconColor: "#7159FF",
+  },
+];
+
+export default function OnboardingScreen() {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+  const colors = isDark ? Colors.dark : Colors.light;
+  const insets = useSafeAreaInsets();
+  const { saveProfile } = useData();
+
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [inspirationMode, setInspirationMode] = useState<"quote" | "verse">("quote");
+  const [userName, setUserName] = useState("");
+  const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const flatListRef = useRef<FlatList>(null);
+
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index != null) {
+        setCurrentIndex(viewableItems[0].index);
+      }
+    }
+  ).current;
+
+  const viewabilityConfig = useRef({ viewAreaCoveragePercentThreshold: 50 }).current;
+
+  const goNext = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    if (currentIndex < STEPS.length - 1) {
+      flatListRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true });
+    }
+  };
+
+  const handleFinish = async () => {
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    await saveProfile({
+      name: userName.trim() || "You",
+      photoUri,
+      inspirationMode,
+      hasCompletedOnboarding: true,
+      createdAt: Date.now(),
+    });
+    router.replace("/(tabs)");
+  };
+
+  const pickPhoto = async () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const renderStep = ({ item, index }: { item: OnboardingStep; index: number }) => {
+    if (item.id === "profile") {
+      return (
+        <View style={[styles.stepContainer, { width: SCREEN_WIDTH }]}>
+          <View style={styles.stepContent}>
+            <Ionicons name={item.icon} size={48} color={item.iconColor} style={styles.stepIcon} />
+            <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
+              {item.title}
+            </Text>
+            <Text style={[styles.stepSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_500Medium" }]}>
+              {item.subtitle}
+            </Text>
+
+            <View style={styles.inspirationCards}>
+              <TouchableOpacity
+                style={[
+                  styles.inspirationCard,
+                  {
+                    backgroundColor: inspirationMode === "quote" ? Colors.accent : colors.surface,
+                    borderColor: inspirationMode === "quote" ? Colors.accent : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setInspirationMode("quote");
+                  if (Platform.OS !== "web") Haptics.selectionAsync();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="chatbubble-ellipses"
+                  size={28}
+                  color={inspirationMode === "quote" ? "#FFFFFF" : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.inspirationLabel,
+                    {
+                      color: inspirationMode === "quote" ? "#FFFFFF" : colors.text,
+                      fontFamily: "Outfit_600SemiBold",
+                    },
+                  ]}
+                >
+                  Inspirational Quotes
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.inspirationCard,
+                  {
+                    backgroundColor: inspirationMode === "verse" ? Colors.accent : colors.surface,
+                    borderColor: inspirationMode === "verse" ? Colors.accent : colors.border,
+                  },
+                ]}
+                onPress={() => {
+                  setInspirationMode("verse");
+                  if (Platform.OS !== "web") Haptics.selectionAsync();
+                }}
+                activeOpacity={0.7}
+              >
+                <Ionicons
+                  name="book"
+                  size={28}
+                  color={inspirationMode === "verse" ? "#FFFFFF" : colors.textSecondary}
+                />
+                <Text
+                  style={[
+                    styles.inspirationLabel,
+                    {
+                      color: inspirationMode === "verse" ? "#FFFFFF" : colors.text,
+                      fontFamily: "Outfit_600SemiBold",
+                    },
+                  ]}
+                >
+                  Bible Verses
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity onPress={pickPhoto} style={styles.photoContainer} activeOpacity={0.7}>
+              {photoUri ? (
+                <Image source={{ uri: photoUri }} style={styles.photoImage} />
+              ) : (
+                <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <Ionicons name="camera" size={32} color={colors.textSecondary} />
+                </View>
+              )}
+              <Text style={[styles.photoLabel, { color: Colors.accent, fontFamily: "Outfit_500Medium" }]}>
+                {photoUri ? "Change Photo" : "Add Photo"}
+              </Text>
+            </TouchableOpacity>
+
+            <TextInput
+              style={[
+                styles.nameInput,
+                {
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  borderColor: colors.border,
+                  fontFamily: "Outfit_400Regular",
+                },
+              ]}
+              placeholder="What should we call you?"
+              placeholderTextColor={colors.textSecondary}
+              value={userName}
+              onChangeText={setUserName}
+              autoCapitalize="words"
+              returnKeyType="done"
+            />
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={[styles.stepContainer, { width: SCREEN_WIDTH }]}>
+        <View style={styles.stepContent}>
+          <View style={[styles.iconCircle, { backgroundColor: item.iconColor + "18" }]}>
+            <Ionicons name={item.icon} size={52} color={item.iconColor} />
+          </View>
+          <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
+            {item.title}
+          </Text>
+          <Text style={[styles.stepSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_500Medium" }]}>
+            {item.subtitle}
+          </Text>
+          <Text style={[styles.stepDescription, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+            {item.description}
+          </Text>
+        </View>
+      </View>
+    );
+  };
+
+  const isLastStep = currentIndex === STEPS.length - 1;
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <View style={[styles.topSpacer, { height: insets.top + (Platform.OS === "web" ? 67 : 0) }]} />
+
+      <FlatList
+        ref={flatListRef}
+        data={STEPS}
+        renderItem={renderStep}
+        keyExtractor={(item) => item.id}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        bounces={false}
+        scrollEventThrottle={16}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig}
+        getItemLayout={(_, index) => ({
+          length: SCREEN_WIDTH,
+          offset: SCREEN_WIDTH * index,
+          index,
+        })}
+      />
+
+      <View style={styles.paginationRow}>
+        {STEPS.map((_, i) => (
+          <View
+            key={i}
+            style={[
+              styles.dot,
+              {
+                backgroundColor: i === currentIndex ? Colors.accent : colors.border,
+                width: i === currentIndex ? 24 : 8,
+              },
+            ]}
+          />
+        ))}
+      </View>
+
+      <View style={[styles.bottomArea, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 0) + 16 }]}>
+        {isLastStep ? (
+          <TouchableOpacity onPress={handleFinish} activeOpacity={0.8}>
+            <LinearGradient
+              colors={["#0760FB", "#0550D8"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryButton}
+            >
+              <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
+                Start Simplrring
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        ) : currentIndex === 0 ? (
+          <TouchableOpacity onPress={goNext} activeOpacity={0.8}>
+            <LinearGradient
+              colors={["#0760FB", "#0550D8"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryButton}
+            >
+              <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
+                Let's Go!
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity onPress={goNext} activeOpacity={0.8}>
+            <LinearGradient
+              colors={["#0760FB", "#0550D8"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 0 }}
+              style={styles.primaryButton}
+            >
+              <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
+                Continue
+              </Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  topSpacer: {},
+  stepContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+  stepContent: {
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 360,
+  },
+  iconCircle: {
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 32,
+  },
+  stepIcon: {
+    marginBottom: 24,
+  },
+  stepTitle: {
+    fontSize: 32,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  stepSubtitle: {
+    fontSize: 18,
+    textAlign: "center",
+    marginBottom: 16,
+    lineHeight: 24,
+  },
+  stepDescription: {
+    fontSize: 16,
+    textAlign: "center",
+    lineHeight: 24,
+    paddingHorizontal: 8,
+  },
+  inspirationCards: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 24,
+    marginBottom: 28,
+    width: "100%",
+  },
+  inspirationCard: {
+    flex: 1,
+    paddingVertical: 20,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    borderWidth: 1.5,
+  },
+  inspirationLabel: {
+    fontSize: 14,
+    textAlign: "center",
+  },
+  photoContainer: {
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  photoImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+  },
+  photoPlaceholder: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+  },
+  photoLabel: {
+    fontSize: 14,
+    marginTop: 8,
+  },
+  nameInput: {
+    width: "100%",
+    height: 52,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    fontSize: 16,
+    borderWidth: 1,
+  },
+  paginationRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 20,
+  },
+  dot: {
+    height: 8,
+    borderRadius: 4,
+  },
+  bottomArea: {
+    paddingHorizontal: 32,
+  },
+  primaryButton: {
+    height: 56,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+  },
+});

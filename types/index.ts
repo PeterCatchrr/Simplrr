@@ -3,6 +3,24 @@ export interface Project {
   name: string;
   emoji: string;
   notes: string;
+  color: string;
+  groupId: string | null;
+  sortOrder: number;
+  createdAt: number;
+}
+
+export interface ListGroup {
+  id: string;
+  name: string;
+  isExpanded: boolean;
+  sortOrder: number;
+  createdAt: number;
+}
+
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
   createdAt: number;
 }
 
@@ -13,7 +31,10 @@ export interface Task {
   dueDate: number | null;
   completedAt: number | null;
   isFocus: boolean;
+  isImportant: boolean;
   projectId: string | null;
+  tags: string[];
+  notes: string;
 }
 
 export interface Subtask {
@@ -21,6 +42,14 @@ export interface Subtask {
   title: string;
   isDone: boolean;
   taskId: string;
+}
+
+export interface UserProfile {
+  name: string;
+  photoUri: string | null;
+  inspirationMode: "quote" | "verse";
+  hasCompletedOnboarding: boolean;
+  createdAt: number;
 }
 
 export interface InspirationItem {

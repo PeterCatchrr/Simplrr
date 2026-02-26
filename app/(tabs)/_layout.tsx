@@ -12,20 +12,20 @@ function NativeTabLayout() {
   return (
     <NativeTabs>
       <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "sun.max", selected: "sun.max.fill" }} md="today" />
+        <Icon sf={{ default: "star", selected: "star.fill" }} md="today" />
         <Label>Today</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="inbox">
-        <Icon sf={{ default: "tray", selected: "tray.fill" }} md="inbox" />
-        <Label>Inbox</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="projects">
-        <Icon sf={{ default: "folder", selected: "folder.fill" }} md="folder" />
-        <Label>Projects</Label>
+        <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} md="list" />
+        <Label>Lists</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="search">
+        <Icon sf={{ default: "magnifyingglass", selected: "magnifyingglass" }} md="search" />
+        <Label>Search</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
-        <Icon sf={{ default: "gearshape", selected: "gearshape.fill" }} md="settings" />
-        <Label>Settings</Label>
+        <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} md="person" />
+        <Label>Profile</Label>
       </NativeTabs.Trigger>
     </NativeTabs>
   );
@@ -49,7 +49,7 @@ function ClassicTabLayout() {
           position: "absolute",
           backgroundColor: isIOS ? "transparent" : isDark ? "#000" : "#fff",
           borderTopWidth: isWeb ? 1 : 0,
-          borderTopColor: isDark ? "#333" : "#ccc",
+          borderTopColor: isDark ? "#333" : "#E9ECF2",
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
@@ -75,38 +75,38 @@ function ClassicTabLayout() {
         options={{
           title: "Today",
           headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="sunny-outline" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="inbox"
-        options={{
-          title: "Inbox",
-          headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="file-tray-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons name={focused ? "star" : "star-outline"} size={size} color={focused ? Colors.light.star : color} />
           ),
         }}
       />
       <Tabs.Screen
         name="projects"
         options={{
-          title: "Projects",
+          title: "Lists",
           headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="folder-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons name={focused ? "list" : "list-outline"} size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{
+          title: "Search",
+          headerShown: false,
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons name="search-outline" size={size} color={color} />
           ),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: "Settings",
+          title: "Profile",
           headerShown: false,
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="settings-outline" size={size} color={color} />
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons name={focused ? "person-circle" : "person-circle-outline"} size={size} color={color} />
           ),
         }}
       />

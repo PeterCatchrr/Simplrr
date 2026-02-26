@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import {
   View,
   Text,
@@ -6,19 +6,23 @@ import {
   SectionList,
   Platform,
   Alert,
+  Pressable,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { InspirationCard } from "@/components/InspirationCard";
 import { TaskRow } from "@/components/TaskRow";
-import { QuickAddInput } from "@/components/QuickAddInput";
 import { EmptyState } from "@/components/EmptyState";
 import { Task } from "@/types";
 
 export default function TodayScreen() {
-  const { colors, accent } = useTheme();
+  const { colors, accent, star } = useTheme();
   const insets = useSafeAreaInsets();
   const {
     focusTasks,
@@ -30,12 +34,16 @@ export default function TodayScreen() {
     projects,
   } = useData();
 
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newTaskText, setNewTaskText] = useState("");
+
   const handleComplete = useCallback(async (id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await completeTask(id);
   }, [completeTask]);
 
   const handleDelete = useCallback(async (id: string) => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     await deleteTask(id);
   }, [deleteTask]);
 
@@ -51,6 +59,20 @@ export default function TodayScreen() {
     today.setHours(23, 59, 59, 999);
     await createTask(title, null, today.getTime());
   }, [createTask]);
+
+  const handleFabPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowAddModal(true);
+  };
+
+  const handleSubmitTask = () => {
+    const trimmed = newTaskText.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    handleQuickAdd(trimmed);
+    setNewTaskText("");
+    setShowAddModal(false);
+  };
 
   const getProjectName = (projectId: string | null) => {
     if (!projectId) return undefined;
@@ -93,9 +115,14 @@ export default function TodayScreen() {
 
   const renderSectionHeader = ({ section }: { section: { title: string; type: string } }) => (
     <View style={[styles.sectionHeader, { backgroundColor: colors.background }]}>
-      <Text style={[styles.sectionTitle, { color: colors.text }]}>
-        {section.title}
-      </Text>
+      <View style={styles.sectionTitleRow}>
+        {section.type === "focus" && (
+          <MaterialCommunityIcons name="target" size={20} color={accent} style={styles.sectionIcon} />
+        )}
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>
+          {section.title}
+        </Text>
+      </View>
       {section.type === "focus" && (
         <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
           {focusTasks.length}/3
@@ -118,11 +145,13 @@ export default function TodayScreen() {
           paddingTop: topInset,
           paddingBottom: Platform.OS === "web" ? 84 : 100,
         }}
-        contentInsetAdjustmentBehavior="automatic"
         ListHeaderComponent={
           <View>
             <View style={[styles.pageHeader, { paddingTop: 8 }]}>
-              <Text style={[styles.pageTitle, { color: colors.text }]}>Today</Text>
+              <View style={styles.titleRow}>
+                <Ionicons name="star" size={26} color={star} style={styles.starIcon} />
+                <Text style={[styles.pageTitle, { color: colors.text }]}>Today</Text>
+              </View>
               <Text style={[styles.dateText, { color: colors.textSecondary }]}>
                 {new Date().toLocaleDateString(undefined, {
                   weekday: "long",
@@ -147,9 +176,52 @@ export default function TodayScreen() {
           <View style={[styles.separator, { backgroundColor: colors.border }]} />
         )}
       />
-      <View style={{ paddingBottom: insets.bottom }}>
-        <QuickAddInput placeholder="Add a task for today..." onAdd={handleQuickAdd} />
-      </View>
+
+      <Pressable
+        onPress={handleFabPress}
+        style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+      >
+        <Ionicons name="add" size={28} color="#FFFFFF" />
+      </Pressable>
+
+      <Modal
+        visible={showAddModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAddModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowAddModal(false)} />
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.text }]}>New Task</Text>
+              <Pressable onPress={() => setShowAddModal(false)} hitSlop={10}>
+                <Ionicons name="close" size={24} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+            <TextInput
+              style={[styles.modalInput, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
+              placeholder="What needs to be done?"
+              placeholderTextColor={colors.textSecondary}
+              value={newTaskText}
+              onChangeText={setNewTaskText}
+              onSubmitEditing={handleSubmitTask}
+              returnKeyType="done"
+              autoFocus
+            />
+            <Pressable
+              onPress={handleSubmitTask}
+              style={[styles.modalButton, { backgroundColor: accent, opacity: newTaskText.trim().length > 0 ? 1 : 0.5 }]}
+              disabled={newTaskText.trim().length === 0}
+            >
+              <Text style={styles.modalButtonText}>Add to Today</Text>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -162,13 +234,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 4,
   },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  starIcon: {
+    marginRight: 8,
+  },
   pageTitle: {
     fontSize: 28,
-    fontWeight: "700",
+    fontFamily: "Outfit_700Bold",
   },
   dateText: {
     fontSize: 14,
+    fontFamily: "Outfit_400Regular",
     marginTop: 2,
+    marginLeft: 34,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -178,16 +259,80 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 8,
   },
+  sectionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  sectionIcon: {
+    marginRight: 6,
+  },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: "Outfit_700Bold",
   },
   sectionCount: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: "Outfit_500Medium",
   },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 54,
+  },
+  fab: {
+    position: "absolute",
+    right: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#0760FB",
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#0760FB",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.4)",
+  },
+  modalContent: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 20,
+    paddingBottom: 40,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  modalInput: {
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    fontSize: 16,
+    fontFamily: "Outfit_400Regular",
+    marginBottom: 16,
+  },
+  modalButton: {
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  modalButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
   },
 });

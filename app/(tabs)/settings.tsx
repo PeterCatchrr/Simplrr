@@ -7,39 +7,62 @@ import {
   Pressable,
   Alert,
   Platform,
-  Share,
+  Switch,
+  Image,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
+import { Share } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 
-export default function SettingsScreen() {
+export default function ProfileScreen() {
   const { colors, accent, isDark } = useTheme();
-  const insets = useSafeAreaInsets();
-  const { getSetting, setSetting, exportAllData, resetAllData } = useData();
-  const [inspirationMode, setInspirationMode] = useState<"quote" | "verse">("quote");
+  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData } = useData();
+  const [addNewOnTop, setAddNewOnTop] = useState(true);
+  const [completionHaptics, setCompletionHaptics] = useState(true);
+  const [showUpcoming, setShowUpcoming] = useState(true);
+  const [showLogbook, setShowLogbook] = useState(true);
 
   useEffect(() => {
-    getSetting("inspirationMode").then((val) => {
-      if (val === "verse") setInspirationMode("verse");
-    });
+    getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
+    getSetting("completionHaptics").then((v) => { if (v === "false") setCompletionHaptics(false); });
+    getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
+    getSetting("showLogbook").then((v) => { if (v === "false") setShowLogbook(false); });
   }, [getSetting]);
 
-  const handleToggleMode = useCallback(async () => {
+  const handleToggle = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
     Haptics.selectionAsync();
-    const newMode = inspirationMode === "quote" ? "verse" : "quote";
-    setInspirationMode(newMode);
-    await setSetting("inspirationMode", newMode);
-  }, [inspirationMode, setSetting]);
+    setter(value);
+    await setSetting(key, value.toString());
+  }, [setSetting]);
+
+  const handlePickPhoto = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.8,
+    });
+    if (!result.canceled && result.assets[0]) {
+      await updateProfile({ photoUri: result.assets[0].uri });
+    }
+  }, [updateProfile]);
+
+  const handleToggleInspiration = useCallback(async () => {
+    Haptics.selectionAsync();
+    if (!profile) return;
+    const newMode = profile.inspirationMode === "quote" ? "verse" : "quote";
+    await updateProfile({ inspirationMode: newMode });
+  }, [profile, updateProfile]);
 
   const handleExport = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     const data = await exportAllData();
     const jsonStr = JSON.stringify(data, null, 2);
-
     if (Platform.OS === "web") {
       try {
         await Clipboard.setStringAsync(jsonStr);
@@ -81,30 +104,75 @@ export default function SettingsScreen() {
   }, [resetAllData]);
 
   const topInset = Platform.OS === "web" ? 67 : 0;
+  const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
 
   return (
     <ScrollView
       style={[styles.container, { backgroundColor: colors.background }]}
-      contentContainerStyle={{
-        paddingTop: topInset,
-        paddingBottom: Platform.OS === "web" ? 84 : 100,
-      }}
-      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={{ paddingTop: topInset, paddingBottom: Platform.OS === "web" ? 84 : 100 }}
     >
-      <View style={[styles.pageHeader, { paddingTop: 8 }]}>
-        <Text style={[styles.pageTitle, { color: colors.text }]}>Settings</Text>
+      <View style={styles.profileSection}>
+        <Pressable onPress={handlePickPhoto} style={styles.avatarContainer}>
+          {profile?.photoUri ? (
+            <Image source={{ uri: profile.photoUri }} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surface }]}>
+              <Ionicons name="person" size={40} color={colors.textSecondary} />
+            </View>
+          )}
+          <View style={[styles.editBadge, { backgroundColor: accent }]}>
+            <Feather name="camera" size={12} color="#fff" />
+          </View>
+        </Pressable>
+        <Text style={[styles.profileName, { color: colors.text }]}>
+          {profile?.name || "Simplrr User"}
+        </Text>
+        {memberSince ? (
+          <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
+            Member since {memberSince}
+          </Text>
+        ) : null}
+      </View>
+
+      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>General</Text>
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Feather name="arrow-up" size={20} color={accent} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Add New Tasks on Top</Text>
+          </View>
+          <Switch
+            value={addNewOnTop}
+            onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)}
+            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            thumbColor="#fff"
+          />
+        </View>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Ionicons name="phone-portrait-outline" size={20} color={accent} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Play Completion Haptics</Text>
+          </View>
+          <Switch
+            value={completionHaptics}
+            onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)}
+            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            thumbColor="#fff"
+          />
+        </View>
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Inspiration</Text>
-        <Pressable style={styles.settingRow} onPress={handleToggleMode}>
+        <Pressable style={styles.settingRow} onPress={handleToggleInspiration}>
           <View style={styles.settingLeft}>
             <Feather name="sun" size={20} color={accent} />
-            <Text style={[styles.settingLabel, { color: colors.text }]}>Default Mode</Text>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Daily Inspiration</Text>
           </View>
           <View style={styles.settingRight}>
             <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
-              {inspirationMode === "quote" ? "Quote" : "Bible Verse"}
+              {profile?.inspirationMode === "verse" ? "Bible Verses" : "Quotes"}
             </Text>
             <Feather name="chevron-right" size={18} color={colors.textSecondary} />
           </View>
@@ -112,11 +180,40 @@ export default function SettingsScreen() {
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Smart Lists</Text>
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Ionicons name="calendar-outline" size={20} color={colors.secondary} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Show Upcoming</Text>
+          </View>
+          <Switch
+            value={showUpcoming}
+            onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)}
+            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            thumbColor="#fff"
+          />
+        </View>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Ionicons name="checkmark-done-outline" size={20} color={colors.success} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Show Logbook</Text>
+          </View>
+          <Switch
+            value={showLogbook}
+            onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)}
+            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            thumbColor="#fff"
+          />
+        </View>
+      </View>
+
+      <View style={[styles.section, { backgroundColor: colors.surface }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Data</Text>
         <Pressable style={styles.settingRow} onPress={handleExport}>
           <View style={styles.settingLeft}>
             <Feather name="download" size={20} color={accent} />
-            <Text style={[styles.settingLabel, { color: colors.text }]}>Export Tasks as JSON</Text>
+            <Text style={[styles.settingLabel, { color: accent }]}>Export Data</Text>
           </View>
           <Feather name="chevron-right" size={18} color={colors.textSecondary} />
         </Pressable>
@@ -124,7 +221,7 @@ export default function SettingsScreen() {
         <Pressable style={styles.settingRow} onPress={handleReset}>
           <View style={styles.settingLeft}>
             <Feather name="refresh-cw" size={20} color={colors.destructive} />
-            <Text style={[styles.settingLabel, { color: colors.destructive }]}>Reset Demo Data</Text>
+            <Text style={[styles.settingLabel, { color: colors.destructive }]}>Reset All Data</Text>
           </View>
           <Feather name="chevron-right" size={18} color={colors.textSecondary} />
         </Pressable>
@@ -139,16 +236,41 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1 },
+  profileSection: {
+    alignItems: "center",
+    paddingTop: 24,
+    paddingBottom: 32,
   },
-  pageHeader: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
+  avatarContainer: { position: "relative", marginBottom: 16 },
+  avatar: { width: 96, height: 96, borderRadius: 48 },
+  avatarPlaceholder: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  pageTitle: {
-    fontSize: 28,
-    fontWeight: "700",
+  editBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  profileName: {
+    fontSize: 24,
+    fontFamily: "Outfit_700Bold",
+  },
+  memberSince: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+    marginTop: 4,
   },
   section: {
     marginHorizontal: 16,
@@ -158,8 +280,9 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
+    letterSpacing: 0.5,
     paddingHorizontal: 16,
     paddingTop: 14,
     paddingBottom: 4,
@@ -175,6 +298,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    flex: 1,
   },
   settingRight: {
     flexDirection: "row",
@@ -183,9 +307,11 @@ const styles = StyleSheet.create({
   },
   settingLabel: {
     fontSize: 16,
+    fontFamily: "Outfit_500Medium",
   },
   settingValue: {
     fontSize: 15,
+    fontFamily: "Outfit_400Regular",
   },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
@@ -198,5 +324,6 @@ const styles = StyleSheet.create({
   },
   footerText: {
     fontSize: 13,
+    fontFamily: "Outfit_400Regular",
   },
 });

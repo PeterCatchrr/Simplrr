@@ -1,23 +1,25 @@
-const accent = "#5BB5A2";
-const accentLight = "#E8F5F1";
-const accentDark = "#4A9B8A";
+const accent = "#0760FB";
+const accentLight = "#E0EDFF";
+const accentDark = "#0550D8";
 
 export default {
   accent,
   accentLight,
   accentDark,
   light: {
-    text: "#1A1A1A",
+    text: "#121212",
     textSecondary: "#8E8E93",
-    background: "#FAFAFA",
-    surface: "#FFFFFF",
-    surfaceSecondary: "#F2F2F7",
-    border: "#E5E5EA",
+    background: "#FFFFFF",
+    surface: "#F5F6FA",
+    surfaceSecondary: "#E9ECF2",
+    border: "#E9ECF2",
     tint: accent,
     tabIconDefault: "#8E8E93",
     tabIconSelected: accent,
-    destructive: "#FF3B30",
+    destructive: "#FF5D39",
     success: "#34C759",
+    star: "#FFC734",
+    secondary: "#7159FF",
   },
   dark: {
     text: "#F5F5F5",
@@ -29,7 +31,9 @@ export default {
     tint: accent,
     tabIconDefault: "#8E8E93",
     tabIconSelected: accent,
-    destructive: "#FF453A",
+    destructive: "#FF5D39",
     success: "#30D158",
+    star: "#FFC734",
+    secondary: "#7159FF",
   },
 };
