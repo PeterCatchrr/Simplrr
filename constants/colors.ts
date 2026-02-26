@@ -8,7 +8,7 @@ export default {
   accentDark,
   light: {
     text: "#121212",
-    textSecondary: "#8E8E93",
+    textSecondary: "#6B6B70",
     background: "#FFFFFF",
     surface: "#F5F6FA",
     surfaceSecondary: "#E9ECF2",

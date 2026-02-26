@@ -275,6 +275,11 @@ export default function OnboardingScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <Image
+        source={require("@/assets/images/bg-snow.jpg")}
+        style={styles.bgImage}
+        resizeMode="cover"
+      />
       <View style={[styles.topSpacer, { height: insets.top + (Platform.OS === "web" ? 67 : 0) }]} />
 
       <FlatList
@@ -360,6 +365,12 @@ export default function OnboardingScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  bgImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
+    opacity: 0.25,
   },
   topSpacer: {},
   stepContainer: {
