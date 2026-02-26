@@ -7,12 +7,11 @@ import {
   Pressable,
   TextInput,
   Modal,
-  Alert,
   Platform,
   ScrollView,
   Image,
-  KeyboardAvoidingView,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
@@ -107,6 +106,7 @@ export default function ProjectDetailScreen() {
   const [renameName, setRenameName] = useState("");
   const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
   const [showGroupPicker, setShowGroupPicker] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
     const p = projects.find((p) => p.id === id);
@@ -447,18 +447,7 @@ export default function ProjectDetailScreen() {
               style={s.optionRow}
               onPress={() => {
                 setShowOptions(false);
-                Alert.alert("Delete List", `Delete "${project.name}" and all its tasks?`, [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: async () => {
-                      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-                      await deleteProject(project.id);
-                      router.back();
-                    },
-                  },
-                ]);
+                setTimeout(() => setShowDeleteConfirm(true), 350);
               }}
             >
               <Feather name="trash-2" size={20} color={colors.destructive} />
@@ -642,6 +631,46 @@ export default function ProjectDetailScreen() {
                 )}
               </Pressable>
             ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showDeleteConfirm}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteConfirm(false)}
+      >
+        <Pressable style={s.modalOverlay} onPress={() => setShowDeleteConfirm(false)}>
+          <Pressable
+            style={[s.optionsSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 8 }]}>
+              Delete List
+            </Text>
+            <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 15, color: colors.textSecondary, marginBottom: 20, textAlign: "center" }}>
+              Are you sure you want to delete "{project.name}" and all its tasks? This cannot be undone.
+            </Text>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <Pressable
+                style={{ flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.surfaceSecondary, alignItems: "center" }}
+                onPress={() => setShowDeleteConfirm(false)}
+              >
+                <Text style={{ fontFamily: "Outfit_600SemiBold", fontSize: 16, color: colors.text }}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={{ flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.destructive, alignItems: "center" }}
+                onPress={async () => {
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                  setShowDeleteConfirm(false);
+                  await deleteProject(project.id);
+                  router.back();
+                }}
+              >
+                <Text style={{ fontFamily: "Outfit_600SemiBold", fontSize: 16, color: "#fff" }}>Delete</Text>
+              </Pressable>
+            </View>
           </Pressable>
         </Pressable>
       </Modal>
