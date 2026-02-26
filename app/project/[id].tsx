@@ -45,12 +45,18 @@ const BG_IMAGES_MAP: Record<string, any> = {
   "img-snow": require("@/assets/images/bg-snow.jpg"),
   "img-forest": require("@/assets/images/bg-forest.jpg"),
   "img-mountain": require("@/assets/images/bg-mountain.jpg"),
+  "img-aerial": require("@/assets/images/bg-aerial.jpg"),
+  "img-cirques": require("@/assets/images/bg-cirques.jpg"),
+  "img-pinstripe": require("@/assets/images/bg-pinstripe.jpg"),
 };
 
 const BG_IMAGE_OPTIONS = [
   { key: "img-snow", label: "Snow" },
   { key: "img-forest", label: "Forest" },
   { key: "img-mountain", label: "Mountain" },
+  { key: "img-aerial", label: "Aerial" },
+  { key: "img-cirques", label: "Cirques" },
+  { key: "img-pinstripe", label: "Pinstripe" },
 ];
 
 function getBackgroundStyle(theme: string | null | undefined, defaultBg: string) {
@@ -173,7 +179,7 @@ export default function ProjectDetailScreen() {
   const useGradient = isGradientTheme(bgTheme);
   const useImage = isImageTheme(bgTheme);
   const containerBg = getBackgroundStyle(bgTheme, colors.background);
-  const isDarkBg = bgTheme === "grad-dark";
+  const isDarkBg = bgTheme === "grad-dark" || bgTheme === "img-pinstripe";
   const contentTextColor = isDarkBg ? "#fff" : "#000000";
   const contentSecondaryColor = isDarkBg ? "rgba(255,255,255,0.6)" : "#444444";
   const contentBorderColor = isDarkBg ? "rgba(255,255,255,0.15)" : colors.border;

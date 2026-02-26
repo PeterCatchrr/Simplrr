@@ -7,12 +7,18 @@ const BG_IMAGES: Record<string, any> = {
   snow: require("@/assets/images/bg-snow.jpg"),
   forest: require("@/assets/images/bg-forest.jpg"),
   mountain: require("@/assets/images/bg-mountain.jpg"),
+  aerial: require("@/assets/images/bg-aerial.jpg"),
+  cirques: require("@/assets/images/bg-cirques.jpg"),
+  pinstripe: require("@/assets/images/bg-pinstripe.jpg"),
 };
 
 export const APP_BG_OPTIONS = [
   { key: "snow", label: "Snow" },
   { key: "forest", label: "Forest" },
   { key: "mountain", label: "Mountain" },
+  { key: "aerial", label: "Aerial" },
+  { key: "cirques", label: "Cirques" },
+  { key: "pinstripe", label: "Pinstripe" },
   { key: "none", label: "None" },
 ];
 
