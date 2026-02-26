@@ -31,6 +31,7 @@ export default function ProfileScreen() {
   const [showLogbook, setShowLogbook] = useState(false);
   const [appBg, setAppBg] = useState("snow");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
+  const [showResetModal, setShowResetModal] = useState(false);
 
   useEffect(() => {
     getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
@@ -97,22 +98,14 @@ export default function ProfileScreen() {
   }, [exportAllData]);
 
   const handleReset = useCallback(() => {
-    Alert.alert(
-      "Reset Data",
-      "This will delete all your data and restore demo data. This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Reset",
-          style: "destructive",
-          onPress: async () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            await resetAllData();
-            Alert.alert("Done", "Demo data has been restored.");
-          },
-        },
-      ]
-    );
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowResetModal(true);
+  }, []);
+
+  const confirmReset = useCallback(async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await resetAllData();
+    setShowResetModal(false);
   }, [resetAllData]);
 
   const handleSignOut = useCallback(() => {
@@ -347,6 +340,37 @@ export default function ProfileScreen() {
             <Pressable
               style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary }]}
               onPress={() => setShowSignOutModal(false)}
+            >
+              <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal
+        visible={showResetModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowResetModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowResetModal(false)}>
+          <Pressable
+            style={[styles.signOutSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Feather name="refresh-cw" size={32} color={colors.destructive} style={{ alignSelf: "center", marginBottom: 12 }} />
+            <Text style={[styles.signOutTitle, { color: colors.text }]}>Reset All Data?</Text>
+            <Text style={[styles.signOutMessage, { color: colors.textSecondary }]}>
+              This will delete all your lists and tasks and restore demo data. This cannot be undone.
+            </Text>
+            <Pressable
+              style={[styles.signOutButton, { backgroundColor: colors.destructive }]}
+              onPress={confirmReset}
+            >
+              <Text style={styles.signOutButtonText}>Reset</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary }]}
+              onPress={() => setShowResetModal(false)}
             >
               <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
             </Pressable>

@@ -423,7 +423,6 @@ export async function resetAllData(): Promise<void> {
     KEYS.settings,
     KEYS.listGroups,
     KEYS.tags,
-    KEYS.profile,
   ]);
 }
 
