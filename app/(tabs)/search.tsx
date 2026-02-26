@@ -139,7 +139,7 @@ export default function SearchScreen() {
                   style={[
                     styles.resultCheck,
                     {
-                      borderColor: isCompleted ? accent : colors.border,
+                      borderColor: isCompleted ? accent : colors.textSecondary,
                       backgroundColor: isCompleted ? accent : "transparent",
                     },
                   ]}

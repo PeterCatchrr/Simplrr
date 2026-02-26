@@ -229,7 +229,7 @@ export default function TaskDetailScreen() {
               style={[
                 styles.completionCircle,
                 {
-                  borderColor: isCompleted ? accent : colors.border,
+                  borderColor: isCompleted ? accent : colors.textSecondary,
                   backgroundColor: isCompleted ? accent : "transparent",
                 },
               ]}
@@ -298,7 +298,7 @@ export default function TaskDetailScreen() {
                   style={[
                     styles.subtaskCheckbox,
                     {
-                      borderColor: subtask.isDone ? accent : colors.border,
+                      borderColor: subtask.isDone ? accent : colors.textSecondary,
                       backgroundColor: subtask.isDone ? accent : "transparent",
                     },
                   ]}

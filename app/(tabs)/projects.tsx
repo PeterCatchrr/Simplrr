@@ -324,17 +324,6 @@ export default function ListsScreen() {
 
         <View style={styles.smartListsSection}>
           <SmartListRow
-            iconName="file-tray"
-            iconColor={accent}
-            iconBg={colors.surfaceSecondary}
-            label="Inbox"
-            count={inboxTasks.length}
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              router.push({ pathname: "/smart-list/[type]", params: { type: "inbox" } });
-            }}
-          />
-          <SmartListRow
             iconName="star"
             iconColor={star}
             iconBg={colors.surfaceSecondary}
@@ -371,6 +360,18 @@ export default function ListsScreen() {
               router.push("/calendar");
             }}
           />
+          <SmartListRow
+            iconName="bulb-outline"
+            IconComponent={Ionicons}
+            iconColor="#FF9500"
+            iconBg={colors.surfaceSecondary}
+            label="Brain Dump"
+            count={inboxTasks.length}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push("/brain-dump");
+            }}
+          />
           {showLogbook && (
             <SmartListRow
               iconName="checkmark-done"
@@ -390,6 +391,9 @@ export default function ListsScreen() {
         <View style={[styles.separator, { backgroundColor: colors.border }]} />
 
         <View style={styles.userListsSection}>
+          {ungroupedProjects.length > 0 && (
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Lists</Text>
+          )}
           {ungroupedProjects.map((project) => (
             <UserListRow
               key={project.id}
@@ -400,6 +404,9 @@ export default function ListsScreen() {
             />
           ))}
 
+          {listGroups.length > 0 && (
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: ungroupedProjects.length > 0 ? 16 : 0 }]}>Groups</Text>
+          )}
           {listGroups
             .sort((a, b) => a.sortOrder - b.sortOrder)
             .map((group) => (
@@ -905,6 +912,14 @@ const styles = StyleSheet.create({
   },
   userListsSection: {
     paddingHorizontal: 20,
+  },
+  sectionLabel: {
+    fontSize: 13,
+    fontFamily: "Outfit_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 4,
+    marginTop: 4,
   },
   userListRow: {
     flexDirection: "row",
