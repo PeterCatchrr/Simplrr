@@ -45,6 +45,7 @@ interface DataContextValue {
   settingsVersion: number;
   exportAllData: () => Promise<object>;
   resetAllData: () => Promise<void>;
+  clearAllData: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -240,6 +241,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const resetAllData = useCallback(async () => {
     await DB.resetAllData();
     await DB.seedDemoData();
+    await DB.ensureInboxExists();
+    await refreshAll();
+  }, [refreshAll]);
+
+  const clearAllData = useCallback(async () => {
+    await DB.resetAllData();
+    await DB.ensureInboxExists();
     await refreshAll();
   }, [refreshAll]);
 
@@ -291,8 +299,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     settingsVersion,
     exportAllData,
     resetAllData,
+    clearAllData,
     signOut,
-  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, signOut]);
+  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, clearAllData, signOut]);
 
   return (
     <DataContext.Provider value={value}>

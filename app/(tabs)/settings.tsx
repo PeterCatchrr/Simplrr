@@ -24,7 +24,7 @@ import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage } from "@/components/Sc
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData, signOut } = useData();
+  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData, clearAllData, signOut } = useData();
   const [addNewOnTop, setAddNewOnTop] = useState(true);
   const [completionHaptics, setCompletionHaptics] = useState(true);
   const [showUpcoming, setShowUpcoming] = useState(true);
@@ -102,7 +102,13 @@ export default function ProfileScreen() {
     setShowResetModal(true);
   }, []);
 
-  const confirmReset = useCallback(async () => {
+  const confirmClear = useCallback(async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await clearAllData();
+    setShowResetModal(false);
+  }, [clearAllData]);
+
+  const confirmDemoData = useCallback(async () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     await resetAllData();
     setShowResetModal(false);
@@ -358,18 +364,24 @@ export default function ProfileScreen() {
             onPress={(e) => e.stopPropagation()}
           >
             <Feather name="refresh-cw" size={32} color={colors.destructive} style={{ alignSelf: "center", marginBottom: 12 }} />
-            <Text style={[styles.signOutTitle, { color: colors.text }]}>Reset All Data?</Text>
+            <Text style={[styles.signOutTitle, { color: colors.text }]}>Reset Data</Text>
             <Text style={[styles.signOutMessage, { color: colors.textSecondary }]}>
-              This will delete all your lists and tasks and restore demo data. This cannot be undone.
+              What would you like to do? This cannot be undone.
             </Text>
             <Pressable
               style={[styles.signOutButton, { backgroundColor: colors.destructive }]}
-              onPress={confirmReset}
+              onPress={confirmClear}
             >
-              <Text style={styles.signOutButtonText}>Reset</Text>
+              <Text style={styles.signOutButtonText}>Clear All Data</Text>
             </Pressable>
             <Pressable
-              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary }]}
+              style={[styles.signOutButton, { backgroundColor: accent, marginTop: 8 }]}
+              onPress={confirmDemoData}
+            >
+              <Text style={styles.signOutButtonText}>Setup Demo Data</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary, marginTop: 12 }]}
               onPress={() => setShowResetModal(false)}
             >
               <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
