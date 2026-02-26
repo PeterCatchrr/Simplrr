@@ -1,0 +1,131 @@
+Build a cross-platform mobile app called “Simplrr” using React Native + Expo (TypeScript). This app must run on BOTH iOS and Android. Focus on a premium minimalist UI and a complete MVP. NO backend.
+
+CRITICAL: V1 FEATURE LOCK
+If a feature is not explicitly listed below, DO NOT implement it. Do not add “nice-to-haves”. Keep it simple, clean, shippable.
+
+DO NOT BUILD (hard bans):
+- No user accounts/authentication
+- No cloud sync (no iCloud/Firebase)
+- No subscriptions/IAP
+- No tags/labels/priorities beyond what’s listed
+- No calendar/week views/widgets/watch
+- No AI features
+- No collaboration/sharing
+- No attachments/photos/files
+- No recurring tasks
+- No location reminders
+- No analytics dashboards/streaks/gamification
+
+STACK
+- Expo (latest stable) + React Navigation
+- TypeScript
+- Local persistence with SQLite using expo-sqlite (preferred). If complex, use AsyncStorage, but SQLite is preferred.
+- Notifications (optional): only a single daily reminder time. If this slows down delivery, skip notifications in V1.
+
+NAVIGATION (Bottom Tabs)
+1) Today
+2) Inbox
+3) Projects
+4) Settings
+
+DATA MODEL
+projects:
+- id (string/uuid)
+- name (string)
+- emoji (string)
+- notes (string optional)
+- createdAt (number)
+
+tasks:
+- id
+- title
+- createdAt
+- dueDate (number nullable)
+- completedAt (number nullable)
+- isFocus (boolean)
+- projectId (string nullable)
+
+subtasks:
+- id
+- title
+- isDone (boolean)
+- taskId (string)
+
+INSPIRATION (Local only)
+Bundle a local JSON file in the app with:
+- at least 60 “quotes”
+- at least 60 “bible_verses”
+Each item format:
+{
+  "type": "quote" | "verse",
+  "text": "string",
+  "reference": "string optional (required for verse)"
+}
+In UI, provide a segmented control: Quote | Bible Verse, and a refresh button that selects a random item from that category. For verses show the reference line.
+
+UI DESIGN (Premium Minimal)
+- Whitespace-heavy, calm, modern
+- Use system font
+- One accent color only (soft mint/teal) used sparingly
+- Light/Dark mode supported (follow system)
+- Subtle micro-interactions: haptics on complete, gentle press feedback
+- Clean empty states with friendly short text
+
+SCREEN REQUIREMENTS
+
+TODAY TAB
+- Top card: Daily Inspiration
+  - segmented toggle Quote | Bible Verse
+  - refresh icon button
+  - displays text + reference for verse
+- “Top 3 Focus” section
+  - user can pin/unpin tasks
+  - hard limit of 3 pinned tasks
+- “Today” task list:
+  - show due today + overdue
+  - swipe actions:
+    - swipe right: complete
+    - swipe left: delete (with confirm) and edit
+- quick add task input at bottom
+
+INBOX TAB
+- quick capture list
+- add task input
+- each task row has actions:
+  - assign to project (simple picker modal)
+  - set due date (date picker modal)
+  - complete / delete
+
+PROJECTS TAB
+- list projects with emoji + name + progress bar (completed/total)
+- create project button
+- tap project -> Project Detail screen:
+  - project notes (plain text)
+  - tasks list
+  - task can have subtasks (add/check/delete subtasks)
+  - optional due date per task
+  - complete/delete task
+- keep it simple: no sections, no templates, no complex reordering if it slows things down
+
+SETTINGS TAB
+- Default inspiration mode: Quote or Bible Verse
+- Optional: Daily reminder time (single time)
+- Export tasks as JSON (simple share sheet if possible; if not, show copy-to-clipboard)
+- “Reset demo data” option
+
+ENGINEERING REQUIREMENTS
+- Provide a clean folder structure:
+  /src
+    /screens
+    /components
+    /db
+    /services
+    /data (inspiration json)
+    /types
+- Use a DB service layer (CRUD functions for tasks/projects/subtasks)
+- Add basic validation (no empty titles)
+- Ensure it runs with `npm install` and `npx expo start`
+- Include seed/demo data on first launch (2 projects, 6 tasks, a few subtasks) but allow turning it off after reset.
+
+DELIVERABLE
+Generate the full codebase in the Replit project with all files created. Ensure the app compiles and runs.
