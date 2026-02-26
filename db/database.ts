@@ -1,251 +1,222 @@
-import * as SQLite from "expo-sqlite";
-import * as Crypto from "expo-crypto";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Project, Task, Subtask } from "@/types";
 
-let db: SQLite.SQLiteDatabase | null = null;
+let _id = 0;
+function generateId(): string {
+  _id++;
+  return `${Date.now()}-${_id}-${Math.random().toString(36).slice(2, 9)}`;
+}
 
-export async function getDatabase(): Promise<SQLite.SQLiteDatabase> {
-  if (db) return db;
-  db = await SQLite.openDatabaseAsync("simplrr.db");
-  await db.execAsync(`
-    PRAGMA journal_mode = WAL;
-    CREATE TABLE IF NOT EXISTS projects (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      emoji TEXT NOT NULL DEFAULT '',
-      notes TEXT NOT NULL DEFAULT '',
-      createdAt INTEGER NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS tasks (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      createdAt INTEGER NOT NULL,
-      dueDate INTEGER,
-      completedAt INTEGER,
-      isFocus INTEGER NOT NULL DEFAULT 0,
-      projectId TEXT,
-      FOREIGN KEY (projectId) REFERENCES projects(id) ON DELETE SET NULL
-    );
-    CREATE TABLE IF NOT EXISTS subtasks (
-      id TEXT PRIMARY KEY,
-      title TEXT NOT NULL,
-      isDone INTEGER NOT NULL DEFAULT 0,
-      taskId TEXT NOT NULL,
-      FOREIGN KEY (taskId) REFERENCES tasks(id) ON DELETE CASCADE
-    );
-    CREATE TABLE IF NOT EXISTS settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `);
-  return db;
+const KEYS = {
+  projects: "@simplrr_projects",
+  tasks: "@simplrr_tasks",
+  subtasks: "@simplrr_subtasks",
+  settings: "@simplrr_settings",
+};
+
+async function getAll<T>(key: string): Promise<T[]> {
+  const raw = await AsyncStorage.getItem(key);
+  return raw ? JSON.parse(raw) : [];
+}
+
+async function setAll<T>(key: string, data: T[]): Promise<void> {
+  await AsyncStorage.setItem(key, JSON.stringify(data));
 }
 
 export async function getAllProjects(): Promise<Project[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<Project>("SELECT * FROM projects ORDER BY createdAt DESC");
-  return rows;
+  const projects = await getAll<Project>(KEYS.projects);
+  return projects.sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getProject(id: string): Promise<Project | null> {
-  const database = await getDatabase();
-  const row = await database.getFirstAsync<Project>("SELECT * FROM projects WHERE id = ?", [id]);
-  return row || null;
+  const projects = await getAll<Project>(KEYS.projects);
+  return projects.find((p) => p.id === id) || null;
 }
 
 export async function createProject(name: string, emoji: string, notes?: string): Promise<Project> {
-  const database = await getDatabase();
-  const id = Crypto.randomUUID();
-  const createdAt = Date.now();
-  await database.runAsync(
-    "INSERT INTO projects (id, name, emoji, notes, createdAt) VALUES (?, ?, ?, ?, ?)",
-    [id, name, emoji, notes || "", createdAt]
-  );
-  return { id, name, emoji, notes: notes || "", createdAt };
+  const projects = await getAll<Project>(KEYS.projects);
+  const project: Project = { id: generateId(), name, emoji, notes: notes || "", createdAt: Date.now() };
+  projects.push(project);
+  await setAll(KEYS.projects, projects);
+  return project;
 }
 
 export async function updateProject(id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes">>): Promise<void> {
-  const database = await getDatabase();
-  const sets: string[] = [];
-  const values: (string | number)[] = [];
-  if (updates.name !== undefined) { sets.push("name = ?"); values.push(updates.name); }
-  if (updates.emoji !== undefined) { sets.push("emoji = ?"); values.push(updates.emoji); }
-  if (updates.notes !== undefined) { sets.push("notes = ?"); values.push(updates.notes); }
-  if (sets.length === 0) return;
-  values.push(id);
-  await database.runAsync(`UPDATE projects SET ${sets.join(", ")} WHERE id = ?`, values);
+  const projects = await getAll<Project>(KEYS.projects);
+  const idx = projects.findIndex((p) => p.id === id);
+  if (idx === -1) return;
+  projects[idx] = { ...projects[idx], ...updates };
+  await setAll(KEYS.projects, projects);
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("UPDATE tasks SET projectId = NULL WHERE projectId = ?", [id]);
-  await database.runAsync("DELETE FROM projects WHERE id = ?", [id]);
+  let projects = await getAll<Project>(KEYS.projects);
+  projects = projects.filter((p) => p.id !== id);
+  await setAll(KEYS.projects, projects);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const updated = tasks.map((t) => (t.projectId === id ? { ...t, projectId: null } : t));
+  await setAll(KEYS.tasks, updated);
 }
 
 export async function getAllTasks(): Promise<Task[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<any>("SELECT * FROM tasks ORDER BY createdAt DESC");
-  return rows.map((r: any) => ({ ...r, isFocus: !!r.isFocus }));
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks.sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getTasksByProject(projectId: string): Promise<Task[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<any>("SELECT * FROM tasks WHERE projectId = ? ORDER BY createdAt DESC", [projectId]);
-  return rows.map((r: any) => ({ ...r, isFocus: !!r.isFocus }));
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks.filter((t) => t.projectId === projectId).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getInboxTasks(): Promise<Task[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<any>("SELECT * FROM tasks WHERE projectId IS NULL AND completedAt IS NULL ORDER BY createdAt DESC");
-  return rows.map((r: any) => ({ ...r, isFocus: !!r.isFocus }));
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks.filter((t) => !t.projectId && !t.completedAt).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function getTodayTasks(): Promise<Task[]> {
-  const database = await getDatabase();
   const now = new Date();
   const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
-  const rows = await database.getAllAsync<any>(
-    "SELECT * FROM tasks WHERE completedAt IS NULL AND dueDate IS NOT NULL AND dueDate <= ? ORDER BY dueDate ASC",
-    [endOfDay]
-  );
-  return rows.map((r: any) => ({ ...r, isFocus: !!r.isFocus }));
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks
+    .filter((t) => !t.completedAt && t.dueDate && t.dueDate <= endOfDay)
+    .sort((a, b) => (a.dueDate || 0) - (b.dueDate || 0));
 }
 
 export async function getFocusTasks(): Promise<Task[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<any>(
-    "SELECT * FROM tasks WHERE isFocus = 1 AND completedAt IS NULL ORDER BY createdAt DESC"
-  );
-  return rows.map((r: any) => ({ ...r, isFocus: !!r.isFocus }));
+  const tasks = await getAll<Task>(KEYS.tasks);
+  return tasks.filter((t) => t.isFocus && !t.completedAt).sort((a, b) => b.createdAt - a.createdAt);
 }
 
 export async function createTask(title: string, projectId?: string | null, dueDate?: number | null): Promise<Task> {
-  const database = await getDatabase();
-  const id = Crypto.randomUUID();
-  const createdAt = Date.now();
-  await database.runAsync(
-    "INSERT INTO tasks (id, title, createdAt, dueDate, completedAt, isFocus, projectId) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [id, title, createdAt, dueDate || null, null, 0, projectId || null]
-  );
-  return { id, title, createdAt, dueDate: dueDate || null, completedAt: null, isFocus: false, projectId: projectId || null };
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const task: Task = {
+    id: generateId(),
+    title,
+    createdAt: Date.now(),
+    dueDate: dueDate || null,
+    completedAt: null,
+    isFocus: false,
+    projectId: projectId || null,
+  };
+  tasks.push(task);
+  await setAll(KEYS.tasks, tasks);
+  return task;
 }
 
 export async function updateTask(id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "projectId">>): Promise<void> {
-  const database = await getDatabase();
-  const sets: string[] = [];
-  const values: (string | number | null)[] = [];
-  if (updates.title !== undefined) { sets.push("title = ?"); values.push(updates.title); }
-  if (updates.dueDate !== undefined) { sets.push("dueDate = ?"); values.push(updates.dueDate); }
-  if (updates.completedAt !== undefined) { sets.push("completedAt = ?"); values.push(updates.completedAt); }
-  if (updates.isFocus !== undefined) { sets.push("isFocus = ?"); values.push(updates.isFocus ? 1 : 0); }
-  if (updates.projectId !== undefined) { sets.push("projectId = ?"); values.push(updates.projectId); }
-  if (sets.length === 0) return;
-  values.push(id);
-  await database.runAsync(`UPDATE tasks SET ${sets.join(", ")} WHERE id = ?`, values);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tasks[idx] = { ...tasks[idx], ...updates };
+  await setAll(KEYS.tasks, tasks);
 }
 
 export async function deleteTask(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("DELETE FROM subtasks WHERE taskId = ?", [id]);
-  await database.runAsync("DELETE FROM tasks WHERE id = ?", [id]);
+  let tasks = await getAll<Task>(KEYS.tasks);
+  tasks = tasks.filter((t) => t.id !== id);
+  await setAll(KEYS.tasks, tasks);
+  let subtasks = await getAll<Subtask>(KEYS.subtasks);
+  subtasks = subtasks.filter((s) => s.taskId !== id);
+  await setAll(KEYS.subtasks, subtasks);
 }
 
 export async function completeTask(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("UPDATE tasks SET completedAt = ?, isFocus = 0 WHERE id = ?", [Date.now(), id]);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tasks[idx] = { ...tasks[idx], completedAt: Date.now(), isFocus: false };
+  await setAll(KEYS.tasks, tasks);
 }
 
 export async function uncompleteTask(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("UPDATE tasks SET completedAt = NULL WHERE id = ?", [id]);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tasks[idx] = { ...tasks[idx], completedAt: null };
+  await setAll(KEYS.tasks, tasks);
 }
 
 export async function toggleFocus(id: string): Promise<boolean> {
-  const database = await getDatabase();
-  const task = await database.getFirstAsync<any>("SELECT isFocus FROM tasks WHERE id = ?", [id]);
-  if (!task) return false;
-  const currentFocus = !!task.isFocus;
-  if (!currentFocus) {
-    const focusCount = await database.getFirstAsync<any>(
-      "SELECT COUNT(*) as count FROM tasks WHERE isFocus = 1 AND completedAt IS NULL"
-    );
-    if (focusCount && focusCount.count >= 3) return false;
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return false;
+  const task = tasks[idx];
+  if (!task.isFocus) {
+    const focusCount = tasks.filter((t) => t.isFocus && !t.completedAt).length;
+    if (focusCount >= 3) return false;
   }
-  await database.runAsync("UPDATE tasks SET isFocus = ? WHERE id = ?", [currentFocus ? 0 : 1, id]);
+  tasks[idx] = { ...tasks[idx], isFocus: !task.isFocus };
+  await setAll(KEYS.tasks, tasks);
   return true;
 }
 
 export async function getSubtasks(taskId: string): Promise<Subtask[]> {
-  const database = await getDatabase();
-  const rows = await database.getAllAsync<any>("SELECT * FROM subtasks WHERE taskId = ? ORDER BY rowid ASC", [taskId]);
-  return rows.map((r: any) => ({ ...r, isDone: !!r.isDone }));
+  const subtasks = await getAll<Subtask>(KEYS.subtasks);
+  return subtasks.filter((s) => s.taskId === taskId);
 }
 
 export async function createSubtask(title: string, taskId: string): Promise<Subtask> {
-  const database = await getDatabase();
-  const id = Crypto.randomUUID();
-  await database.runAsync(
-    "INSERT INTO subtasks (id, title, isDone, taskId) VALUES (?, ?, ?, ?)",
-    [id, title, 0, taskId]
-  );
-  return { id, title, isDone: false, taskId };
+  const subtasks = await getAll<Subtask>(KEYS.subtasks);
+  const subtask: Subtask = { id: generateId(), title, isDone: false, taskId };
+  subtasks.push(subtask);
+  await setAll(KEYS.subtasks, subtasks);
+  return subtask;
 }
 
 export async function toggleSubtask(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("UPDATE subtasks SET isDone = CASE WHEN isDone = 0 THEN 1 ELSE 0 END WHERE id = ?", [id]);
+  const subtasks = await getAll<Subtask>(KEYS.subtasks);
+  const idx = subtasks.findIndex((s) => s.id === id);
+  if (idx === -1) return;
+  subtasks[idx] = { ...subtasks[idx], isDone: !subtasks[idx].isDone };
+  await setAll(KEYS.subtasks, subtasks);
 }
 
 export async function deleteSubtask(id: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync("DELETE FROM subtasks WHERE id = ?", [id]);
+  let subtasks = await getAll<Subtask>(KEYS.subtasks);
+  subtasks = subtasks.filter((s) => s.id !== id);
+  await setAll(KEYS.subtasks, subtasks);
 }
 
 export async function getProjectTaskCounts(projectId: string): Promise<{ total: number; completed: number }> {
-  const database = await getDatabase();
-  const result = await database.getFirstAsync<any>(
-    "SELECT COUNT(*) as total, SUM(CASE WHEN completedAt IS NOT NULL THEN 1 ELSE 0 END) as completed FROM tasks WHERE projectId = ?",
-    [projectId]
-  );
-  return { total: result?.total || 0, completed: result?.completed || 0 };
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const projectTasks = tasks.filter((t) => t.projectId === projectId);
+  return {
+    total: projectTasks.length,
+    completed: projectTasks.filter((t) => !!t.completedAt).length,
+  };
 }
 
 export async function getSetting(key: string): Promise<string | null> {
-  const database = await getDatabase();
-  const row = await database.getFirstAsync<any>("SELECT value FROM settings WHERE key = ?", [key]);
-  return row?.value || null;
+  const settings = await getAll<{ key: string; value: string }>(KEYS.settings);
+  const setting = settings.find((s) => s.key === key);
+  return setting?.value || null;
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {
-  const database = await getDatabase();
-  await database.runAsync(
-    "INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)",
-    [key, value]
-  );
+  const settings = await getAll<{ key: string; value: string }>(KEYS.settings);
+  const idx = settings.findIndex((s) => s.key === key);
+  if (idx >= 0) {
+    settings[idx] = { key, value };
+  } else {
+    settings.push({ key, value });
+  }
+  await setAll(KEYS.settings, settings);
 }
 
 export async function resetAllData(): Promise<void> {
-  const database = await getDatabase();
-  await database.execAsync(`
-    DELETE FROM subtasks;
-    DELETE FROM tasks;
-    DELETE FROM projects;
-    DELETE FROM settings;
-  `);
+  await AsyncStorage.multiRemove([KEYS.projects, KEYS.tasks, KEYS.subtasks, KEYS.settings]);
 }
 
 export async function exportAllData(): Promise<object> {
-  const database = await getDatabase();
-  const projects = await database.getAllAsync("SELECT * FROM projects");
-  const tasks = await database.getAllAsync("SELECT * FROM tasks");
-  const subtasks = await database.getAllAsync("SELECT * FROM subtasks");
+  const projects = await getAll<Project>(KEYS.projects);
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const subtasks = await getAll<Subtask>(KEYS.subtasks);
   return { projects, tasks, subtasks, exportedAt: new Date().toISOString() };
 }
 
 export async function seedDemoData(): Promise<void> {
-  const database = await getDatabase();
-  const existingProjects = await database.getFirstAsync<any>("SELECT COUNT(*) as count FROM projects");
-  if (existingProjects && existingProjects.count > 0) return;
+  const hasSeed = await getSetting("hasSeeded");
+  if (hasSeed) return;
 
   const now = Date.now();
   const today = new Date();
@@ -254,31 +225,38 @@ export async function seedDemoData(): Promise<void> {
   const yesterday = todayEnd - 86400000;
   const tomorrow = todayEnd + 86400000;
 
-  const p1Id = Crypto.randomUUID();
-  const p2Id = Crypto.randomUUID();
-  await database.runAsync("INSERT INTO projects VALUES (?, ?, ?, ?, ?)", [p1Id, "Work", "briefcase", "Important work tasks and deadlines", now - 100000]);
-  await database.runAsync("INSERT INTO projects VALUES (?, ?, ?, ?, ?)", [p2Id, "Personal", "heart", "Personal goals and errands", now - 50000]);
+  const p1Id = generateId();
+  const p2Id = generateId();
 
-  const t1 = Crypto.randomUUID();
-  const t2 = Crypto.randomUUID();
-  const t3 = Crypto.randomUUID();
-  const t4 = Crypto.randomUUID();
-  const t5 = Crypto.randomUUID();
-  const t6 = Crypto.randomUUID();
+  const projectsList: Project[] = [
+    { id: p1Id, name: "Work", emoji: "briefcase", notes: "Important work tasks and deadlines", createdAt: now - 100000 },
+    { id: p2Id, name: "Personal", emoji: "heart", notes: "Personal goals and errands", createdAt: now - 50000 },
+  ];
 
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t1, "Review project proposal", now - 90000, todayEnd, null, 1, p1Id]);
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t2, "Send weekly report", now - 80000, todayEnd, null, 1, p1Id]);
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t3, "Update team documentation", now - 70000, tomorrow, null, 0, p1Id]);
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t4, "Buy groceries", now - 60000, todayEnd, null, 1, p2Id]);
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t5, "Schedule dentist appointment", now - 50000, yesterday, null, 0, p2Id]);
-  await database.runAsync("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", [t6, "Read a new book chapter", now - 40000, null, null, 0, null]);
+  const t1 = generateId();
+  const t2 = generateId();
+  const t3 = generateId();
+  const t4 = generateId();
+  const t5 = generateId();
+  const t6 = generateId();
 
-  const s1 = Crypto.randomUUID();
-  const s2 = Crypto.randomUUID();
-  const s3 = Crypto.randomUUID();
-  await database.runAsync("INSERT INTO subtasks VALUES (?, ?, ?, ?)", [s1, "Read through proposal", 1, t1]);
-  await database.runAsync("INSERT INTO subtasks VALUES (?, ?, ?, ?)", [s2, "Add feedback notes", 0, t1]);
-  await database.runAsync("INSERT INTO subtasks VALUES (?, ?, ?, ?)", [s3, "Get milk and eggs", 0, t4]);
+  const tasksList: Task[] = [
+    { id: t1, title: "Review project proposal", createdAt: now - 90000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p1Id },
+    { id: t2, title: "Send weekly report", createdAt: now - 80000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p1Id },
+    { id: t3, title: "Update team documentation", createdAt: now - 70000, dueDate: tomorrow, completedAt: null, isFocus: false, projectId: p1Id },
+    { id: t4, title: "Buy groceries", createdAt: now - 60000, dueDate: todayEnd, completedAt: null, isFocus: true, projectId: p2Id },
+    { id: t5, title: "Schedule dentist appointment", createdAt: now - 50000, dueDate: yesterday, completedAt: null, isFocus: false, projectId: p2Id },
+    { id: t6, title: "Read a new book chapter", createdAt: now - 40000, dueDate: null, completedAt: null, isFocus: false, projectId: null },
+  ];
 
-  await database.runAsync("INSERT OR REPLACE INTO settings VALUES (?, ?)", ["hasSeeded", "true"]);
+  const subtasksList: Subtask[] = [
+    { id: generateId(), title: "Read through proposal", isDone: true, taskId: t1 },
+    { id: generateId(), title: "Add feedback notes", isDone: false, taskId: t1 },
+    { id: generateId(), title: "Get milk and eggs", isDone: false, taskId: t4 },
+  ];
+
+  await setAll(KEYS.projects, projectsList);
+  await setAll(KEYS.tasks, tasksList);
+  await setAll(KEYS.subtasks, subtasksList);
+  await setSetting("hasSeeded", "true");
 }
