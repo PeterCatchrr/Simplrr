@@ -95,6 +95,7 @@ export default function ProjectDetailScreen() {
     updateProject,
     deleteProject,
     duplicateList,
+    listGroups,
     refreshAll,
   } = useData();
 
@@ -105,6 +106,7 @@ export default function ProjectDetailScreen() {
   const [showRename, setShowRename] = useState(false);
   const [renameName, setRenameName] = useState("");
   const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
+  const [showGroupPicker, setShowGroupPicker] = useState(false);
 
   useEffect(() => {
     const p = projects.find((p) => p.id === id);
@@ -409,6 +411,36 @@ export default function ProjectDetailScreen() {
               <Text style={[s.optionLabel, { color: colors.text }]}>Change Background</Text>
             </Pressable>
 
+            {listGroups.length > 0 && (
+              <Pressable
+                style={s.optionRow}
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setShowOptions(false);
+                  setTimeout(() => setShowGroupPicker(true), 300);
+                }}
+              >
+                <Feather name="folder" size={20} color={colors.text} />
+                <Text style={[s.optionLabel, { color: colors.text }]}>
+                  {project.groupId ? "Move to Group" : "Add to Group"}
+                </Text>
+              </Pressable>
+            )}
+
+            {project.groupId && (
+              <Pressable
+                style={s.optionRow}
+                onPress={async () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  await updateProject(project.id, { groupId: null });
+                  setShowOptions(false);
+                }}
+              >
+                <Feather name="folder-minus" size={20} color={colors.text} />
+                <Text style={[s.optionLabel, { color: colors.text }]}>Remove from Group</Text>
+              </Pressable>
+            )}
+
             <View style={[s.optionDivider, { backgroundColor: colors.border }]} />
 
             <Pressable
@@ -573,6 +605,43 @@ export default function ProjectDetailScreen() {
                 </Pressable>
               ))}
             </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showGroupPicker}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowGroupPicker(false)}
+      >
+        <Pressable style={s.modalOverlay} onPress={() => setShowGroupPicker(false)}>
+          <Pressable
+            style={[s.optionsSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 12 }]}>
+              {project.groupId ? "Move to Group" : "Add to Group"}
+            </Text>
+            {listGroups.map((group) => (
+              <Pressable
+                key={group.id}
+                style={[s.optionRow, project.groupId === group.id && { backgroundColor: colors.surfaceSecondary, borderRadius: 10 }]}
+                onPress={async () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  await updateProject(project.id, { groupId: group.id });
+                  setShowGroupPicker(false);
+                }}
+              >
+                <Feather name="folder" size={20} color={project.groupId === group.id ? accent : colors.text} />
+                <Text style={[s.optionLabel, { color: project.groupId === group.id ? accent : colors.text }]}>
+                  {group.name}
+                </Text>
+                {project.groupId === group.id && (
+                  <Ionicons name="checkmark" size={20} color={accent} style={{ marginLeft: "auto" }} />
+                )}
+              </Pressable>
+            ))}
           </Pressable>
         </Pressable>
       </Modal>
