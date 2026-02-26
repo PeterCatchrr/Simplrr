@@ -28,7 +28,7 @@ export default function ProfileScreen() {
   const [addNewOnTop, setAddNewOnTop] = useState(true);
   const [completionHaptics, setCompletionHaptics] = useState(true);
   const [showUpcoming, setShowUpcoming] = useState(true);
-  const [showLogbook, setShowLogbook] = useState(true);
+  const [showLogbook, setShowLogbook] = useState(false);
   const [appBg, setAppBg] = useState("snow");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
 
@@ -36,7 +36,7 @@ export default function ProfileScreen() {
     getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
     getSetting("completionHaptics").then((v) => { if (v === "false") setCompletionHaptics(false); });
     getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
-    getSetting("showLogbook").then((v) => { if (v === "false") setShowLogbook(false); });
+    getSetting("showLogbook").then((v) => { if (v === "true") setShowLogbook(true); });
     getSetting("appBackground").then((v) => { if (v) setAppBg(v); });
   }, [getSetting]);
 

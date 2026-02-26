@@ -31,6 +31,7 @@ function SmartListRow({
   iconColor,
   iconBg,
   label,
+  subtitle,
   count,
   onPress,
   IconComponent,
@@ -41,6 +42,7 @@ function SmartListRow({
   iconColor: string;
   iconBg: string;
   label: string;
+  subtitle?: string;
   count: number;
   onPress: () => void;
   IconComponent?: any;
@@ -62,7 +64,12 @@ function SmartListRow({
       <View style={[styles.smartListIcon, { backgroundColor: iconBg }]}>
         <ActualIcon name={actualName as any} size={18} color={iconColor} />
       </View>
-      <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
+        {subtitle && (
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#B0B0B5", marginTop: 1 }}>{subtitle}</Text>
+        )}
+      </View>
       {!hideCount && (
         <Text style={[styles.smartListCount, { color: colors.textSecondary }]}>
           {count}
@@ -184,11 +191,11 @@ export default function ListsScreen() {
   } = useData();
 
   const [showUpcoming, setShowUpcoming] = useState(true);
-  const [showLogbook, setShowLogbook] = useState(true);
+  const [showLogbook, setShowLogbook] = useState(false);
 
   useEffect(() => {
     getSetting("showUpcoming").then((v) => setShowUpcoming(v !== "false"));
-    getSetting("showLogbook").then((v) => setShowLogbook(v !== "false"));
+    getSetting("showLogbook").then((v) => setShowLogbook(v === "true"));
   }, [getSetting, settingsVersion]);
 
   const [showCreateListModal, setShowCreateListModal] = useState(false);
@@ -325,16 +332,30 @@ export default function ListsScreen() {
 
         <View style={styles.smartListsSection}>
           <SmartListRow
-            iconName="star"
-            iconColor={star}
+            iconName="mail-outline"
+            IconComponent={Ionicons}
+            iconColor={accent}
             iconBg={colors.surfaceSecondary}
-            label="Today"
-            count={todayTasks.length}
+            label="Inbox"
+            subtitle="start here - add your lists, tasks etc"
+            count={inboxTasks.length}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               router.navigate("/(tabs)");
             }}
           />
+          {ungroupedProjects
+            .filter((p) => p.name === "Personal" || p.name === "Shopping")
+            .sort((a, b) => a.sortOrder - b.sortOrder)
+            .map((project) => (
+              <UserListRow
+                key={project.id}
+                project={project}
+                onPress={() => handleProjectPress(project)}
+                onMore={() => handleProjectMore(project)}
+                taskCount={taskCounts[project.id] || 0}
+              />
+            ))}
           {showUpcoming && (
             <SmartListRow
               iconName="calendar-outline"
@@ -409,10 +430,10 @@ export default function ListsScreen() {
               />
             ))}
 
-          {ungroupedProjects.length > 0 && (
+          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping").length > 0 && (
             <Text style={[styles.sectionLabel, { color: colors.textSecondary, marginTop: listGroups.length > 0 ? 16 : 0 }]}>Lists</Text>
           )}
-          {ungroupedProjects.map((project) => (
+          {ungroupedProjects.filter((p) => p.name !== "Personal" && p.name !== "Shopping").map((project) => (
             <UserListRow
               key={project.id}
               project={project}
@@ -970,7 +991,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   smartListLabel: {
-    flex: 1,
     fontSize: 17,
     fontFamily: "Outfit_600SemiBold",
   },
