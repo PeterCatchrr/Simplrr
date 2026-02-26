@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as Location from "expo-location";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { InspirationCard } from "@/components/InspirationCard";
@@ -51,6 +52,45 @@ export default function TodayScreen() {
     "#FF9500", "#FF2D55", "#5856D6", "#00C7BE", "#AF52DE",
     "#8E8E93", "#007AFF",
   ];
+
+  const [weather, setWeather] = useState<{ temp: number; icon: string } | null>(null);
+
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        let lat: number, lon: number;
+        if (Platform.OS === "web") {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 5000 })
+          );
+          lat = pos.coords.latitude;
+          lon = pos.coords.longitude;
+        } else {
+          const { status } = await Location.requestForegroundPermissionsAsync();
+          if (status !== "granted") return;
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low });
+          lat = loc.coords.latitude;
+          lon = loc.coords.longitude;
+        }
+        const res = await fetch(
+          `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&temperature_unit=celsius`
+        );
+        const data = await res.json();
+        const code = data.current.weather_code as number;
+        const temp = Math.round(data.current.temperature_2m as number);
+        let icon = "weather-sunny";
+        if (code >= 1 && code <= 3) icon = "weather-partly-cloudy";
+        else if (code >= 45 && code <= 48) icon = "weather-fog";
+        else if (code >= 51 && code <= 67) icon = "weather-rainy";
+        else if (code >= 71 && code <= 77) icon = "weather-snowy";
+        else if (code >= 80 && code <= 82) icon = "weather-pouring";
+        else if (code >= 85 && code <= 86) icon = "weather-snowy-heavy";
+        else if (code >= 95) icon = "weather-lightning";
+        setWeather({ temp, icon });
+      } catch {}
+    };
+    fetchWeather();
+  }, []);
 
   const handleComplete = useCallback(async (id: string) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -178,17 +218,27 @@ export default function TodayScreen() {
         ListHeaderComponent={
           <View>
             <View style={[styles.pageHeader, { paddingTop: 8 }]}>
-              <View style={styles.titleRow}>
-                <Ionicons name="star" size={26} color={star} style={styles.starIcon} />
-                <Text style={[styles.pageTitle, { color: colors.text }]}>Today</Text>
+              <View style={styles.headerTopRow}>
+                <View>
+                  <View style={styles.titleRow}>
+                    <Ionicons name="star" size={26} color={star} style={styles.starIcon} />
+                    <Text style={[styles.pageTitle, { color: colors.text }]}>Today</Text>
+                  </View>
+                  <Text style={[styles.dateText, { color: colors.textSecondary }]}>
+                    {new Date().toLocaleDateString(undefined, {
+                      weekday: "long",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </Text>
+                </View>
+                {weather && (
+                  <View style={styles.weatherContainer}>
+                    <MaterialCommunityIcons name={weather.icon as any} size={28} color={accent} />
+                    <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
+                  </View>
+                )}
               </View>
-              <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-                {new Date().toLocaleDateString(undefined, {
-                  weekday: "long",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </Text>
             </View>
             <InspirationCard />
           </View>
@@ -419,9 +469,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 4,
   },
+  headerTopRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "flex-start",
+  },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  weatherContainer: {
+    alignItems: "center",
+    marginTop: 4,
+    gap: 2,
+  },
+  weatherTemp: {
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
   },
   starIcon: {
     marginRight: 8,
