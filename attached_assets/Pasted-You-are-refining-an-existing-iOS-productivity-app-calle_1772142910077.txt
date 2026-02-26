@@ -1,0 +1,121 @@
+You are refining an existing iOS productivity app called Simplrr.
+
+This is NOT a productivity maximizer.
+This is a Mental Clarity Tool.
+
+Do NOT add gamification.
+Do NOT add streaks.
+Do NOT add achievements.
+Do NOT add competitive elements.
+
+We optimize for:
+	•	Calm
+	•	Focus
+	•	Reduced cognitive load
+	•	Emotional clarity
+
+Keep the existing UI structure and design language.
+
+Implement the following refinements:
+
+⸻
+
+1️⃣ Focus Mode Toggle (Primary Feature)
+
+Add a toggle in the top right of the main task screen:
+
+🟢 Focus Mode
+
+When ON:
+	•	Show ONLY the 3 selected Today Priorities
+	•	Hide all other tasks
+	•	Hide overdue counts
+	•	Hide future lists
+	•	Remove red badges
+	•	Slightly soften background tone (very subtle)
+	•	Display small centered text at top:
+“This is enough for today.”
+
+When OFF:
+	•	Show full task view normally.
+
+Focus Mode state persists between app launches.
+
+No loud animations.
+Everything must feel intentional and calming.
+
+⸻
+
+2️⃣ Daily 3 Priority Ritual
+
+On first open each day:
+
+If fewer than 3 priorities selected:
+Show gentle prompt:
+
+“Choose the 3 things that matter today.”
+
+User can select up to 3 tasks.
+Selection is optional but encouraged.
+
+Add subtle visual marker for priority tasks:
+Small filled circle or soft highlight.
+
+No pressure language.
+No scoring.
+No completion tracking.
+
+⸻
+
+3️⃣ Smart Declutter System
+
+If a task has not been opened, edited, or completed in 7 days:
+
+On app open show a soft modal:
+
+“Still important?”
+
+Options:
+	•	Keep
+	•	Schedule
+	•	Move to Someday
+	•	Delete
+
+If dismissed, wait 3 more days before asking again.
+
+This system must quietly prevent task buildup anxiety.
+
+⸻
+
+4️⃣ Calm Completion Experience
+
+When all 3 priority tasks are completed:
+
+Trigger:
+	•	Subtle haptic feedback
+	•	Slight background glow shift
+	•	Soft fade-in message:
+
+“You’re done for today.”
+
+No confetti.
+No streaks.
+No reward badges.
+Just calm closure.
+
+⸻
+
+5️⃣ Design Rules
+	•	No red urgency colors
+	•	No cluttered numbers
+	•	No overwhelming task counts
+	•	Typography must breathe
+	•	White space is intentional
+	•	App should feel like quiet space
+
+⸻
+
+Goal:
+
+When a user opens Simplrr,
+their mental noise reduces within 5 seconds.
