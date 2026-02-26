@@ -112,14 +112,6 @@ export default function TodayScreen() {
 
   const sections = [];
 
-  if (focusTasks.length > 0) {
-    sections.push({
-      title: "Top 3 Focus",
-      data: focusTasks,
-      type: "focus" as const,
-    });
-  }
-
   const activeTodayTasks = todayTasks.filter(
     (t) => !focusTasks.some((f) => f.id === t.id)
   );
@@ -129,6 +121,14 @@ export default function TodayScreen() {
       title: "Today",
       data: activeTodayTasks,
       type: "today" as const,
+    });
+  }
+
+  if (focusTasks.length > 0) {
+    sections.push({
+      title: "Top 3 Focus",
+      data: focusTasks,
+      type: "focus" as const,
     });
   }
 
