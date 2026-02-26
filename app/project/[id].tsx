@@ -182,7 +182,7 @@ export default function ProjectDetailScreen() {
   const useGradient = isGradientTheme(bgTheme);
   const useImage = isImageTheme(bgTheme);
   const containerBg = getBackgroundStyle(bgTheme, colors.background);
-  const isDarkBg = bgTheme === "grad-dark" || bgTheme === "img-pinstripe";
+  const isDarkBg = isDark || bgTheme === "grad-dark" || bgTheme === "img-pinstripe";
   const contentTextColor = isDarkBg ? "#fff" : "#000000";
   const contentSecondaryColor = isDarkBg ? "rgba(255,255,255,0.6)" : "#444444";
   const contentBorderColor = isDarkBg ? "rgba(255,255,255,0.15)" : colors.border;
