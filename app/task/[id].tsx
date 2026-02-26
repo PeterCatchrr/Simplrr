@@ -284,7 +284,7 @@ export default function TaskDetailScreen() {
               style={[styles.addStepInput, { color: colors.text }]}
               value={newSubtaskTitle}
               onChangeText={setNewSubtaskTitle}
-              placeholder="Add Step"
+              placeholder="Add Task"
               placeholderTextColor={accent}
               onSubmitEditing={handleAddSubtask}
               returnKeyType="done"

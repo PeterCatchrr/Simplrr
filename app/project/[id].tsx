@@ -570,9 +570,12 @@ const s = StyleSheet.create({
     opacity: 0.35,
   },
   colorHeader: {
+    marginHorizontal: 12,
+    marginTop: 8,
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 24,
+    borderRadius: 20,
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
