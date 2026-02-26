@@ -11,6 +11,7 @@ import {
 import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -18,6 +19,7 @@ import { Task } from "@/types";
 
 export default function SearchScreen() {
   const { colors, accent } = useTheme();
+  const insets = useSafeAreaInsets();
   const { tasks, projects, tags } = useData();
   const [query, setQuery] = useState("");
 
