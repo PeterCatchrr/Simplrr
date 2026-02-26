@@ -23,7 +23,7 @@ import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage } from "@/components/Sc
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData } = useData();
+  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData, signOut } = useData();
   const [addNewOnTop, setAddNewOnTop] = useState(true);
   const [completionHaptics, setCompletionHaptics] = useState(true);
   const [showUpcoming, setShowUpcoming] = useState(true);
@@ -112,6 +112,24 @@ export default function ProfileScreen() {
       ]
     );
   }, [resetAllData]);
+
+  const handleSignOut = useCallback(() => {
+    Alert.alert(
+      "Sign Out",
+      "You'll be taken back to the welcome screen. Your data will be kept.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Sign Out",
+          style: "destructive",
+          onPress: async () => {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            await signOut();
+          },
+        },
+      ]
+    );
+  }, [signOut]);
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
@@ -289,6 +307,16 @@ export default function ProfileScreen() {
           <View style={styles.settingLeft}>
             <Feather name="refresh-cw" size={20} color={colors.destructive} />
             <Text style={[styles.settingLabel, { color: colors.destructive }]}>Reset All Data</Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+        </Pressable>
+      </View>
+
+      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+        <Pressable style={styles.settingRow} onPress={handleSignOut}>
+          <View style={styles.settingLeft}>
+            <Feather name="log-out" size={20} color={colors.destructive} />
+            <Text style={[styles.settingLabel, { color: colors.destructive }]}>Sign Out</Text>
           </View>
           <Feather name="chevron-right" size={18} color={colors.textSecondary} />
         </Pressable>

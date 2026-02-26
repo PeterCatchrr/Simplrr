@@ -11,6 +11,7 @@ import {
   Platform,
   ScrollView,
   Image,
+  KeyboardAvoidingView,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -299,27 +300,45 @@ export default function ProjectDetailScreen() {
   return (
     <>
       {useGradient ? (
-        <LinearGradient
-          colors={getGradientColors(bgTheme!)}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={s.container}
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
         >
-          {content}
-        </LinearGradient>
+          <LinearGradient
+            colors={getGradientColors(bgTheme!)}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={s.container}
+          >
+            {content}
+          </LinearGradient>
+        </KeyboardAvoidingView>
       ) : useImage ? (
-        <View style={[s.container, { backgroundColor: colors.background }]}>
-          <Image
-            source={BG_IMAGES_MAP[bgTheme!]}
-            style={s.fullBgImage}
-            resizeMode="cover"
-          />
-          {content}
-        </View>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+        >
+          <View style={[s.container, { backgroundColor: colors.background }]}>
+            <Image
+              source={BG_IMAGES_MAP[bgTheme!]}
+              style={s.fullBgImage}
+              resizeMode="cover"
+            />
+            {content}
+          </View>
+        </KeyboardAvoidingView>
       ) : (
-        <View style={[s.container, containerBg]}>
-          {content}
-        </View>
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+        >
+          <View style={[s.container, containerBg]}>
+            {content}
+          </View>
+        </KeyboardAvoidingView>
       )}
 
       <Modal

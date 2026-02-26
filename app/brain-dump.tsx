@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   ScrollView,
+  KeyboardAvoidingView,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -107,7 +108,11 @@ export default function BrainDumpScreen() {
   );
 
   return (
-    <View style={[s.container, { backgroundColor: colors.background }]}>
+    <KeyboardAvoidingView
+      style={[s.container, { backgroundColor: colors.background }]}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
+    >
       <FlatList
         data={activeTasks}
         keyExtractor={(item) => item.id}
@@ -224,7 +229,7 @@ export default function BrainDumpScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 

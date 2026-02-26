@@ -45,6 +45,7 @@ interface DataContextValue {
   settingsVersion: number;
   exportAllData: () => Promise<object>;
   resetAllData: () => Promise<void>;
+  signOut: () => Promise<void>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -241,6 +242,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
     await refreshAll();
   }, [refreshAll]);
 
+  const signOut = useCallback(async () => {
+    await DB.updateProfile({ hasCompletedOnboarding: false });
+    setProfile(null);
+  }, []);
+
   const value = useMemo(() => ({
     projects,
     tasks,
@@ -284,7 +290,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     settingsVersion,
     exportAllData,
     resetAllData,
-  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData]);
+    signOut,
+  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, signOut]);
 
   return (
     <DataContext.Provider value={value}>
