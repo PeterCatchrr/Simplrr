@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import { BlurView } from "expo-blur";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { QuickAddInput } from "@/components/QuickAddInput";
@@ -234,7 +235,7 @@ export default function ProjectDetailScreen() {
           const task = item.task!;
           const isCompleted = !!task.completedAt;
           const isOverdue = task.dueDate && task.dueDate < Date.now() && !isCompleted;
-          return (
+          const rowContent = (
             <Pressable
               style={s.taskRow}
               onPress={() => handleTaskPress(task)}
@@ -280,6 +281,18 @@ export default function ProjectDetailScreen() {
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
               <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
             </Pressable>
+          );
+          if (Platform.OS === "web") {
+            return (
+              <View style={[s.glassCard, { backgroundColor: isDarkBg ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.7)" }]}>
+                {rowContent}
+              </View>
+            );
+          }
+          return (
+            <BlurView intensity={isDarkBg ? 40 : 60} tint={isDarkBg ? "dark" : "light"} style={s.glassCard}>
+              {rowContent}
+            </BlurView>
           );
         }}
         ItemSeparatorComponent={() => (
@@ -573,7 +586,7 @@ const s = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: "100%",
     height: "100%",
-    opacity: 0.35,
+    opacity: 0.3,
   },
   colorHeader: {
     marginHorizontal: 12,
@@ -601,6 +614,12 @@ const s = StyleSheet.create({
   headerMore: {
     padding: 6,
     marginTop: 4,
+  },
+  glassCard: {
+    marginHorizontal: 12,
+    marginTop: 2,
+    borderRadius: 14,
+    overflow: "hidden",
   },
   taskRow: {
     flexDirection: "row",

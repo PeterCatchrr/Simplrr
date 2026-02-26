@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
+import { BlurView } from "expo-blur";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { InspirationCard } from "@/components/InspirationCard";
@@ -183,23 +184,37 @@ export default function TodayScreen() {
     />
   );
 
-  const renderSectionHeader = ({ section }: { section: { title: string; type: string } }) => (
-    <View style={[styles.sectionHeader, { backgroundColor: colors.background }]}>
-      <View style={styles.sectionTitleRow}>
+  const renderSectionHeader = ({ section }: { section: { title: string; type: string } }) => {
+    const headerContent = (
+      <>
+        <View style={styles.sectionTitleRow}>
+          {section.type === "focus" && (
+            <MaterialCommunityIcons name="target" size={20} color={accent} style={styles.sectionIcon} />
+          )}
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            {section.title}
+          </Text>
+        </View>
         {section.type === "focus" && (
-          <MaterialCommunityIcons name="target" size={20} color={accent} style={styles.sectionIcon} />
+          <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
+            {focusTasks.length}/3
+          </Text>
         )}
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          {section.title}
-        </Text>
-      </View>
-      {section.type === "focus" && (
-        <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
-          {focusTasks.length}/3
-        </Text>
-      )}
-    </View>
-  );
+      </>
+    );
+    if (Platform.OS === "web") {
+      return (
+        <View style={[styles.sectionHeader, styles.glassSection, { backgroundColor: "rgba(255,255,255,0.7)" }]}>
+          {headerContent}
+        </View>
+      );
+    }
+    return (
+      <BlurView intensity={60} tint="light" style={[styles.sectionHeader, styles.glassSection]}>
+        {headerContent}
+      </BlurView>
+    );
+  };
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
@@ -507,6 +522,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 24,
     paddingBottom: 8,
+  },
+  glassSection: {
+    marginHorizontal: 12,
+    marginTop: 12,
+    borderRadius: 14,
+    overflow: "hidden",
+    paddingTop: 12,
+    paddingBottom: 10,
   },
   sectionTitleRow: {
     flexDirection: "row",
