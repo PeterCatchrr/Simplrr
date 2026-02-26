@@ -15,23 +15,27 @@ import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
-import { ScreenBackground } from "@/components/ScreenBackground";
+import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage } from "@/components/ScreenBackground";
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
+  const insets = useSafeAreaInsets();
   const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData } = useData();
   const [addNewOnTop, setAddNewOnTop] = useState(true);
   const [completionHaptics, setCompletionHaptics] = useState(true);
   const [showUpcoming, setShowUpcoming] = useState(true);
   const [showLogbook, setShowLogbook] = useState(true);
+  const [appBg, setAppBg] = useState("snow");
 
   useEffect(() => {
     getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
     getSetting("completionHaptics").then((v) => { if (v === "false") setCompletionHaptics(false); });
     getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
     getSetting("showLogbook").then((v) => { if (v === "false") setShowLogbook(false); });
+    getSetting("appBackground").then((v) => { if (v) setAppBg(v); });
   }, [getSetting]);
 
   const handleToggle = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
@@ -154,6 +158,46 @@ export default function ProfileScreen() {
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
           />
+        </View>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>
+          <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 10 }]}>App Background</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {APP_BG_OPTIONS.map((opt) => (
+              <Pressable
+                key={opt.key}
+                style={styles.bgOption}
+                onPress={async () => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setAppBg(opt.key);
+                  await setSetting("appBackground", opt.key);
+                }}
+              >
+                {opt.key === "none" ? (
+                  <View
+                    style={[
+                      styles.bgThumb,
+                      { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
+                      appBg === opt.key && { borderColor: accent, borderWidth: 3 },
+                    ]}
+                  >
+                    <Feather name="slash" size={18} color={colors.textSecondary} />
+                  </View>
+                ) : (
+                  <Image
+                    source={getAppBgImage(opt.key)}
+                    style={[
+                      styles.bgThumb,
+                      { borderColor: colors.border },
+                      appBg === opt.key && { borderColor: accent, borderWidth: 3 },
+                    ]}
+                    resizeMode="cover"
+                  />
+                )}
+                <Text style={[styles.bgThumbLabel, { color: colors.textSecondary }]}>{opt.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       </View>
 
@@ -349,5 +393,25 @@ const styles = StyleSheet.create({
   footerText: {
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
+  },
+  bgOption: {
+    alignItems: "center",
+    marginRight: 12,
+    width: 56,
+  },
+  bgThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  bgThumbLabel: {
+    fontSize: 10,
+    fontFamily: "Outfit_400Regular",
+    marginTop: 4,
+    textAlign: "center",
   },
 });

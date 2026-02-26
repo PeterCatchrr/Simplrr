@@ -10,6 +10,7 @@ import {
   Alert,
   Platform,
   ScrollView,
+  Image,
 } from "react-native";
 import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -39,6 +40,22 @@ const BG_GRADIENTS = [
   { key: "grad-dark", label: "Dark", colors: ["#2c3e50", "#1a1a2e"] as [string, string] },
 ];
 
+const BG_IMAGES_MAP: Record<string, any> = {
+  "img-snow": require("@/assets/images/bg-snow.jpg"),
+  "img-forest": require("@/assets/images/bg-forest.jpg"),
+  "img-desert": require("@/assets/images/bg-desert.jpg"),
+  "img-mountain": require("@/assets/images/bg-mountain.jpg"),
+  "img-waves": require("@/assets/images/bg-waves.jpg"),
+};
+
+const BG_IMAGE_OPTIONS = [
+  { key: "img-snow", label: "Snow" },
+  { key: "img-forest", label: "Forest" },
+  { key: "img-desert", label: "Desert" },
+  { key: "img-mountain", label: "Mountain" },
+  { key: "img-waves", label: "Waves" },
+];
+
 function getBackgroundStyle(theme: string | null | undefined, defaultBg: string) {
   if (!theme) return { backgroundColor: defaultBg };
   const solid = BG_SOLID_COLORS.find((s) => s.key === theme);
@@ -48,6 +65,10 @@ function getBackgroundStyle(theme: string | null | undefined, defaultBg: string)
 
 function isGradientTheme(theme: string | null | undefined): boolean {
   return !!theme && theme.startsWith("grad-");
+}
+
+function isImageTheme(theme: string | null | undefined): boolean {
+  return !!theme && theme.startsWith("img-") && theme in BG_IMAGES_MAP;
 }
 
 function getGradientColors(theme: string): [string, string] {
@@ -153,11 +174,12 @@ export default function ProjectDetailScreen() {
 
   const bgTheme = project.backgroundTheme;
   const useGradient = isGradientTheme(bgTheme);
+  const useImage = isImageTheme(bgTheme);
   const containerBg = getBackgroundStyle(bgTheme, colors.background);
-  const isDarkGradient = bgTheme === "grad-dark";
-  const contentTextColor = isDarkGradient ? "#fff" : colors.text;
-  const contentSecondaryColor = isDarkGradient ? "rgba(255,255,255,0.6)" : colors.textSecondary;
-  const contentBorderColor = isDarkGradient ? "rgba(255,255,255,0.15)" : colors.border;
+  const isDarkBg = bgTheme === "grad-dark" || bgTheme === "img-mountain" || bgTheme === "img-forest";
+  const contentTextColor = isDarkBg ? "#fff" : colors.text;
+  const contentSecondaryColor = isDarkBg ? "rgba(255,255,255,0.6)" : colors.textSecondary;
+  const contentBorderColor = isDarkBg ? "rgba(255,255,255,0.15)" : colors.border;
 
   const content = (
     <>
@@ -285,6 +307,15 @@ export default function ProjectDetailScreen() {
         >
           {content}
         </LinearGradient>
+      ) : useImage ? (
+        <View style={[s.container, { backgroundColor: colors.background }]}>
+          <Image
+            source={BG_IMAGES_MAP[bgTheme!]}
+            style={s.fullBgImage}
+            resizeMode="cover"
+          />
+          {content}
+        </View>
       ) : (
         <View style={[s.container, containerBg]}>
           {content}
@@ -456,6 +487,32 @@ export default function ProjectDetailScreen() {
               ))}
             </ScrollView>
 
+            <Text style={[s.bgSectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>Images</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
+              {BG_IMAGE_OPTIONS.map((item) => (
+                <Pressable
+                  key={item.key}
+                  style={s.bgSwatchWrap}
+                  onPress={async () => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    await updateProject(project.id, { backgroundTheme: item.key });
+                    setShowBackgroundPicker(false);
+                  }}
+                >
+                  <Image
+                    source={BG_IMAGES_MAP[item.key]}
+                    style={[
+                      s.bgSwatch,
+                      { borderColor: colors.border },
+                      project.backgroundTheme === item.key && { borderColor: accent, borderWidth: 3 },
+                    ]}
+                    resizeMode="cover"
+                  />
+                  <Text style={[s.bgSwatchLabel, { color: colors.textSecondary }]} numberOfLines={1}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+
             <Text style={[s.bgSectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>Gradients</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
               {BG_GRADIENTS.map((item) => (
@@ -491,6 +548,12 @@ export default function ProjectDetailScreen() {
 
 const s = StyleSheet.create({
   container: { flex: 1 },
+  fullBgImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
+    opacity: 0.35,
+  },
   colorHeader: {
     paddingHorizontal: 20,
     paddingTop: 16,
@@ -658,6 +721,7 @@ const s = StyleSheet.create({
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
   },
   bgSwatchLabel: {
     fontSize: 10,

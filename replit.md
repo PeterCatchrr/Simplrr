@@ -80,6 +80,9 @@ All via `AsyncStorage` in `db/database.ts` under `@simplrr_*` keys.
 ### Theme
 User-controlled via `ThemeProvider` in `hooks/useTheme.ts`. Defaults to light (white). Stored in AsyncStorage under `@simplrr_theme`. Toggle in Profile > Appearance section.
 
+### App Background
+App-wide background image configurable in Profile > Appearance > App Background. Stored as `appBackground` setting. Options: snow (default), forest, desert, mountain, waves, none. Images in `assets/images/bg-*.jpg` at 6% opacity via `ScreenBackground` component. Per-list backgrounds also support image themes (`img-snow`, etc.), gradients, and solid colors via `backgroundTheme` field on `Project`.
+
 ### Inspiration
 Shows one item per day (deterministic by day-of-year). Only shows the user's chosen type (quote or verse). Changeable in Profile > Inspiration. No in-card toggle.
 
