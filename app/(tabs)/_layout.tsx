@@ -3,9 +3,10 @@ import { Tabs } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View, Image } from "react-native";
 import React from "react";
 import { useTheme } from "@/hooks/useTheme";
+import { useData } from "@/contexts/DataContext";
 import Colors from "@/constants/colors";
 
 function NativeTabLayout() {
@@ -26,6 +27,42 @@ function NativeTabLayout() {
     </NativeTabs>
   );
 }
+
+function ProfileTabIcon({ color, focused, size }: { color: string; focused: boolean; size: number }) {
+  const { profile } = useData();
+
+  if (profile?.photoUri) {
+    return (
+      <View style={[tabStyles.profileIconWrap, focused && { borderColor: Colors.accent, borderWidth: 2 }]}>
+        <Image source={{ uri: profile.photoUri }} style={tabStyles.profileIcon} />
+      </View>
+    );
+  }
+
+  return (
+    <Ionicons
+      name={focused ? "person-circle" : "person-circle-outline"}
+      size={size}
+      color={color}
+    />
+  );
+}
+
+const tabStyles = StyleSheet.create({
+  profileIconWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    overflow: "hidden",
+    borderWidth: 1.5,
+    borderColor: "transparent",
+  },
+  profileIcon: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 14,
+  },
+});
 
 function ClassicTabLayout() {
   const { isDark, colors } = useTheme();
@@ -95,7 +132,7 @@ function ClassicTabLayout() {
           title: "Profile",
           headerShown: false,
           tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons name={focused ? "person-circle" : "person-circle-outline"} size={size} color={color} />
+            <ProfileTabIcon color={color} focused={focused} size={size} />
           ),
         }}
       />

@@ -17,6 +17,7 @@ import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
@@ -112,8 +113,9 @@ export default function ProfileScreen() {
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
 
   return (
+    <ScreenBackground>
     <ScrollView
-      style={[styles.container, { backgroundColor: colors.background }]}
+      style={[styles.container, { backgroundColor: "transparent" }]}
       contentContainerStyle={{ paddingTop: topInset, paddingBottom: Platform.OS === "web" ? 84 : 100 }}
     >
       <View style={styles.profileSection}>
@@ -253,6 +255,7 @@ export default function ProfileScreen() {
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>Made with care</Text>
       </View>
     </ScrollView>
+    </ScreenBackground>
   );
 }
 

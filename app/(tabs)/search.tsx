@@ -13,6 +13,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task } from "@/types";
 
 export default function SearchScreen() {
@@ -78,7 +79,7 @@ export default function SearchScreen() {
   ]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScreenBackground>
       <View style={[styles.searchHeader, { paddingTop: topInset + 16 }]}>
         <View style={[styles.searchBar, { backgroundColor: colors.surface }]}>
           <Ionicons name="search-outline" size={20} color={colors.textSecondary} />
@@ -170,7 +171,7 @@ export default function SearchScreen() {
           }}
         />
       )}
-    </View>
+    </ScreenBackground>
   );
 }
 

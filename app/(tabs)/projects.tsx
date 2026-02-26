@@ -17,6 +17,7 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Project, ListGroup } from "@/types";
 
 const LIST_COLORS = [
@@ -34,6 +35,7 @@ function SmartListRow({
   onPress,
   IconComponent,
   iconName,
+  hideCount,
 }: {
   icon?: string;
   iconColor: string;
@@ -43,6 +45,7 @@ function SmartListRow({
   onPress: () => void;
   IconComponent?: any;
   iconName?: string;
+  hideCount?: boolean;
 }) {
   const { colors } = useTheme();
   const ActualIcon = IconComponent || Ionicons;
@@ -60,9 +63,14 @@ function SmartListRow({
         <ActualIcon name={actualName as any} size={18} color={iconColor} />
       </View>
       <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
-      <Text style={[styles.smartListCount, { color: colors.textSecondary }]}>
-        {count}
-      </Text>
+      {!hideCount && (
+        <Text style={[styles.smartListCount, { color: colors.textSecondary }]}>
+          {count}
+        </Text>
+      )}
+      {hideCount && (
+        <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+      )}
     </Pressable>
   );
 }
@@ -171,6 +179,7 @@ export default function ListsScreen() {
     updateListGroup,
     getProjectTaskCounts,
     getSetting,
+    settingsVersion,
     createTask,
   } = useData();
 
@@ -178,9 +187,9 @@ export default function ListsScreen() {
   const [showLogbook, setShowLogbook] = useState(true);
 
   useEffect(() => {
-    getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
-    getSetting("showLogbook").then((v) => { if (v === "false") setShowLogbook(false); });
-  }, [getSetting]);
+    getSetting("showUpcoming").then((v) => setShowUpcoming(v !== "false"));
+    getSetting("showLogbook").then((v) => setShowLogbook(v !== "false"));
+  }, [getSetting, settingsVersion]);
 
   const [showCreateListModal, setShowCreateListModal] = useState(false);
   const [showCreateGroupModal, setShowCreateGroupModal] = useState(false);
@@ -297,7 +306,7 @@ export default function ListsScreen() {
   const topInset = Platform.OS === "web" ? 67 : 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScreenBackground>
       <ScrollView
         contentContainerStyle={{
           paddingTop: topInset + 8,
@@ -349,6 +358,19 @@ export default function ListsScreen() {
               }}
             />
           )}
+          <SmartListRow
+            iconName="calendar"
+            IconComponent={Ionicons}
+            iconColor="#0760FB"
+            iconBg={colors.surfaceSecondary}
+            label="Calendar"
+            count={0}
+            hideCount
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              router.push("/calendar");
+            }}
+          />
           {showLogbook && (
             <SmartListRow
               iconName="checkmark-done"
@@ -825,7 +847,7 @@ export default function ListsScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+    </ScreenBackground>
   );
 }
 

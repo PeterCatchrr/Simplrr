@@ -19,6 +19,7 @@ import { useData } from "@/contexts/DataContext";
 import { InspirationCard } from "@/components/InspirationCard";
 import { TaskRow } from "@/components/TaskRow";
 import { EmptyState } from "@/components/EmptyState";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task } from "@/types";
 
 export default function TodayScreen() {
@@ -163,7 +164,7 @@ export default function TodayScreen() {
   const topInset = Platform.OS === "web" ? 67 : 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScreenBackground>
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
@@ -400,7 +401,7 @@ export default function TodayScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </View>
+    </ScreenBackground>
   );
 }
 

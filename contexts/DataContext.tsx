@@ -42,6 +42,7 @@ interface DataContextValue {
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
   setSetting: (key: string, value: string) => Promise<void>;
+  settingsVersion: number;
   exportAllData: () => Promise<object>;
   resetAllData: () => Promise<void>;
 }
@@ -59,6 +60,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [tags, setTags] = useState<Tag[]>([]);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [settingsVersion, setSettingsVersion] = useState(0);
 
   const refreshAll = useCallback(async () => {
     const [p, t, f, td, inbox, completed, groups, tagList, prof] = await Promise.all([
@@ -226,6 +228,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const setSettingFn = useCallback(async (key: string, value: string) => {
     await DB.setSetting(key, value);
+    setSettingsVersion((v) => v + 1);
   }, []);
 
   const exportAllData = useCallback(async () => {
@@ -278,9 +281,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     updateProfile: updateProfileFn,
     getSetting,
     setSetting: setSettingFn,
+    settingsVersion,
     exportAllData,
     resetAllData,
-  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, exportAllData, resetAllData]);
+  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData]);
 
   return (
     <DataContext.Provider value={value}>

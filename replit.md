@@ -59,6 +59,7 @@ Both Today and Lists screens have a blue FAB that opens a popup with:
 | `/project/[id]` | `app/project/[id].tsx` | List detail with colored header |
 | `/task/[id]` | `app/task/[id].tsx` | Task detail with all edit fields |
 | `/smart-list/[type]` | `app/smart-list/[type].tsx` | Inbox/Upcoming/Logbook views |
+| `/calendar` | `app/calendar.tsx` | Monthly calendar with task dots, date selection |
 
 ---
 
