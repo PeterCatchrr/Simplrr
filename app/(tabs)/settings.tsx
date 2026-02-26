@@ -9,6 +9,7 @@ import {
   Platform,
   Switch,
   Image,
+  Modal,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -29,6 +30,7 @@ export default function ProfileScreen() {
   const [showUpcoming, setShowUpcoming] = useState(true);
   const [showLogbook, setShowLogbook] = useState(true);
   const [appBg, setAppBg] = useState("snow");
+  const [showSignOutModal, setShowSignOutModal] = useState(false);
 
   useEffect(() => {
     getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
@@ -114,21 +116,14 @@ export default function ProfileScreen() {
   }, [resetAllData]);
 
   const handleSignOut = useCallback(() => {
-    Alert.alert(
-      "Sign Out",
-      "You'll be taken back to the welcome screen. Your data will be kept.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Sign Out",
-          style: "destructive",
-          onPress: async () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            await signOut();
-          },
-        },
-      ]
-    );
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowSignOutModal(true);
+  }, []);
+
+  const confirmSignOut = useCallback(async () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    setShowSignOutModal(false);
+    await signOut();
   }, [signOut]);
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
@@ -327,6 +322,37 @@ export default function ProfileScreen() {
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>Made with care</Text>
       </View>
     </ScrollView>
+      <Modal
+        visible={showSignOutModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSignOutModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowSignOutModal(false)}>
+          <Pressable
+            style={[styles.signOutSheet, { backgroundColor: colors.surface }]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <Feather name="log-out" size={32} color={colors.destructive} style={{ alignSelf: "center", marginBottom: 12 }} />
+            <Text style={[styles.signOutTitle, { color: colors.text }]}>Sign Out?</Text>
+            <Text style={[styles.signOutMessage, { color: colors.textSecondary }]}>
+              You'll be taken back to the welcome screen. Your data will be kept.
+            </Text>
+            <Pressable
+              style={[styles.signOutButton, { backgroundColor: colors.destructive }]}
+              onPress={confirmSignOut}
+            >
+              <Text style={styles.signOutButtonText}>Sign Out</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary }]}
+              onPress={() => setShowSignOutModal(false)}
+            >
+              <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScreenBackground>
   );
 }
@@ -441,5 +467,52 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_400Regular",
     marginTop: 4,
     textAlign: "center",
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  signOutSheet: {
+    borderRadius: 20,
+    padding: 28,
+    width: "80%",
+    maxWidth: 320,
+    alignItems: "center",
+  },
+  signOutTitle: {
+    fontSize: 22,
+    fontFamily: "Outfit_700Bold",
+    marginBottom: 8,
+  },
+  signOutMessage: {
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
+    textAlign: "center",
+    lineHeight: 22,
+    marginBottom: 24,
+  },
+  signOutButton: {
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  signOutButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  signOutCancel: {
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  signOutCancelText: {
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
   },
 });
