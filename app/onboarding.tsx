@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   Image,
   Platform,
-  useColorScheme,
   ViewToken,
 } from "react-native";
 import { router } from "expo-router";
@@ -19,6 +18,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
+import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -79,9 +79,7 @@ const STEPS: OnboardingStep[] = [
 ];
 
 export default function OnboardingScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const colors = isDark ? Colors.dark : Colors.light;
+  const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { saveProfile } = useData();
 

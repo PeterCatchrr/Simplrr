@@ -3,9 +3,9 @@ import { Tabs } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
-import { Platform, StyleSheet, useColorScheme, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Platform, StyleSheet, View } from "react-native";
 import React from "react";
+import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
 
 function NativeTabLayout() {
@@ -32,12 +32,9 @@ function NativeTabLayout() {
 }
 
 function ClassicTabLayout() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const safeAreaInsets = useSafeAreaInsets();
+  const { isDark, colors } = useTheme();
   const isWeb = Platform.OS === "web";
   const isIOS = Platform.OS === "ios";
-  const colors = isDark ? Colors.dark : Colors.light;
 
   return (
     <Tabs
@@ -64,7 +61,7 @@ function ClassicTabLayout() {
             <View style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? "#000" : "#fff" }]} />
           ) : null,
         headerStyle: {
-          backgroundColor: isDark ? "#000" : colors.background,
+          backgroundColor: colors.background,
         },
         headerTintColor: colors.text,
         headerShadowVisible: false,

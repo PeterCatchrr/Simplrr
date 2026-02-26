@@ -5,10 +5,10 @@
 Simplrr is a premium cross-platform mobile task manager built with React Native + Expo (TypeScript). Combines the best of Things, Microsoft To Do, and Todoist with a clean Planova-inspired design system. Runs on iOS, Android, and web.
 
 Core features:
-- **Today view**: Focus tasks (max 3), today's tasks, InspirationCard (quotes or Bible verses with blue-purple gradient)
+- **Today view**: Focus tasks (max 3), today's tasks, InspirationCard (subtle daily quote or verse based on user preference)
 - **Lists**: Smart lists (Inbox, Today, Upcoming, Logbook) + user-created lists with colors & groups
 - **Search**: Live search across task titles, notes, and tags
-- **Profile**: Photo upload, inspiration mode toggle, settings, data management
+- **Profile**: Photo upload, dark/light mode toggle, inspiration preference, settings, data management
 - **Task Detail**: Full editing with subtasks, due dates, tags, notes, list assignment, star/important
 - **Onboarding**: 5-step walkthrough with witty copy, inspiration preference, photo upload
 
@@ -68,6 +68,12 @@ Defined in `types/index.ts`:
 
 ### Storage
 All via `AsyncStorage` in `db/database.ts` under `@simplrr_*` keys.
+
+### Theme
+User-controlled via `ThemeProvider` in `hooks/useTheme.ts`. Defaults to light (white). Stored in AsyncStorage under `@simplrr_theme`. Toggle in Profile > Appearance section.
+
+### Inspiration
+Shows one item per day (deterministic by day-of-year). Only shows the user's chosen type (quote or verse). Changeable in Profile > Inspiration. No in-card toggle.
 
 ### Context
 `contexts/DataContext.tsx` wraps the app and exposes all CRUD operations + derived lists (focusTasks, todayTasks, inboxTasks, completedTasks, tags, listGroups, profile).

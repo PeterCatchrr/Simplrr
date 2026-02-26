@@ -19,7 +19,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 
 export default function ProfileScreen() {
-  const { colors, accent, isDark } = useTheme();
+  const { colors, accent, isDark, toggleTheme } = useTheme();
   const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData } = useData();
   const [addNewOnTop, setAddNewOnTop] = useState(true);
   const [completionHaptics, setCompletionHaptics] = useState(true);
@@ -58,6 +58,11 @@ export default function ProfileScreen() {
     const newMode = profile.inspirationMode === "quote" ? "verse" : "quote";
     await updateProfile({ inspirationMode: newMode });
   }, [profile, updateProfile]);
+
+  const handleToggleTheme = useCallback(() => {
+    Haptics.selectionAsync();
+    toggleTheme();
+  }, [toggleTheme]);
 
   const handleExport = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -135,6 +140,22 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface }]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Appearance</Text>
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <Feather name={isDark ? "moon" : "sun"} size={20} color={accent} />
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
+          </View>
+          <Switch
+            value={isDark}
+            onValueChange={handleToggleTheme}
+            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            thumbColor="#fff"
+          />
+        </View>
+      </View>
+
+      <View style={[styles.section, { backgroundColor: colors.surface }]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>General</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
@@ -167,7 +188,7 @@ export default function ProfileScreen() {
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Inspiration</Text>
         <Pressable style={styles.settingRow} onPress={handleToggleInspiration}>
           <View style={styles.settingLeft}>
-            <Feather name="sun" size={20} color={accent} />
+            <Feather name={profile?.inspirationMode === "verse" ? "book-open" : "sunrise"} size={20} color={accent} />
             <Text style={[styles.settingLabel, { color: colors.text }]}>Daily Inspiration</Text>
           </View>
           <View style={styles.settingRight}>
