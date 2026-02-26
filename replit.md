@@ -6,6 +6,10 @@ Simplrr is a premium cross-platform mobile task manager built with React Native 
 
 Core features:
 - **Today view**: Focus tasks (max 3), today's tasks, InspirationCard (subtle daily quote or verse based on user preference)
+- **Focus Mode**: Toggle in top-right of Today screen. Hides everything except the 3 selected priorities. Persists between launches via `@simplrr_focus_mode` AsyncStorage key. Shows centered "This is enough for today." message.
+- **Daily 3 Priority Ritual**: On first open each day, if fewer than 3 priorities selected, shows gentle modal to choose up to 3 tasks. Optional, no pressure. Tracked via `@simplrr_priority_date` key.
+- **Smart Declutter**: Tasks untouched for 7 days prompt "Still important?" modal with Keep / Schedule / Someday / Delete options. Dismissed tasks wait 3 more days. Uses `lastInteractedAt` and `declutterDismissedAt` fields on Task.
+- **Calm Completion**: When all 3 priority tasks are completed, triggers subtle haptic + fade-in "You're done for today." message. No confetti, no streaks.
 - **Lists**: Smart lists (Today, Upcoming, Calendar, Brain Dump, Logbook) + user-created lists with colors & groups
 - **Brain Dump**: Quick idea capture screen (tasks without a list), move ideas to lists later
 - **Search**: Live search across task titles, notes, and tags
@@ -33,6 +37,13 @@ Outfit (Google Fonts) — Regular 400, Medium 500, SemiBold 600, Bold 700. Loade
 
 ### Design Language
 Clean, minimal, generous padding, large bold headings (Outfit Bold), rounded corners (14-16px), blue FABs, white cards on light gray backgrounds, strategic yellow for stars, purple for secondary accents.
+
+### Mental Clarity Design Rules
+- No red urgency colors (overdue dates use muted textSecondary instead)
+- No cluttered numbers or overwhelming task counts
+- Typography breathes with generous white space
+- Priority tasks marked with subtle filled dot indicator
+- App should feel like a quiet space that reduces mental noise
 
 ---
 
@@ -68,7 +79,7 @@ Both Today and Lists screens have a blue FAB that opens a popup with:
 
 Defined in `types/index.ts`:
 - `Project`: id, name, emoji, notes, color, groupId, sortOrder, createdAt, backgroundTheme
-- `Task`: id, title, createdAt, dueDate, completedAt, isFocus, isImportant, projectId, tags[], notes
+- `Task`: id, title, createdAt, dueDate, completedAt, isFocus, isImportant, projectId, tags[], notes, lastInteractedAt?, declutterDismissedAt?
 - `Subtask`: id, title, isDone, taskId
 - `ListGroup`: id, name, isExpanded, sortOrder, createdAt
 - `Tag`: id, name, color, createdAt

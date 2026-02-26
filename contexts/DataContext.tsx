@@ -19,7 +19,7 @@ interface DataContextValue {
   deleteProject: (id: string) => Promise<void>;
   duplicateList: (id: string) => Promise<Project | null>;
   createTask: (title: string, projectId?: string | null, dueDate?: number | null) => Promise<Task>;
-  updateTask: (id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes">>) => Promise<void>;
+  updateTask: (id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "lastInteractedAt" | "declutterDismissedAt">>) => Promise<void>;
   deleteTask: (id: string) => Promise<void>;
   completeTask: (id: string) => Promise<void>;
   uncompleteTask: (id: string) => Promise<void>;
@@ -47,6 +47,8 @@ interface DataContextValue {
   resetAllData: () => Promise<void>;
   clearAllData: () => Promise<void>;
   signOut: () => Promise<void>;
+  getStaleTasks: () => Promise<Task[]>;
+  dismissDeclutter: (id: string) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextValue | null>(null);
@@ -124,7 +126,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return task;
   }, [refreshAll]);
 
-  const updateTask = useCallback(async (id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes">>) => {
+  const updateTask = useCallback(async (id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "lastInteractedAt" | "declutterDismissedAt">>) => {
     await DB.updateTask(id, updates);
     await refreshAll();
   }, [refreshAll]);
@@ -256,6 +258,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
+  const getStaleTasksFn = useCallback(async () => {
+    return DB.getStaleTasks();
+  }, []);
+
+  const dismissDeclutterFn = useCallback(async (id: string) => {
+    await DB.dismissDeclutter(id);
+    await refreshAll();
+  }, [refreshAll]);
+
   const value = useMemo(() => ({
     projects,
     tasks,
@@ -301,7 +312,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     resetAllData,
     clearAllData,
     signOut,
-  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, clearAllData, signOut]);
+    getStaleTasks: getStaleTasksFn,
+    dismissDeclutter: dismissDeclutterFn,
+  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, clearAllData, signOut, getStaleTasksFn, dismissDeclutterFn]);
 
   return (
     <DataContext.Provider value={value}>

@@ -181,6 +181,7 @@ export async function createTask(
     projectId: projectId || null,
     tags: [],
     notes: "",
+    lastInteractedAt: Date.now(),
   };
   tasks.push(task);
   await setAll(KEYS.tasks, tasks);
@@ -189,12 +190,12 @@ export async function createTask(
 
 export async function updateTask(
   id: string,
-  updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes">>
+  updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "lastInteractedAt" | "declutterDismissedAt">>
 ): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);
   if (idx === -1) return;
-  tasks[idx] = { ...tasks[idx], ...updates };
+  tasks[idx] = { ...tasks[idx], ...updates, lastInteractedAt: Date.now() };
   await setAll(KEYS.tasks, tasks);
 }
 
@@ -211,7 +212,7 @@ export async function completeTask(id: string): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);
   if (idx === -1) return;
-  tasks[idx] = { ...tasks[idx], completedAt: Date.now(), isFocus: false };
+  tasks[idx] = { ...tasks[idx], completedAt: Date.now(), isFocus: false, lastInteractedAt: Date.now() };
   await setAll(KEYS.tasks, tasks);
 }
 
@@ -232,7 +233,7 @@ export async function toggleFocus(id: string): Promise<boolean> {
     const focusCount = tasks.filter((t) => t.isFocus && !t.completedAt).length;
     if (focusCount >= 3) return false;
   }
-  tasks[idx] = { ...tasks[idx], isFocus: !task.isFocus };
+  tasks[idx] = { ...tasks[idx], isFocus: !task.isFocus, lastInteractedAt: Date.now() };
   await setAll(KEYS.tasks, tasks);
   return true;
 }
@@ -241,7 +242,7 @@ export async function toggleImportant(id: string): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);
   if (idx === -1) return;
-  tasks[idx] = { ...tasks[idx], isImportant: !tasks[idx].isImportant };
+  tasks[idx] = { ...tasks[idx], isImportant: !tasks[idx].isImportant, lastInteractedAt: Date.now() };
   await setAll(KEYS.tasks, tasks);
 }
 
@@ -454,6 +455,27 @@ export async function ensureInboxExists(): Promise<void> {
   };
   projects.push(inbox);
   await setAll(KEYS.projects, projects);
+}
+
+export async function getStaleTasks(): Promise<Task[]> {
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const threeDaysAgo = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  return tasks.filter((t) => {
+    if (t.completedAt) return false;
+    const lastActive = t.lastInteractedAt || t.createdAt;
+    if (lastActive > sevenDaysAgo) return false;
+    if (t.declutterDismissedAt && t.declutterDismissedAt > threeDaysAgo) return false;
+    return true;
+  });
+}
+
+export async function dismissDeclutter(id: string): Promise<void> {
+  const tasks = await getAll<Task>(KEYS.tasks);
+  const idx = tasks.findIndex((t) => t.id === id);
+  if (idx === -1) return;
+  tasks[idx] = { ...tasks[idx], declutterDismissedAt: Date.now() };
+  await setAll(KEYS.tasks, tasks);
 }
 
 export async function seedDemoData(): Promise<void> {

@@ -36,6 +36,8 @@ export interface Task {
   projectId: string | null;
   tags: string[];
   notes: string;
+  lastInteractedAt?: number;
+  declutterDismissedAt?: number;
 }
 
 export interface Subtask {

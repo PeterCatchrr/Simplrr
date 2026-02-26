@@ -25,6 +25,7 @@ interface TaskRowProps {
   showDueDate?: boolean;
   showProject?: boolean;
   projectName?: string;
+  isPriority?: boolean;
 }
 
 export function TaskRow({
@@ -36,6 +37,7 @@ export function TaskRow({
   showFocusIcon = false,
   showDueDate = true,
   projectName,
+  isPriority = false,
 }: TaskRowProps) {
   const { colors, accent, star: starColor } = useTheme();
   const router = useRouter();
@@ -81,6 +83,7 @@ export function TaskRow({
   ).current;
 
   const isOverdue = task.dueDate && task.dueDate < Date.now() && !isCompleted;
+  const overdueColor = colors.textSecondary;
 
   const formatDueDate = (timestamp: number) => {
     const date = new Date(timestamp);
@@ -113,6 +116,9 @@ export function TaskRow({
         ]}
         {...panResponder.panHandlers}
       >
+        {isPriority && (
+          <View style={[styles.priorityDot, { backgroundColor: accent }]} />
+        )}
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -162,12 +168,12 @@ export function TaskRow({
                 <Feather
                   name="calendar"
                   size={12}
-                  color={isOverdue ? colors.destructive : colors.textSecondary}
+                  color={isOverdue ? overdueColor : colors.textSecondary}
                 />
                 <Text
                   style={[
                     styles.metaText,
-                    { color: isOverdue ? colors.destructive : colors.textSecondary },
+                    { color: isOverdue ? overdueColor : colors.textSecondary },
                   ]}
                 >
                   {formatDueDate(task.dueDate)}
@@ -270,5 +276,11 @@ const styles = StyleSheet.create({
   focusButton: {
     marginLeft: 12,
     padding: 4,
+  },
+  priorityDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 8,
   },
 });

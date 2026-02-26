@@ -1,4 +1,4 @@
-import React, { useCallback, useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -9,13 +9,16 @@ import {
   Pressable,
   Modal,
   TextInput,
+  Animated,
+  FlatList,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
 import { BlurView } from "expo-blur";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { InspirationCard } from "@/components/InspirationCard";
@@ -24,19 +27,28 @@ import { EmptyState } from "@/components/EmptyState";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task } from "@/types";
 
+const FOCUS_MODE_KEY = "@simplrr_focus_mode";
+const PRIORITY_DATE_KEY = "@simplrr_priority_date";
+
 export default function TodayScreen() {
-  const { colors, accent, star } = useTheme();
+  const { colors, accent, star, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const {
     focusTasks,
     todayTasks,
+    tasks,
     completeTask,
     deleteTask,
     toggleFocus,
     createTask,
+    updateTask,
     projects,
     createProject,
     createListGroup,
+    getStaleTasks,
+    dismissDeclutter,
+    getSetting,
+    setSetting,
   } = useData();
 
   const [showFabMenu, setShowFabMenu] = useState(false);
@@ -48,6 +60,18 @@ export default function TodayScreen() {
   const [newListColor, setNewListColor] = useState("#0760FB");
   const [newGroupName, setNewGroupName] = useState("");
 
+  const [focusModeOn, setFocusModeOn] = useState(false);
+  const [focusModeLoaded, setFocusModeLoaded] = useState(false);
+  const [showPriorityRitual, setShowPriorityRitual] = useState(false);
+  const [selectedPriorityIds, setSelectedPriorityIds] = useState<string[]>([]);
+  const [showDeclutterModal, setShowDeclutterModal] = useState(false);
+  const [staleTasks, setStaleTasks] = useState<Task[]>([]);
+  const [currentStaleIndex, setCurrentStaleIndex] = useState(0);
+  const [showCalmCompletion, setShowCalmCompletion] = useState(false);
+  const calmFadeAnim = useRef(new Animated.Value(0)).current;
+  const prevFocusCountRef = useRef(0);
+  const calmTriggeredRef = useRef(false);
+
   const LIST_COLORS = [
     "#0760FB", "#7159FF", "#FF5D39", "#FFC734", "#34C759",
     "#FF9500", "#FF2D55", "#5856D6", "#00C7BE", "#AF52DE",
@@ -55,6 +79,17 @@ export default function TodayScreen() {
   ];
 
   const [weather, setWeather] = useState<{ temp: number; icon: string } | null>(null);
+
+  useEffect(() => {
+    const loadFocusMode = async () => {
+      try {
+        const stored = await AsyncStorage.getItem(FOCUS_MODE_KEY);
+        if (stored === "true") setFocusModeOn(true);
+      } catch {}
+      setFocusModeLoaded(true);
+    };
+    loadFocusMode();
+  }, []);
 
   useEffect(() => {
     const fetchWeather = async () => {
@@ -92,6 +127,85 @@ export default function TodayScreen() {
     };
     fetchWeather();
   }, []);
+
+  useEffect(() => {
+    const checkPriorityRitual = async () => {
+      try {
+        const todayStr = new Date().toDateString();
+        const lastDate = await AsyncStorage.getItem(PRIORITY_DATE_KEY);
+        if (lastDate === todayStr) return;
+        if (focusTasks.length < 3) {
+          setSelectedPriorityIds(focusTasks.map((t) => t.id));
+          setShowPriorityRitual(true);
+        }
+        await AsyncStorage.setItem(PRIORITY_DATE_KEY, todayStr);
+      } catch {}
+    };
+    if (focusModeLoaded) {
+      checkPriorityRitual();
+    }
+  }, [focusModeLoaded]);
+
+  useEffect(() => {
+    const checkDeclutter = async () => {
+      try {
+        const stale = await getStaleTasks();
+        if (stale.length > 0) {
+          setStaleTasks(stale);
+          setCurrentStaleIndex(0);
+          setShowDeclutterModal(true);
+        }
+      } catch {}
+    };
+    if (focusModeLoaded) {
+      checkDeclutter();
+    }
+  }, [focusModeLoaded]);
+
+  useEffect(() => {
+    const activeFocusCount = focusTasks.length;
+    if (prevFocusCountRef.current > 0 && activeFocusCount === 0 && !calmTriggeredRef.current) {
+      const recentlyCompletedFocus = tasks.filter(
+        (t) => t.completedAt && !t.isFocus && (Date.now() - (t.completedAt || 0)) < 3000
+      );
+      if (recentlyCompletedFocus.length > 0) {
+        calmTriggeredRef.current = true;
+        triggerCalmCompletion();
+      }
+    }
+    prevFocusCountRef.current = activeFocusCount;
+  }, [focusTasks, tasks]);
+
+  const triggerCalmCompletion = () => {
+    setShowCalmCompletion(true);
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    Animated.timing(calmFadeAnim, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: true,
+    }).start();
+
+    setTimeout(() => {
+      Animated.timing(calmFadeAnim, {
+        toValue: 0,
+        duration: 600,
+        useNativeDriver: true,
+      }).start(() => setShowCalmCompletion(false));
+    }, 4000);
+  };
+
+  const handleToggleFocusMode = async () => {
+    const next = !focusModeOn;
+    setFocusModeOn(next);
+    try {
+      await AsyncStorage.setItem(FOCUS_MODE_KEY, next ? "true" : "false");
+    } catch {}
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
 
   const handleComplete = useCallback(async (id: string) => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -151,26 +265,73 @@ export default function TodayScreen() {
     return project ? project.name : undefined;
   };
 
+  const handlePrioritySelect = async (taskId: string) => {
+    if (selectedPriorityIds.includes(taskId)) {
+      setSelectedPriorityIds((prev) => prev.filter((id) => id !== taskId));
+      await toggleFocus(taskId);
+    } else if (selectedPriorityIds.length < 3) {
+      const success = await toggleFocus(taskId);
+      if (success) {
+        setSelectedPriorityIds((prev) => [...prev, taskId]);
+      }
+    }
+  };
+
+  const handleDeclutterAction = async (action: "keep" | "schedule" | "someday" | "delete") => {
+    const task = staleTasks[currentStaleIndex];
+    if (!task) return;
+
+    if (action === "keep") {
+      await dismissDeclutter(task.id);
+    } else if (action === "schedule") {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(23, 59, 59, 999);
+      await updateTask(task.id, { dueDate: tomorrow.getTime() });
+    } else if (action === "someday") {
+      await updateTask(task.id, { dueDate: null, projectId: null });
+      await dismissDeclutter(task.id);
+    } else if (action === "delete") {
+      await deleteTask(task.id);
+    }
+
+    if (currentStaleIndex < staleTasks.length - 1) {
+      setCurrentStaleIndex((prev) => prev + 1);
+    } else {
+      setShowDeclutterModal(false);
+    }
+  };
+
   const sections = [];
 
-  const activeTodayTasks = todayTasks.filter(
-    (t) => !focusTasks.some((f) => f.id === t.id)
-  );
+  if (focusModeOn) {
+    if (focusTasks.length > 0) {
+      sections.push({
+        title: "Today's Priorities",
+        data: focusTasks,
+        type: "focus" as const,
+      });
+    }
+  } else {
+    const activeTodayTasks = todayTasks.filter(
+      (t) => !focusTasks.some((f) => f.id === t.id)
+    );
 
-  if (activeTodayTasks.length > 0) {
-    sections.push({
-      title: "Today",
-      data: activeTodayTasks,
-      type: "today" as const,
-    });
-  }
+    if (activeTodayTasks.length > 0) {
+      sections.push({
+        title: "Today",
+        data: activeTodayTasks,
+        type: "today" as const,
+      });
+    }
 
-  if (focusTasks.length > 0) {
-    sections.push({
-      title: "Top 3 Focus",
-      data: focusTasks,
-      type: "focus" as const,
-    });
+    if (focusTasks.length > 0) {
+      sections.push({
+        title: "Top 3 Focus",
+        data: focusTasks,
+        type: "focus" as const,
+      });
+    }
   }
 
   const renderItem = ({ item, section }: { item: Task; section: { type: string } }) => (
@@ -179,8 +340,9 @@ export default function TodayScreen() {
       onComplete={handleComplete}
       onDelete={handleDelete}
       onToggleFocus={handleToggleFocus}
-      showFocusIcon={true}
+      showFocusIcon={!focusModeOn}
       projectName={getProjectName(item.projectId)}
+      isPriority={item.isFocus}
     />
   );
 
@@ -195,7 +357,7 @@ export default function TodayScreen() {
             {section.title}
           </Text>
         </View>
-        {section.type === "focus" && (
+        {section.type === "focus" && !focusModeOn && (
           <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
             {focusTasks.length}/3
           </Text>
@@ -216,10 +378,18 @@ export default function TodayScreen() {
     );
   };
 
+  const availableTasksForPriority = todayTasks.filter(
+    (t) => !t.completedAt && !t.isFocus
+  );
+
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   return (
     <ScreenBackground>
+      {focusModeOn && (
+        <View style={[styles.focusModeOverlay, { backgroundColor: isDark ? "rgba(0,0,0,0.05)" : "rgba(245,246,250,0.3)" }]} />
+      )}
+
       <SectionList
         sections={sections}
         keyExtractor={(item) => item.id}
@@ -247,23 +417,49 @@ export default function TodayScreen() {
                     })}
                   </Text>
                 </View>
-                {weather && (
-                  <View style={styles.weatherContainer}>
-                    <MaterialCommunityIcons name={weather.icon as any} size={28} color={accent} />
-                    <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
-                  </View>
-                )}
+                <View style={styles.headerRightGroup}>
+                  {weather && (
+                    <View style={styles.weatherContainer}>
+                      <MaterialCommunityIcons name={weather.icon as any} size={28} color={accent} />
+                      <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
+                    </View>
+                  )}
+                  <Pressable
+                    onPress={handleToggleFocusMode}
+                    style={[
+                      styles.focusToggle,
+                      {
+                        backgroundColor: focusModeOn
+                          ? (isDark ? "rgba(52,199,89,0.15)" : "rgba(52,199,89,0.1)")
+                          : (isDark ? colors.surfaceSecondary : colors.surfaceSecondary),
+                      },
+                    ]}
+                    hitSlop={8}
+                  >
+                    <View style={[styles.focusDot, { backgroundColor: focusModeOn ? "#34C759" : colors.textSecondary }]} />
+                    <Text style={[styles.focusLabel, { color: focusModeOn ? "#34C759" : colors.textSecondary }]}>
+                      Focus
+                    </Text>
+                  </Pressable>
+                </View>
               </View>
             </View>
-            <InspirationCard />
+            {focusModeOn && (
+              <View style={styles.focusModeMessage}>
+                <Text style={[styles.focusModeText, { color: colors.textSecondary }]}>
+                  This is enough for today.
+                </Text>
+              </View>
+            )}
+            {!focusModeOn && <InspirationCard />}
           </View>
         }
         ListEmptyComponent={
           sections.length === 0 ? (
             <EmptyState
               icon="sun"
-              title="All clear for today"
-              subtitle="Add tasks with a due date to see them here"
+              title={focusModeOn ? "No priorities selected" : "All clear for today"}
+              subtitle={focusModeOn ? "Turn off Focus to see all tasks" : "Add tasks with a due date to see them here"}
             />
           ) : null
         }
@@ -272,12 +468,159 @@ export default function TodayScreen() {
         )}
       />
 
-      <Pressable
-        onPress={handleFabPress}
-        style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+      {showCalmCompletion && (
+        <Animated.View
+          style={[
+            styles.calmCompletionOverlay,
+            { opacity: calmFadeAnim },
+          ]}
+          pointerEvents="none"
+        >
+          <View style={[styles.calmCompletionInner, { backgroundColor: isDark ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)" }]}>
+            <Feather name="check-circle" size={32} color="#34C759" style={{ marginBottom: 12 }} />
+            <Text style={[styles.calmCompletionText, { color: colors.text }]}>
+              You're done for today.
+            </Text>
+          </View>
+        </Animated.View>
+      )}
+
+      {!focusModeOn && (
+        <Pressable
+          onPress={handleFabPress}
+          style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+        >
+          <Ionicons name="add" size={28} color="#FFFFFF" />
+        </Pressable>
+      )}
+
+      <Modal
+        visible={showPriorityRitual}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowPriorityRitual(false)}
       >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
-      </Pressable>
+        <View style={styles.ritualOverlay}>
+          <View style={[styles.ritualContent, { backgroundColor: colors.surface }]}>
+            <View style={styles.ritualHeader}>
+              <Text style={[styles.ritualTitle, { color: colors.text }]}>
+                Choose the 3 things that matter today.
+              </Text>
+              <Text style={[styles.ritualSubtitle, { color: colors.textSecondary }]}>
+                {selectedPriorityIds.length}/3 selected
+              </Text>
+            </View>
+            <FlatList
+              data={availableTasksForPriority}
+              keyExtractor={(item) => item.id}
+              style={styles.ritualList}
+              renderItem={({ item }) => {
+                const isSelected = selectedPriorityIds.includes(item.id);
+                return (
+                  <Pressable
+                    onPress={() => handlePrioritySelect(item.id)}
+                    style={[
+                      styles.ritualTask,
+                      {
+                        backgroundColor: isSelected
+                          ? (isDark ? "rgba(7,96,251,0.12)" : "rgba(7,96,251,0.06)")
+                          : "transparent",
+                        borderColor: isSelected ? accent : colors.border,
+                      },
+                    ]}
+                  >
+                    <View style={[
+                      styles.ritualCheck,
+                      {
+                        borderColor: isSelected ? accent : colors.textSecondary,
+                        backgroundColor: isSelected ? accent : "transparent",
+                      },
+                    ]}>
+                      {isSelected && <Ionicons name="checkmark" size={14} color="#fff" />}
+                    </View>
+                    <Text style={[styles.ritualTaskText, { color: colors.text }]} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+              ListEmptyComponent={
+                <Text style={[styles.ritualEmpty, { color: colors.textSecondary }]}>
+                  No tasks due today to prioritize. Add some tasks first.
+                </Text>
+              }
+            />
+            <Pressable
+              onPress={() => setShowPriorityRitual(false)}
+              style={[styles.ritualDone, { backgroundColor: accent }]}
+            >
+              <Text style={styles.ritualDoneText}>
+                {selectedPriorityIds.length > 0 ? "Done" : "Skip for now"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        visible={showDeclutterModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeclutterModal(false)}
+      >
+        <View style={styles.ritualOverlay}>
+          <View style={[styles.declutterContent, { backgroundColor: colors.surface }]}>
+            {staleTasks[currentStaleIndex] && (
+              <>
+                <Text style={[styles.declutterQuestion, { color: colors.textSecondary }]}>
+                  Still important?
+                </Text>
+                <Text style={[styles.declutterTask, { color: colors.text }]} numberOfLines={3}>
+                  "{staleTasks[currentStaleIndex].title}"
+                </Text>
+                <View style={styles.declutterActions}>
+                  <Pressable
+                    onPress={() => handleDeclutterAction("keep")}
+                    style={[styles.declutterBtn, { backgroundColor: isDark ? colors.surfaceSecondary : "#F0F2F5" }]}
+                  >
+                    <Feather name="check" size={18} color={colors.text} />
+                    <Text style={[styles.declutterBtnText, { color: colors.text }]}>Keep</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleDeclutterAction("schedule")}
+                    style={[styles.declutterBtn, { backgroundColor: isDark ? colors.surfaceSecondary : "#F0F2F5" }]}
+                  >
+                    <Feather name="calendar" size={18} color={colors.text} />
+                    <Text style={[styles.declutterBtnText, { color: colors.text }]}>Schedule</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleDeclutterAction("someday")}
+                    style={[styles.declutterBtn, { backgroundColor: isDark ? colors.surfaceSecondary : "#F0F2F5" }]}
+                  >
+                    <Feather name="archive" size={18} color={colors.text} />
+                    <Text style={[styles.declutterBtnText, { color: colors.text }]}>Someday</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => handleDeclutterAction("delete")}
+                    style={[styles.declutterBtn, { backgroundColor: isDark ? colors.surfaceSecondary : "#F0F2F5" }]}
+                  >
+                    <Feather name="trash-2" size={18} color={colors.textSecondary} />
+                    <Text style={[styles.declutterBtnText, { color: colors.textSecondary }]}>Delete</Text>
+                  </Pressable>
+                </View>
+                <Pressable
+                  onPress={() => setShowDeclutterModal(false)}
+                  style={styles.declutterSkip}
+                >
+                  <Text style={[styles.declutterSkipText, { color: colors.textSecondary }]}>
+                    Not now
+                  </Text>
+                </Pressable>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={showFabMenu}
@@ -489,6 +832,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "flex-start",
   },
+  headerRightGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
   titleRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -514,6 +862,39 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_400Regular",
     marginTop: 2,
     marginLeft: 34,
+  },
+  focusToggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    gap: 6,
+    marginTop: 4,
+  },
+  focusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  focusLabel: {
+    fontSize: 13,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  focusModeOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 0,
+  },
+  focusModeMessage: {
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+  },
+  focusModeText: {
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
+    fontStyle: "italic",
+    letterSpacing: 0.3,
   },
   sectionHeader: {
     flexDirection: "row",
@@ -694,5 +1075,142 @@ const styles = StyleSheet.create({
   btnText: {
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
+  },
+  ritualOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+  },
+  ritualContent: {
+    width: "100%",
+    maxWidth: 400,
+    borderRadius: 20,
+    padding: 24,
+    maxHeight: "70%",
+  },
+  ritualHeader: {
+    marginBottom: 20,
+    gap: 6,
+  },
+  ritualTitle: {
+    fontSize: 20,
+    fontFamily: "Outfit_600SemiBold",
+    textAlign: "center",
+    lineHeight: 28,
+  },
+  ritualSubtitle: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+    textAlign: "center",
+  },
+  ritualList: {
+    maxHeight: 300,
+  },
+  ritualTask: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginBottom: 8,
+    gap: 12,
+  },
+  ritualCheck: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ritualTaskText: {
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
+    flex: 1,
+  },
+  ritualEmpty: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+    textAlign: "center",
+    paddingVertical: 20,
+  },
+  ritualDone: {
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  ritualDoneText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  declutterContent: {
+    width: "100%",
+    maxWidth: 360,
+    borderRadius: 20,
+    padding: 28,
+    alignItems: "center",
+  },
+  declutterQuestion: {
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
+    marginBottom: 12,
+    letterSpacing: 0.3,
+  },
+  declutterTask: {
+    fontSize: 18,
+    fontFamily: "Outfit_600SemiBold",
+    textAlign: "center",
+    marginBottom: 24,
+    lineHeight: 26,
+  },
+  declutterActions: {
+    width: "100%",
+    gap: 8,
+  },
+  declutterBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    gap: 10,
+  },
+  declutterBtnText: {
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
+  },
+  declutterSkip: {
+    paddingVertical: 12,
+    marginTop: 8,
+  },
+  declutterSkipText: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+  },
+  calmCompletionOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 100,
+  },
+  calmCompletionInner: {
+    paddingHorizontal: 40,
+    paddingVertical: 32,
+    borderRadius: 20,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  calmCompletionText: {
+    fontSize: 20,
+    fontFamily: "Outfit_600SemiBold",
+    textAlign: "center",
   },
 });
