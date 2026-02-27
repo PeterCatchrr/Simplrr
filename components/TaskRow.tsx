@@ -109,105 +109,106 @@ export function TaskRow({
       <View style={[styles.swipeBackground, styles.swipeBackgroundRight, { backgroundColor: colors.destructive }]}>
         <Feather name="trash-2" size={20} color="#fff" style={styles.swipeIconRight} />
       </View>
-      <Animated.View
-        style={[
-          styles.row,
-          { backgroundColor: colors.surface, transform: [{ translateX }] },
-        ]}
-        {...panResponder.panHandlers}
-      >
-        {isPriority && (
-          <View style={[styles.priorityDot, { backgroundColor: accent }]} />
-        )}
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onComplete(task.id);
-          }}
-          style={styles.checkButton}
-          hitSlop={8}
+      <View style={[styles.row, { backgroundColor: colors.surface }]}>
+        <Animated.View
+          style={[
+            styles.rowInner,
+            { transform: [{ translateX }] },
+          ]}
+          {...panResponder.panHandlers}
         >
-          <View
-            style={[
-              styles.checkbox,
-              {
-                borderColor: isCompleted ? accent : colors.textSecondary,
-                backgroundColor: isCompleted ? accent : "transparent",
-              },
-            ]}
-          >
-            {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
-          </View>
-        </Pressable>
-
-        <Pressable
-          style={styles.content}
-          onPress={() => {
-            if (onPress) {
-              onPress(task);
-            } else {
-              router.push(`/task/${task.id}`);
-            }
-          }}
-        >
-          <Text
-            style={[
-              styles.title,
-              {
-                color: isCompleted ? colors.textSecondary : colors.text,
-                textDecorationLine: isCompleted ? "line-through" : "none",
-              },
-            ]}
-            numberOfLines={2}
-          >
-            {task.title}
-          </Text>
-          <View style={styles.meta}>
-            {showDueDate && task.dueDate && (
-              <View style={styles.metaItem}>
-                <Feather
-                  name="calendar"
-                  size={12}
-                  color={isOverdue ? overdueColor : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.metaText,
-                    { color: isOverdue ? overdueColor : colors.textSecondary },
-                  ]}
-                >
-                  {formatDueDate(task.dueDate)}
-                </Text>
-              </View>
-            )}
-            {projectName && (
-              <View style={styles.metaItem}>
-                <Feather name="folder" size={12} color={colors.textSecondary} />
-                <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                  {projectName}
-                </Text>
-              </View>
-            )}
-          </View>
-        </Pressable>
-
-        {showFocusIcon && onToggleFocus && (
+          {isPriority && (
+            <View style={[styles.priorityDot, { backgroundColor: accent }]} />
+          )}
           <Pressable
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onToggleFocus(task.id);
+              onComplete(task.id);
             }}
-            style={styles.focusButton}
+            style={styles.checkButton}
             hitSlop={8}
           >
-            <Ionicons
-              name={task.isFocus ? "star" : "star-outline"}
-              size={20}
-              color={task.isFocus ? starColor : colors.textSecondary}
-            />
+            <View
+              style={[
+                styles.checkbox,
+                {
+                  borderColor: isCompleted ? accent : colors.textSecondary,
+                  backgroundColor: isCompleted ? accent : "transparent",
+                },
+              ]}
+            >
+              {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
+            </View>
           </Pressable>
-        )}
 
+          <Pressable
+            style={styles.content}
+            onPress={() => {
+              if (onPress) {
+                onPress(task);
+              } else {
+                router.push(`/task/${task.id}`);
+              }
+            }}
+          >
+            <Text
+              style={[
+                styles.title,
+                {
+                  color: isCompleted ? colors.textSecondary : colors.text,
+                  textDecorationLine: isCompleted ? "line-through" : "none",
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {task.title}
+            </Text>
+            <View style={styles.meta}>
+              {showDueDate && task.dueDate && (
+                <View style={styles.metaItem}>
+                  <Feather
+                    name="calendar"
+                    size={12}
+                    color={isOverdue ? overdueColor : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      styles.metaText,
+                      { color: isOverdue ? overdueColor : colors.textSecondary },
+                    ]}
+                  >
+                    {formatDueDate(task.dueDate)}
+                  </Text>
+                </View>
+              )}
+              {projectName && (
+                <View style={styles.metaItem}>
+                  <Feather name="folder" size={12} color={colors.textSecondary} />
+                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                    {projectName}
+                  </Text>
+                </View>
+              )}
+            </View>
+          </Pressable>
+
+          {showFocusIcon && onToggleFocus && (
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onToggleFocus(task.id);
+              }}
+              style={styles.focusButton}
+              hitSlop={8}
+            >
+              <Ionicons
+                name={task.isFocus ? "star" : "star-outline"}
+                size={20}
+                color={task.isFocus ? starColor : colors.textSecondary}
+              />
+            </Pressable>
+          )}
+        </Animated.View>
         <Pressable
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -223,9 +224,9 @@ export function TaskRow({
           style={styles.deleteButton}
           hitSlop={8}
         >
-          <Feather name="x" size={16} color={colors.textSecondary} />
+          <Feather name="x" size={18} color={colors.textSecondary} />
         </Pressable>
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -255,8 +256,15 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
+    paddingRight: 8,
+  },
+  rowInner: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 14,
-    paddingHorizontal: 16,
+    paddingLeft: 16,
+    paddingRight: 4,
   },
   checkButton: {
     marginRight: 14,

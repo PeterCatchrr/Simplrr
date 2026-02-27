@@ -239,16 +239,7 @@ export default function ProjectDetailScreen() {
           const isCompleted = !!task.completedAt;
           const isOverdue = task.dueDate && task.dueDate < Date.now() && !isCompleted;
           const rowContent = (
-            <Pressable
-              style={s.taskRow}
-              onPress={() => handleTaskPress(task)}
-              onLongPress={() => {
-                Alert.alert("Delete Task", `Delete "${task.title}"?`, [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
-                ]);
-              }}
-            >
+            <View style={s.taskRow}>
               <Pressable onPress={() => handleComplete(task.id)} hitSlop={8}>
                 <View
                   style={[
@@ -262,7 +253,7 @@ export default function ProjectDetailScreen() {
                   {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
                 </View>
               </Pressable>
-              <View style={s.taskContent}>
+              <Pressable style={s.taskContent} onPress={() => handleTaskPress(task)}>
                 <Text
                   style={[
                     s.taskTitle,
@@ -280,26 +271,25 @@ export default function ProjectDetailScreen() {
                     {formatDueDate(task.dueDate)}
                   </Text>
                 )}
-              </View>
+              </Pressable>
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
-              <View onStartShouldSetResponder={() => true}>
-                <Pressable
-                  onPress={(e) => {
-                    e.stopPropagation();
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                    Alert.alert("Delete Task", `Delete "${task.title}"?`, [
-                      { text: "Cancel", style: "cancel" },
-                      { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
-                    ]);
-                  }}
-                  hitSlop={8}
-                  style={s.rowDeleteButton}
-                >
-                  <Feather name="x" size={18} color={contentSecondaryColor} />
-                </Pressable>
-              </View>
-              <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
-            </Pressable>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Alert.alert("Delete Task", `Delete "${task.title}"?`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
+                  ]);
+                }}
+                hitSlop={8}
+                style={s.rowDeleteButton}
+              >
+                <Feather name="x" size={18} color={contentSecondaryColor} />
+              </Pressable>
+              <Pressable onPress={() => handleTaskPress(task)}>
+                <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
+              </Pressable>
+            </View>
           );
           if (Platform.OS === "web") {
             return (
