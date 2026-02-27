@@ -192,23 +192,22 @@ export function TaskRow({
             </View>
           </Pressable>
 
-          {onToggleFocus && (
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                onToggleFocus(task.id);
-              }}
-              style={styles.focusButton}
-              hitSlop={8}
-            >
-              <Ionicons
-                name={task.isFocus ? "star" : "star-outline"}
-                size={20}
-                color={task.isFocus ? starColor : colors.textSecondary}
-              />
-            </Pressable>
-          )}
         </Animated.View>
+        {onToggleFocus && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onToggleFocus(task.id);
+            }}
+            style={styles.focusButton}
+          >
+            <Ionicons
+              name={task.isFocus ? "star" : "star-outline"}
+              size={20}
+              color={task.isFocus ? starColor : colors.textSecondary}
+            />
+          </Pressable>
+        )}
         <Pressable
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -292,8 +291,8 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_400Regular",
   },
   focusButton: {
-    marginLeft: 12,
-    padding: 4,
+    marginLeft: 4,
+    padding: 10,
   },
   priorityDot: {
     width: 6,
