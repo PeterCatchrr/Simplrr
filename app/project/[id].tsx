@@ -10,6 +10,7 @@ import {
   Platform,
   ScrollView,
   Image,
+  Alert,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, router } from "expo-router";
@@ -281,6 +282,19 @@ export default function ProjectDetailScreen() {
                 )}
               </View>
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  Alert.alert("Delete Task", `Delete "${task.title}"?`, [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
+                  ]);
+                }}
+                hitSlop={8}
+                style={s.rowDeleteButton}
+              >
+                <Feather name="x" size={16} color={contentSecondaryColor} />
+              </Pressable>
               <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
             </Pressable>
           );
@@ -869,5 +883,11 @@ const s = StyleSheet.create({
     fontFamily: "Outfit_400Regular",
     marginTop: 4,
     textAlign: "center",
+  },
+  rowDeleteButton: {
+    marginLeft: 6,
+    marginRight: 2,
+    padding: 4,
+    opacity: 0.6,
   },
 });
