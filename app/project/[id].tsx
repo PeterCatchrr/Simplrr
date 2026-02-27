@@ -282,19 +282,22 @@ export default function ProjectDetailScreen() {
                 )}
               </View>
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
-              <Pressable
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  Alert.alert("Delete Task", `Delete "${task.title}"?`, [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
-                  ]);
-                }}
-                hitSlop={8}
-                style={s.rowDeleteButton}
-              >
-                <Feather name="x" size={16} color={contentSecondaryColor} />
-              </Pressable>
+              <View onStartShouldSetResponder={() => true}>
+                <Pressable
+                  onPress={(e) => {
+                    e.stopPropagation();
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    Alert.alert("Delete Task", `Delete "${task.title}"?`, [
+                      { text: "Cancel", style: "cancel" },
+                      { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
+                    ]);
+                  }}
+                  hitSlop={8}
+                  style={s.rowDeleteButton}
+                >
+                  <Feather name="x" size={18} color={contentSecondaryColor} />
+                </Pressable>
+              </View>
               <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
             </Pressable>
           );
