@@ -604,11 +604,26 @@
     const count = getAll(KEYS.tasks).filter(t => t.projectId === p.id && !t.completedAt).length;
     const btn = el('button', {
       className: 'nav-item' + (state.viewId === p.id ? ' active' : ''),
-      onClick: () => { state.view = 'project'; state.viewId = p.id; render(); closeSidebar(); }
+      onClick: (e) => {
+        if (e.target.closest('.list-delete-btn')) return;
+        state.view = 'project'; state.viewId = p.id; render(); closeSidebar();
+      }
     },
       el('span', { className: 'list-color-dot', style: { background: p.color } }),
       el('span', { className: 'nav-label' }, p.name),
-      count > 0 ? el('span', { className: 'nav-count' }, String(count)) : null
+      count > 0 ? el('span', { className: 'nav-count' }, String(count)) : null,
+      el('span', {
+        className: 'list-delete-btn',
+        title: 'Delete list',
+        onClick: (e) => {
+          e.stopPropagation();
+          if (confirm('Delete "' + p.name + '" and move its tasks to Inbox?')) {
+            deleteProject(p.id);
+            if (state.viewId === p.id) { state.view = 'today'; state.viewId = null; }
+            render();
+          }
+        }
+      }, '\u00D7')
     );
     btn.dataset.projectId = p.id;
     return btn;
@@ -729,7 +744,7 @@
     const row = el('div', {
       className: 'task-row' + (isCompleted ? ' completed' : '') + (state.selectedTaskId === task.id ? ' selected' : ''),
       onClick: (e) => {
-        if (e.target.closest('.task-checkbox') || e.target.closest('.task-focus-btn')) return;
+        if (e.target.closest('.task-checkbox') || e.target.closest('.task-focus-btn') || e.target.closest('.task-delete-btn')) return;
         state.selectedTaskId = task.id;
         renderDetail();
         render();
@@ -770,7 +785,17 @@
           if (!ok) alert('You can only have 3 focus tasks.');
           render();
         }
-      }, task.isFocus ? '\u2605' : '\u2606') : null
+      }, task.isFocus ? '\u2605' : '\u2606') : null,
+      el('button', {
+        className: 'task-delete-btn',
+        title: 'Delete task',
+        onClick: (e) => {
+          e.stopPropagation();
+          deleteTask(task.id);
+          if (state.selectedTaskId === task.id) state.selectedTaskId = null;
+          render();
+        }
+      }, '\u00D7')
     );
 
     return row;

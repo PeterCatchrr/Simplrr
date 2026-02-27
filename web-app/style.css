@@ -755,6 +755,56 @@ body {
   color: var(--star);
 }
 
+.task-delete-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text2);
+  font-size: 16px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s, color 0.15s;
+  margin-top: 0;
+  border-radius: 6px;
+}
+
+.task-row:hover .task-delete-btn {
+  opacity: 1;
+}
+
+.task-delete-btn:hover {
+  color: var(--destructive);
+  background: rgba(255,93,57,0.1);
+}
+
+.list-delete-btn {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  color: var(--text2);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s, color 0.15s;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.nav-item:hover .list-delete-btn {
+  opacity: 1;
+}
+
+.list-delete-btn:hover {
+  color: var(--destructive);
+}
+
 /* Quick Add */
 .quick-add-bar {
   padding: 12px 20px;
