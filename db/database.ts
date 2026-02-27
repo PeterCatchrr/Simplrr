@@ -190,7 +190,7 @@ export async function createTask(
 
 export async function updateTask(
   id: string,
-  updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "lastInteractedAt" | "declutterDismissedAt">>
+  updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "images" | "lastInteractedAt" | "declutterDismissedAt">>
 ): Promise<void> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);

@@ -36,6 +36,7 @@ export interface Task {
   projectId: string | null;
   tags: string[];
   notes: string;
+  images?: string[];
   lastInteractedAt?: number;
   declutterDismissedAt?: number;
 }

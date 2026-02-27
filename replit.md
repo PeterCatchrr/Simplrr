@@ -14,7 +14,7 @@ Core features:
 - **Brain Dump**: Quick idea capture screen (tasks without a list), move ideas to lists later
 - **Search**: Live search across task titles, notes, and tags
 - **Profile**: Photo upload, dark/light mode toggle, inspiration preference, settings, data management
-- **Task Detail**: Full editing with subtasks, due dates, tags, notes, list assignment, star/important
+- **Task Detail**: Full editing with subtasks, due dates, tags, notes, list assignment, star/important, photo attachments (camera + library)
 - **Onboarding**: 5-step walkthrough with witty copy, inspiration preference, photo upload
 
 The app stores all data locally via AsyncStorage. No authentication or cloud sync.

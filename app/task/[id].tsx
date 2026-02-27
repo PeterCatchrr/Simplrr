@@ -10,11 +10,14 @@ import {
   Platform,
   Modal,
   FlatList,
+  Image,
+  ActionSheetIOS,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
@@ -54,6 +57,7 @@ export default function TaskDetailScreen() {
   const [showNewTag, setShowNewTag] = useState(false);
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#0760FB");
+  const [viewerImage, setViewerImage] = useState<string | null>(null);
 
   useEffect(() => {
     const found = tasks.find((t) => t.id === id);
@@ -110,6 +114,86 @@ export default function TaskDetailScreen() {
     if (!task) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await updateTask(task.id, { isFocus: !task.isFocus });
+  };
+
+  const buildDataUri = (asset: ImagePicker.ImagePickerAsset): string | null => {
+    if (!asset.base64) return null;
+    const mime = asset.mimeType || "image/jpeg";
+    return `data:${mime};base64,${asset.base64}`;
+  };
+
+  const pickImageFromLibrary = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Photo library access is required to add photos.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.5,
+      base64: true,
+      allowsMultipleSelection: false,
+      exif: false,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const uri = buildDataUri(result.assets[0]);
+      if (uri) await addImageToTask(uri);
+    }
+  };
+
+  const pickImageFromCamera = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Camera access is required to take photos.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      quality: 0.5,
+      base64: true,
+      exif: false,
+    });
+    if (!result.canceled && result.assets[0]) {
+      const uri = buildDataUri(result.assets[0]);
+      if (uri) await addImageToTask(uri);
+    }
+  };
+
+  const addImageToTask = async (imageUri: string) => {
+    if (!task || !id) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    const currentImages = task.images || [];
+    await updateTask(id, { images: [...currentImages, imageUri] });
+  };
+
+  const removeImageFromTask = async (index: number) => {
+    if (!task || !id) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const currentImages = [...(task.images || [])];
+    currentImages.splice(index, 1);
+    await updateTask(id, { images: currentImages });
+  };
+
+  const handleAddPhoto = () => {
+    if (Platform.OS === "web") {
+      pickImageFromLibrary();
+    } else if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: ["Cancel", "Take Photo", "Choose from Library"],
+          cancelButtonIndex: 0,
+        },
+        (buttonIndex) => {
+          if (buttonIndex === 1) pickImageFromCamera();
+          else if (buttonIndex === 2) pickImageFromLibrary();
+        }
+      );
+    } else {
+      Alert.alert("Add Photo", "Choose a source", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Take Photo", onPress: pickImageFromCamera },
+        { text: "Choose from Library", onPress: pickImageFromLibrary },
+      ]);
+    }
   };
 
   const handleSetDueDate = async (event: any, selectedDate?: Date) => {
@@ -417,6 +501,57 @@ export default function TaskDetailScreen() {
           </Text>
         </Pressable>
 
+        <Pressable
+          style={styles.actionRow}
+          onPress={handleAddPhoto}
+        >
+          <Feather
+            name="camera"
+            size={20}
+            color={(task.images?.length ?? 0) > 0 ? accent : colors.textSecondary}
+          />
+          <Text
+            style={[
+              styles.actionLabel,
+              { color: (task.images?.length ?? 0) > 0 ? accent : colors.text },
+            ]}
+          >
+            {(task.images?.length ?? 0) > 0
+              ? `${task.images!.length} photo${task.images!.length > 1 ? "s" : ""}`
+              : "Add Photo"}
+          </Text>
+        </Pressable>
+
+        {(task.images?.length ?? 0) > 0 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.photoScroll}
+            contentContainerStyle={styles.photoScrollContent}
+          >
+            {task.images!.map((img, idx) => (
+              <View key={idx} style={styles.photoThumbWrap}>
+                <Pressable onPress={() => setViewerImage(img)}>
+                  <Image source={{ uri: img }} style={styles.photoThumb} />
+                </Pressable>
+                <Pressable
+                  style={[styles.photoRemove, { backgroundColor: colors.destructive }]}
+                  onPress={() => removeImageFromTask(idx)}
+                  hitSlop={6}
+                >
+                  <Feather name="x" size={12} color="#fff" />
+                </Pressable>
+              </View>
+            ))}
+            <Pressable
+              style={[styles.photoAddMore, { borderColor: colors.border }]}
+              onPress={handleAddPhoto}
+            >
+              <Ionicons name="add" size={28} color={colors.textSecondary} />
+            </Pressable>
+          </ScrollView>
+        )}
+
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.notesSection}>
@@ -642,6 +777,24 @@ export default function TaskDetailScreen() {
           </View>
         </View>
       </Modal>
+
+      <Modal visible={!!viewerImage} transparent animationType="fade">
+        <View style={styles.imageViewerOverlay}>
+          <Pressable
+            style={styles.imageViewerClose}
+            onPress={() => setViewerImage(null)}
+          >
+            <Feather name="x" size={28} color="#fff" />
+          </Pressable>
+          {viewerImage && (
+            <Image
+              source={{ uri: viewerImage }}
+              style={styles.imageViewerImage}
+              resizeMode="contain"
+            />
+          )}
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -767,6 +920,58 @@ const styles = StyleSheet.create({
   },
   clearButton: {
     padding: 4,
+  },
+  photoScroll: {
+    marginBottom: 8,
+    marginLeft: 4,
+  },
+  photoScrollContent: {
+    gap: 10,
+    paddingRight: 10,
+  },
+  photoThumbWrap: {
+    position: "relative",
+  },
+  photoThumb: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+  },
+  photoRemove: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  photoAddMore: {
+    width: 100,
+    height: 100,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderStyle: "dashed",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageViewerOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.92)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imageViewerClose: {
+    position: "absolute",
+    top: 54,
+    right: 20,
+    zIndex: 10,
+    padding: 8,
+  },
+  imageViewerImage: {
+    width: "90%",
+    height: "75%",
   },
   notesSection: {
     marginVertical: 8,
