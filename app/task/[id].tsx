@@ -453,7 +453,47 @@ export default function TaskDetailScreen() {
       </ScrollView>
 
       {showDatePicker && (
-        Platform.OS === "ios" ? (
+        Platform.OS === "web" ? (
+          <Modal transparent animationType="slide">
+            <View style={styles.pickerOverlay}>
+              <View style={[styles.pickerSheet, { backgroundColor: colors.surface }]}>
+                <View style={styles.pickerHeader}>
+                  <Pressable onPress={handleClearDueDate}>
+                    <Text style={[styles.pickerAction, { color: colors.destructive }]}>Clear</Text>
+                  </Pressable>
+                  <Text style={[styles.pickerTitle, { color: colors.text }]}>Due Date</Text>
+                  <Pressable onPress={() => setShowDatePicker(false)}>
+                    <Text style={[styles.pickerAction, { color: accent }]}>Done</Text>
+                  </Pressable>
+                </View>
+                <View style={styles.webDatePickerWrap}>
+                  <input
+                    type="date"
+                    value={task.dueDate ? new Date(task.dueDate).toISOString().split("T")[0] : new Date().toISOString().split("T")[0]}
+                    onChange={(e: any) => {
+                      const val = e.target.value;
+                      if (val) {
+                        const parts = val.split("-");
+                        const d = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 12, 0, 0);
+                        handleSetDueDate(null, d);
+                      }
+                    }}
+                    style={{
+                      fontSize: 18,
+                      padding: 12,
+                      borderRadius: 12,
+                      border: `1px solid ${colors.border}`,
+                      backgroundColor: colors.surfaceSecondary,
+                      color: colors.text,
+                      width: "100%",
+                      fontFamily: "inherit",
+                    }}
+                  />
+                </View>
+              </View>
+            </View>
+          </Modal>
+        ) : Platform.OS === "ios" ? (
           <Modal transparent animationType="slide">
             <View style={styles.pickerOverlay}>
               <View style={[styles.pickerSheet, { backgroundColor: colors.surface }]}>
@@ -767,6 +807,10 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     paddingBottom: 34,
     maxHeight: "60%",
+  },
+  webDatePickerWrap: {
+    padding: 20,
+    alignItems: "center",
   },
   pickerHeader: {
     flexDirection: "row",
