@@ -12,8 +12,9 @@ import {
   FlatList,
   Image,
   ActionSheetIOS,
+  Keyboard,
 } from "react-native";
-import { KeyboardAvoidingView } from "react-native-keyboard-controller";
+import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -297,15 +298,11 @@ export default function TaskDetailScreen() {
   const taskTags = (task.tags || []).map((tagId) => tags.find((t) => t.id === tagId)).filter(Boolean) as Tag[];
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.background }}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={90}
-    >
-      <ScrollView
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAwareScrollViewCompat
         style={[styles.container, { backgroundColor: colors.background }]}
-        contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom + 20 }]}
-        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom + 40 }]}
+        bottomOffset={40}
       >
         <View style={styles.headerRow}>
           <Pressable onPress={handleToggleComplete} hitSlop={8} style={styles.completionButton}>
@@ -555,7 +552,20 @@ export default function TaskDetailScreen() {
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <View style={styles.notesSection}>
-          <Text style={[styles.notesLabel, { color: colors.textSecondary }]}>Notes</Text>
+          <View style={styles.notesHeader}>
+            <Text style={[styles.notesLabel, { color: colors.textSecondary }]}>Notes</Text>
+            {notes !== (task.notes || "") && (
+              <Pressable
+                onPress={() => {
+                  autoSaveNotes(notes);
+                  Keyboard.dismiss();
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                }}
+              >
+                <Text style={[styles.notesSaveBtn, { color: accent }]}>Save</Text>
+              </Pressable>
+            )}
+          </View>
           <TextInput
             style={[
               styles.notesInput,
@@ -585,7 +595,7 @@ export default function TaskDetailScreen() {
             <Feather name="trash-2" size={20} color={colors.destructive} />
           </Pressable>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollViewCompat>
 
       {showDatePicker && (
         Platform.OS === "web" ? (
@@ -795,7 +805,7 @@ export default function TaskDetailScreen() {
           )}
         </View>
       </Modal>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -976,12 +986,23 @@ const styles = StyleSheet.create({
   notesSection: {
     marginVertical: 8,
   },
+  notesHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
   notesLabel: {
     fontSize: 13,
     fontFamily: "Outfit_500Medium",
-    marginBottom: 8,
     textTransform: "uppercase",
     letterSpacing: 0.5,
+  },
+  notesSaveBtn: {
+    fontSize: 15,
+    fontFamily: "Outfit_600SemiBold",
+    paddingHorizontal: 12,
+    paddingVertical: 4,
   },
   notesInput: {
     minHeight: 100,
