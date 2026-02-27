@@ -275,13 +275,9 @@ export default function ProjectDetailScreen() {
               {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
               <Pressable
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  Alert.alert("Delete Task", `Delete "${task.title}"?`, [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Delete", style: "destructive", onPress: () => handleDelete(task.id) },
-                  ]);
+                  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                  handleDelete(task.id);
                 }}
-                hitSlop={8}
                 style={s.rowDeleteButton}
               >
                 <Feather name="x" size={18} color={contentSecondaryColor} />
@@ -878,9 +874,8 @@ const s = StyleSheet.create({
     textAlign: "center",
   },
   rowDeleteButton: {
-    marginLeft: 6,
-    marginRight: 2,
-    padding: 4,
+    marginLeft: 4,
+    padding: 10,
     opacity: 0.6,
   },
 });
