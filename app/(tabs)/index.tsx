@@ -339,8 +339,6 @@ export default function TodayScreen() {
       task={item}
       onComplete={handleComplete}
       onDelete={handleDelete}
-      onToggleFocus={handleToggleFocus}
-      showFocusIcon={!focusModeOn}
       projectName={getProjectName(item.projectId)}
       isPriority={item.isFocus}
     />
