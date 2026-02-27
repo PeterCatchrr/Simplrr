@@ -108,6 +108,12 @@ body {
   font-size: 48px;
   margin-bottom: 20px;
 }
+.simplrr-logo-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 18px;
+  object-fit: cover;
+}
 
 .onboarding-title {
   font-size: 28px;
@@ -324,6 +330,13 @@ body {
   padding: 20px 16px 12px;
 }
 
+.sidebar-logo-img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  object-fit: cover;
+  margin-right: 8px;
+}
 .sidebar-logo {
   font-size: 22px;
   font-weight: 700;
