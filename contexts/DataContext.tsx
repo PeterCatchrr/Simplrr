@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Project, Task, Subtask, ListGroup, Tag, UserProfile } from "@/types";
 import * as DB from "@/db/database";
+
+const WALKTHROUGH_KEY = "@simplrr_walkthrough_done";
 
 interface DataContextValue {
   projects: Project[];
@@ -91,7 +94,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      await DB.seedDemoData();
       await DB.ensureInboxExists();
       await refreshAll();
       setIsLoading(false);
@@ -249,11 +251,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const clearAllData = useCallback(async () => {
     await DB.resetAllData();
+    await AsyncStorage.removeItem(WALKTHROUGH_KEY);
     await DB.ensureInboxExists();
     await refreshAll();
   }, [refreshAll]);
 
   const signOut = useCallback(async () => {
+    await AsyncStorage.removeItem(WALKTHROUGH_KEY);
     await DB.updateProfile({ hasCompletedOnboarding: false });
     setProfile(null);
   }, []);

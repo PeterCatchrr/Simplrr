@@ -25,6 +25,7 @@ import { InspirationCard } from "@/components/InspirationCard";
 import { TaskRow } from "@/components/TaskRow";
 import { EmptyState } from "@/components/EmptyState";
 import { ScreenBackground } from "@/components/ScreenBackground";
+import WalkthroughOverlay, { useWalkthrough } from "@/components/WalkthroughOverlay";
 import { Task } from "@/types";
 
 const FOCUS_MODE_KEY = "@simplrr_focus_mode";
@@ -51,6 +52,7 @@ export default function TodayScreen() {
     setSetting,
   } = useData();
 
+  const { showWalkthrough, dismiss: dismissWalkthrough } = useWalkthrough();
   const [showFabMenu, setShowFabMenu] = useState(false);
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
   const [showAddListModal, setShowAddListModal] = useState(false);
@@ -811,6 +813,10 @@ export default function TodayScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      {showWalkthrough && (
+        <WalkthroughOverlay onDismiss={dismissWalkthrough} />
+      )}
     </ScreenBackground>
   );
 }

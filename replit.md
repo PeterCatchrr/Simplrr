@@ -16,6 +16,8 @@ Core features:
 - **Profile**: Photo upload, dark/light mode toggle, inspiration preference, settings, data management
 - **Task Detail**: Full editing with subtasks, due dates, tags, notes, list assignment, star/important, photo attachments (camera + library)
 - **Onboarding**: 5-step walkthrough with witty copy, inspiration preference, photo upload
+- **Walkthrough**: Animated overlay on first launch (after onboarding) showing key features — Today, Lists, Brain Dump. Users can skip or step through. Resets on sign out or clear data. Tracked via `@simplrr_walkthrough_done` AsyncStorage key.
+- **Clean Slate**: New users start with empty data (no auto-seeded demo). Demo data can be loaded from Profile > Load Demo Data.
 
 The app stores all data locally via AsyncStorage. No authentication or cloud sync.
 

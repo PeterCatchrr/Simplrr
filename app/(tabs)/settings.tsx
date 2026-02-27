@@ -114,6 +114,13 @@ export default function ProfileScreen() {
     setShowResetModal(false);
   }, [resetAllData]);
 
+  const handleLoadDemo = useCallback(async () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    await resetAllData();
+  }, [resetAllData]);
+
   const handleSignOut = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setShowSignOutModal(true);
@@ -293,6 +300,14 @@ export default function ProfileScreen() {
           <View style={styles.settingLeft}>
             <Feather name="download" size={20} color={accent} />
             <Text style={[styles.settingLabel, { color: accent }]}>Export Data</Text>
+          </View>
+          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+        </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <Pressable style={styles.settingRow} onPress={handleLoadDemo}>
+          <View style={styles.settingLeft}>
+            <Ionicons name="flask" size={20} color={accent} />
+            <Text style={[styles.settingLabel, { color: accent }]}>Load Demo Data</Text>
           </View>
           <Feather name="chevron-right" size={18} color={colors.textSecondary} />
         </Pressable>
