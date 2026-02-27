@@ -207,6 +207,24 @@ export function TaskRow({
             />
           </Pressable>
         )}
+
+        <Pressable
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Alert.alert("Delete Task", `Delete "${task.title}"?`, [
+              { text: "Cancel", style: "cancel" },
+              {
+                text: "Delete",
+                style: "destructive",
+                onPress: () => onDelete(task.id),
+              },
+            ]);
+          }}
+          style={styles.deleteButton}
+          hitSlop={8}
+        >
+          <Feather name="x" size={16} color={colors.textSecondary} />
+        </Pressable>
       </Animated.View>
     </View>
   );
@@ -282,5 +300,10 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     marginRight: 8,
+  },
+  deleteButton: {
+    marginLeft: 8,
+    padding: 4,
+    opacity: 0.6,
   },
 });
