@@ -355,7 +355,7 @@ export default function TodayScreen() {
         </View>
         {section.type === "focus" && !focusModeOn && (
           <Text style={[styles.sectionCount, { color: colors.textSecondary }]}>
-            {focusTasks.length}/3
+            {focusTasks.length}
           </Text>
         )}
       </>
