@@ -192,7 +192,7 @@ export function TaskRow({
             </View>
           </Pressable>
 
-          {showFocusIcon && onToggleFocus && (
+          {onToggleFocus && (
             <Pressable
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

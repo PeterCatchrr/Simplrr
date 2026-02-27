@@ -82,7 +82,7 @@ function getGradientColors(theme: string): [string, string] {
 
 export default function ProjectDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { colors, accent, isDark } = useTheme();
+  const { colors, accent, isDark, star: starColor } = useTheme();
   const insets = useSafeAreaInsets();
   const {
     projects,
@@ -92,6 +92,7 @@ export default function ProjectDetailScreen() {
     completeTask,
     uncompleteTask,
     deleteTask,
+    toggleFocus,
     updateProject,
     deleteProject,
     duplicateList,
@@ -143,6 +144,12 @@ export default function ProjectDetailScreen() {
     await deleteTask(taskId);
     await loadTasks();
   }, [deleteTask, loadTasks]);
+
+  const handleToggleFocus = useCallback(async (taskId: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await toggleFocus(taskId);
+    await loadTasks();
+  }, [toggleFocus, loadTasks]);
 
   const handleAddTask = useCallback(async (title: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -272,7 +279,16 @@ export default function ProjectDetailScreen() {
                   </Text>
                 )}
               </Pressable>
-              {task.isImportant && <Ionicons name="star" size={16} color={colors.star} />}
+              <Pressable
+                onPress={() => handleToggleFocus(task.id)}
+                style={s.focusStarButton}
+              >
+                <Ionicons
+                  name={task.isFocus ? "star" : "star-outline"}
+                  size={18}
+                  color={task.isFocus ? starColor : contentSecondaryColor}
+                />
+              </Pressable>
               <Pressable
                 onPress={() => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -873,9 +889,12 @@ const s = StyleSheet.create({
     marginTop: 4,
     textAlign: "center",
   },
-  rowDeleteButton: {
+  focusStarButton: {
     marginLeft: 4,
-    padding: 10,
+    padding: 8,
+  },
+  rowDeleteButton: {
+    padding: 8,
     opacity: 0.6,
   },
 });
