@@ -228,12 +228,7 @@ export async function toggleFocus(id: string): Promise<boolean> {
   const tasks = await getAll<Task>(KEYS.tasks);
   const idx = tasks.findIndex((t) => t.id === id);
   if (idx === -1) return false;
-  const task = tasks[idx];
-  if (!task.isFocus) {
-    const focusCount = tasks.filter((t) => t.isFocus && !t.completedAt).length;
-    if (focusCount >= 3) return false;
-  }
-  tasks[idx] = { ...tasks[idx], isFocus: !task.isFocus, lastInteractedAt: Date.now() };
+  tasks[idx] = { ...tasks[idx], isFocus: !tasks[idx].isFocus, lastInteractedAt: Date.now() };
   await setAll(KEYS.tasks, tasks);
   return true;
 }

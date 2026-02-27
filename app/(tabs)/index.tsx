@@ -218,10 +218,7 @@ export default function TodayScreen() {
   }, [deleteTask]);
 
   const handleToggleFocus = useCallback(async (id: string) => {
-    const success = await toggleFocus(id);
-    if (!success) {
-      Alert.alert("Focus Limit", "You can only have 3 focus tasks at a time.");
-    }
+    await toggleFocus(id);
   }, [toggleFocus]);
 
   const handleQuickAdd = useCallback(async () => {
@@ -327,7 +324,7 @@ export default function TodayScreen() {
 
     if (focusTasks.length > 0) {
       sections.push({
-        title: "Top 3 Focus",
+        title: "Priorities",
         data: focusTasks,
         type: "focus" as const,
       });
@@ -339,6 +336,7 @@ export default function TodayScreen() {
       task={item}
       onComplete={handleComplete}
       onDelete={handleDelete}
+      onToggleFocus={handleToggleFocus}
       projectName={getProjectName(item.projectId)}
       isPriority={item.isFocus}
     />

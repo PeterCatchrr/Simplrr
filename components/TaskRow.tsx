@@ -20,6 +20,7 @@ interface TaskRowProps {
   onComplete: (id: string) => void;
   onDelete: (id: string) => void;
   onPress?: (task: Task) => void;
+  onToggleFocus?: (id: string) => void;
   showDueDate?: boolean;
   showProject?: boolean;
   projectName?: string;
@@ -31,11 +32,12 @@ export function TaskRow({
   onComplete,
   onDelete,
   onPress,
+  onToggleFocus,
   showDueDate = true,
   projectName,
   isPriority = false,
 }: TaskRowProps) {
-  const { colors, accent } = useTheme();
+  const { colors, accent, star: starColor } = useTheme();
   const router = useRouter();
   const translateX = useRef(new Animated.Value(0)).current;
   const isCompleted = !!task.completedAt;
@@ -189,6 +191,21 @@ export function TaskRow({
           </Pressable>
 
         </Animated.View>
+        {onToggleFocus && (
+          <Pressable
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              onToggleFocus(task.id);
+            }}
+            style={styles.focusButton}
+          >
+            <Ionicons
+              name={task.isFocus ? "star" : "star-outline"}
+              size={20}
+              color={task.isFocus ? starColor : colors.textSecondary}
+            />
+          </Pressable>
+        )}
         <Pressable
           onPress={() => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
@@ -270,6 +287,10 @@ const styles = StyleSheet.create({
   metaText: {
     fontSize: 12,
     fontFamily: "Outfit_400Regular",
+  },
+  focusButton: {
+    marginLeft: 4,
+    padding: 10,
   },
   priorityDot: {
     width: 6,
