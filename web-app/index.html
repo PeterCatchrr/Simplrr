@@ -11,6 +11,64 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⭐</text></svg>">
 </head>
 <body>
+  <div id="app-bg-image" class="app-bg-image"></div>
+
+  <div id="onboarding" class="onboarding-overlay hidden">
+    <div class="onboarding-container">
+      <div id="onboarding-slides" class="onboarding-slides">
+        <div class="onboarding-slide active" data-step="0">
+          <div class="onboarding-icon">✨</div>
+          <h1 class="onboarding-title">Simplrr</h1>
+          <p class="onboarding-text">Less noise. More done.<br>A calm place for your tasks.</p>
+        </div>
+        <div class="onboarding-slide" data-step="1">
+          <div class="onboarding-icon">📥</div>
+          <h2 class="onboarding-title">Inbox</h2>
+          <p class="onboarding-text">Capture every thought. Your inbox catches the random ideas so your mind doesn't have to.</p>
+        </div>
+        <div class="onboarding-slide" data-step="2">
+          <div class="onboarding-icon">🎯</div>
+          <h2 class="onboarding-title">Today</h2>
+          <p class="onboarding-text">Pick your battles. Three focus slots reduce decision fatigue and keep you moving.</p>
+        </div>
+        <div class="onboarding-slide" data-step="3">
+          <div class="onboarding-icon">📗</div>
+          <h2 class="onboarding-title">Logbook</h2>
+          <p class="onboarding-text">Your victory lap. Every finished task lives here as proof of progress.</p>
+        </div>
+        <div class="onboarding-slide" data-step="4">
+          <div class="onboarding-icon">👋</div>
+          <h2 class="onboarding-title">One last thing</h2>
+          <p class="onboarding-text">Tell us a bit about yourself.</p>
+          <div class="onboarding-profile">
+            <div id="onboarding-avatar" class="onboarding-avatar">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <input type="file" id="photo-input" accept="image/*" class="hidden-file-input">
+              <div class="avatar-badge">📷</div>
+            </div>
+            <input type="text" id="onboarding-name" class="onboarding-name-input" placeholder="Your name" maxlength="30">
+            <div class="inspiration-choice">
+              <p class="inspiration-label">Daily inspiration</p>
+              <div class="inspiration-options">
+                <button class="inspiration-opt active" data-mode="quote">
+                  <span>☀️</span> Quotes
+                </button>
+                <button class="inspiration-opt" data-mode="verse">
+                  <span>📖</span> Bible Verses
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="onboarding-dots" id="onboarding-dots"></div>
+      <div class="onboarding-actions">
+        <button id="onboarding-back" class="onboarding-back hidden">Back</button>
+        <button id="onboarding-next" class="onboarding-next">Next</button>
+      </div>
+    </div>
+  </div>
+
   <div id="app">
     <aside id="sidebar">
       <div class="sidebar-header">
@@ -51,6 +109,11 @@
             <span class="nav-icon">+</span>
             <span class="nav-label">New List</span>
           </button>
+          <div class="nav-divider"></div>
+          <button class="nav-item" data-view="settings" id="settings-nav-btn">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">Settings</span>
+          </button>
         </div>
       </nav>
     </aside>
@@ -83,6 +146,8 @@
         </button>
       </div>
 
+      <div id="inspiration-card" class="inspiration-card hidden"></div>
+
       <div id="focus-message" class="focus-message hidden">
         This is enough for today.
       </div>
@@ -95,7 +160,9 @@
         <p class="empty-subtitle">Nothing here yet</p>
       </div>
 
-      <div class="quick-add-bar">
+      <div id="settings-panel" class="settings-panel hidden"></div>
+
+      <div class="quick-add-bar" id="quick-add-bar">
         <button id="quick-add-btn" class="quick-add-btn">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
           <span>New Task</span>
