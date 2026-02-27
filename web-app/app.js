@@ -1450,7 +1450,7 @@
       slides.forEach((sl, i) => sl.classList.toggle('active', i === s));
       dotsContainer.querySelectorAll('.onboarding-dot').forEach((d, i) => d.classList.toggle('active', i === s));
       backBtn.classList.toggle('hidden', s === 0);
-      nextBtn.textContent = s === totalSteps - 1 ? 'Start Simplrring' : 'Next';
+      nextBtn.textContent = s === 0 ? "Let's Go!" : s === totalSteps - 1 ? 'Start Simplrring' : 'Continue';
     }
 
     const inspOpts = document.querySelectorAll('.inspiration-opt');

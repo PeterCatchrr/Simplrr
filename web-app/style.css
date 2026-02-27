@@ -104,29 +104,70 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.onboarding-icon {
-  font-size: 48px;
-  margin-bottom: 20px;
+.onboarding-badge {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 28px;
 }
-.simplrr-logo-img {
-  width: 72px;
-  height: 72px;
-  border-radius: 18px;
+.onboarding-badge.badge-blue {
+  background: #dfe6f6;
+}
+.onboarding-badge.badge-gold {
+  background: #f5edd4;
+}
+.onboarding-badge.badge-green {
+  background: #d4f0dc;
+}
+
+.onboarding-slide.has-bg {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  min-height: 420px;
+}
+.onboarding-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+  opacity: 0.35;
+  z-index: 0;
+}
+.onboarding-slide-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 20px;
 }
 
 .onboarding-title {
   font-size: 28px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text);
-  margin-bottom: 12px;
+  margin-bottom: 8px;
+  letter-spacing: -0.3px;
+}
+
+.onboarding-subtitle {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--text2);
+  margin-bottom: 16px;
 }
 
 .onboarding-text {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--text2);
   line-height: 1.6;
   max-width: 320px;
+  opacity: 0.8;
 }
 
 .onboarding-profile {
@@ -294,16 +335,18 @@ body {
 }
 
 .onboarding-next {
-  padding: 14px 40px;
-  border-radius: var(--radius);
+  padding: 16px 40px;
+  border-radius: 14px;
   border: none;
   background: var(--accent);
   color: white;
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
+  width: 100%;
+  max-width: 340px;
 }
 
 .onboarding-next:hover {
