@@ -524,7 +524,7 @@ export default function TodayScreen() {
       {!focusModeOn && (
         <Pressable
           onPress={handleFabPress}
-          style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+          style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 72 }]}
         >
           <Ionicons name="add" size={28} color="#FFFFFF" />
         </Pressable>
@@ -665,7 +665,7 @@ export default function TodayScreen() {
         onRequestClose={() => setShowFabMenu(false)}
       >
         <Pressable style={styles.fabMenuOverlay} onPress={() => setShowFabMenu(false)}>
-          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 80 }]}>
+          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 136 }]}>
             <Pressable
               style={styles.fabMenuItem}
               onPress={() => {
