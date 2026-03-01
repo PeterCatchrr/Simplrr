@@ -284,18 +284,18 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 6,
+    paddingRight: 4,
   },
   rowInner: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 16,
-    paddingLeft: 20,
-    paddingRight: 6,
+    paddingVertical: 10,
+    paddingLeft: 18,
+    paddingRight: 4,
   },
   checkButton: {
-    marginRight: 15,
+    marginRight: 14,
   },
   checkbox: {
     width: 23,
@@ -316,13 +316,13 @@ const styles = StyleSheet.create({
   },
   meta: {
     flexDirection: "row",
-    marginTop: 4,
-    gap: 12,
+    marginTop: 3,
+    gap: 10,
   },
   metaItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 3,
   },
   metaText: {
     fontSize: 12,

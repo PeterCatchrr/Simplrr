@@ -773,8 +773,8 @@ const s = StyleSheet.create({
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     gap: 14,
   },
   checkbox: {
@@ -802,19 +802,19 @@ const s = StyleSheet.create({
     marginLeft: 58,
   },
   completedHeaderWrap: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 6,
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 4,
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 14,
+    paddingTop: 12,
   },
   completedHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    borderRadius: 14,
-    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    gap: 8,
   },
   completedLabel: {
     fontSize: 11,
