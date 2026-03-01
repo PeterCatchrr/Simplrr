@@ -88,7 +88,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       navigation.navigate(routeName);
     }
     Animated.sequence([
-      Animated.spring(scaleAnims[idx], { toValue: 0.85, damping: 12, stiffness: 300, useNativeDriver: true }),
+      Animated.spring(scaleAnims[idx], { toValue: 0.92, damping: 14, stiffness: 300, useNativeDriver: true }),
       Animated.spring(scaleAnims[idx], { toValue: 1, damping: 10, stiffness: 200, useNativeDriver: true }),
     ]).start();
   };
@@ -197,8 +197,8 @@ const customTabStyles = StyleSheet.create({
     paddingTop: 8,
   },
   iconWrap: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 2,
