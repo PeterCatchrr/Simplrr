@@ -207,7 +207,7 @@ export default function BrainDumpScreen() {
   const isImage = isImageTheme(bgTheme);
 
   const listContent = (
-    <>
+    <View style={s.container}>
       <FlatList
         data={activeTasks}
         keyExtractor={(item) => item.id}
@@ -297,7 +297,7 @@ export default function BrainDumpScreen() {
       <View style={{ paddingBottom: insets.bottom }}>
         <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
       </View>
-    </>
+    </View>
   );
 
   const renderBackground = () => {
