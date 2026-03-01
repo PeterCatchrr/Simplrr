@@ -209,11 +209,11 @@ export default function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.stepContent}>
-            <Ionicons name={item.icon} size={48} color={item.iconColor} style={styles.stepIcon} />
-            <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
+            <Ionicons name={item.icon} size={36} color={item.iconColor} style={styles.stepIcon} />
+            <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold", fontSize: 26, marginBottom: 4 }]}>
               {item.title}
             </Text>
-            <Text style={[styles.stepSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_500Medium" }]}>
+            <Text style={[styles.stepSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_500Medium", marginBottom: 10 }]}>
               {item.subtitle}
             </Text>
 
@@ -234,7 +234,7 @@ export default function OnboardingScreen() {
               >
                 <Ionicons
                   name="chatbubble-ellipses"
-                  size={28}
+                  size={20}
                   color={inspirationMode === "quote" ? "#FFFFFF" : colors.textSecondary}
                 />
                 <Text
@@ -246,7 +246,7 @@ export default function OnboardingScreen() {
                     },
                   ]}
                 >
-                  Inspirational Quotes
+                  Quotes
                 </Text>
               </TouchableOpacity>
 
@@ -266,7 +266,7 @@ export default function OnboardingScreen() {
               >
                 <Ionicons
                   name="book"
-                  size={28}
+                  size={20}
                   color={inspirationMode === "verse" ? "#FFFFFF" : colors.textSecondary}
                 />
                 <Text
@@ -288,7 +288,7 @@ export default function OnboardingScreen() {
                 <Image source={{ uri: photoUri }} style={styles.photoImage} />
               ) : (
                 <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Ionicons name="camera" size={28} color={colors.textSecondary} />
+                  <Ionicons name="camera" size={22} color={colors.textSecondary} />
                 </View>
               )}
               <Text style={[styles.photoLabel, { color: Colors.accent, fontFamily: "Outfit_500Medium" }]}>
@@ -519,7 +519,7 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   stepIcon: {
-    marginBottom: 24,
+    marginBottom: 12,
   },
   stepTitle: {
     fontSize: 32,
@@ -540,50 +540,51 @@ const styles = StyleSheet.create({
   },
   inspirationCards: {
     flexDirection: "row",
-    gap: 12,
-    marginTop: 24,
-    marginBottom: 28,
+    gap: 10,
+    marginTop: 12,
+    marginBottom: 14,
     width: "100%",
   },
   inspirationCard: {
     flex: 1,
-    paddingVertical: 20,
-    paddingHorizontal: 12,
-    borderRadius: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    flexDirection: "row",
+    gap: 8,
     borderWidth: 1.5,
   },
   inspirationLabel: {
-    fontSize: 14,
+    fontSize: 13,
     textAlign: "center",
   },
   photoContainer: {
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 12,
   },
   photoImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
   },
   photoPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.5,
     borderStyle: "dashed",
   },
   photoLabel: {
-    fontSize: 14,
-    marginTop: 8,
+    fontSize: 13,
+    marginTop: 6,
   },
   nameInput: {
     width: "100%",
-    height: 48,
+    height: 44,
     borderRadius: 12,
     paddingHorizontal: 16,
     fontSize: 15,
@@ -593,7 +594,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "flex-start",
     gap: 10,
-    marginTop: 16,
+    marginTop: 12,
     width: "100%",
   },
   consentCheckbox: {
@@ -615,7 +616,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     paddingHorizontal: 32,
-    paddingTop: 20,
+    paddingTop: 8,
     paddingBottom: 120,
   },
   paginationRow: {
@@ -623,7 +624,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 6,
-    paddingVertical: 20,
+    paddingVertical: 12,
   },
   dot: {
     height: 8,
