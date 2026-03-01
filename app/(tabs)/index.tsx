@@ -985,9 +985,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   glassSection: {
-    marginHorizontal: 16,
+    marginHorizontal: 0,
     marginTop: 12,
-    borderRadius: 16,
+    borderRadius: 0,
     overflow: "hidden",
     paddingTop: 10,
     paddingBottom: 8,
