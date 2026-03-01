@@ -248,10 +248,13 @@ export default function ProjectDetailScreen() {
               </Pressable>
               {showBgTip && (
                 <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
-                  <Pressable onPress={dismissBgTip} style={s.bgTipPressable}>
+                  <View style={s.bgTipArrow} />
+                  <View style={s.bgTipPressable}>
                     <Text style={s.bgTipText}>Tap here to add a background</Text>
-                    <View style={s.bgTipArrow} />
-                  </Pressable>
+                    <Pressable onPress={dismissBgTip} hitSlop={10} style={s.bgTipClose}>
+                      <Feather name="x" size={12} color="rgba(255,255,255,0.7)" />
+                    </Pressable>
+                  </View>
                 </Animated.View>
               )}
             </View>
@@ -799,10 +802,21 @@ const s = StyleSheet.create({
   },
   bgTipPressable: {
     backgroundColor: "rgba(0,0,0,0.78)",
-    paddingHorizontal: 14,
+    paddingLeft: 14,
+    paddingRight: 8,
     paddingVertical: 9,
     borderRadius: 10,
+    flexDirection: "row",
     alignItems: "center",
+    gap: 8,
+  },
+  bgTipClose: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "rgba(255,255,255,0.15)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   bgTipText: {
     color: "#FFFFFF",
