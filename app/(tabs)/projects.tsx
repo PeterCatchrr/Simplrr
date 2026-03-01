@@ -9,6 +9,9 @@ import {
   TextInput,
   Platform,
   Alert,
+  PanResponder,
+  LayoutAnimation,
+  UIManager,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -19,6 +22,10 @@ import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { Project, ListGroup } from "@/types";
+
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 
 
 const LIST_COLORS = [
@@ -120,6 +127,88 @@ function UserListRow({
   );
 }
 
+function DraggableListItem({
+  project,
+  taskCount,
+  onPress,
+  onMore,
+  isDragging,
+  onDragStart,
+  onDragMove,
+  onDragEnd,
+}: {
+  project: Project;
+  taskCount: number;
+  onPress: () => void;
+  onMore: () => void;
+  isDragging: boolean;
+  onDragStart: () => void;
+  onDragMove: (dy: number) => void;
+  onDragEnd: () => void;
+}) {
+  const { colors } = useTheme();
+  const dotColor = project.color || "#0760FB";
+
+  const cbRef = useRef({ onDragStart, onDragMove, onDragEnd });
+  cbRef.current = { onDragStart, onDragMove, onDragEnd };
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: (_, gs) => Math.abs(gs.dy) > 4,
+      onPanResponderGrant: () => {
+        cbRef.current.onDragStart();
+      },
+      onPanResponderMove: (_, gs) => {
+        cbRef.current.onDragMove(gs.dy);
+      },
+      onPanResponderRelease: () => {
+        cbRef.current.onDragEnd();
+      },
+      onPanResponderTerminate: () => {
+        cbRef.current.onDragEnd();
+      },
+    })
+  ).current;
+
+  return (
+    <View
+      style={[
+        styles.indentedList,
+        isDragging && {
+          backgroundColor: "rgba(7,96,251,0.06)",
+          borderRadius: 10,
+          transform: [{ scale: 1.02 }],
+          zIndex: 999,
+        },
+      ]}
+    >
+      <Pressable
+        style={({ pressed }) => [
+          styles.userListRow,
+          { opacity: pressed && !isDragging ? 0.8 : 1 },
+        ]}
+        onPress={onPress}
+        disabled={isDragging}
+      >
+        <View {...panResponder.panHandlers} style={styles.dragHandle} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Feather name="menu" size={14} color={colors.textSecondary} />
+        </View>
+        <View style={[styles.colorDot, { backgroundColor: dotColor, shadowColor: dotColor }]} />
+        <Text style={[styles.userListName, { color: colors.text }]} numberOfLines={1}>
+          {project.name}
+        </Text>
+        <Text style={[styles.userListCount, { color: colors.textSecondary }]}>
+          {taskCount}
+        </Text>
+        <Pressable onPress={onMore} hitSlop={16} style={styles.moreButton}>
+          <Feather name="more-horizontal" size={18} color={colors.textSecondary} />
+        </Pressable>
+      </Pressable>
+    </View>
+  );
+}
+
 function GroupSection({
   group,
   projects,
@@ -129,6 +218,7 @@ function GroupSection({
   onProjectPress,
   onProjectMore,
   onAddList,
+  onReorder,
 }: {
   group: ListGroup;
   projects: Project[];
@@ -138,8 +228,49 @@ function GroupSection({
   onProjectPress: (p: Project) => void;
   onProjectMore: (p: Project) => void;
   onAddList: () => void;
+  onReorder: (reordered: Project[]) => void;
 }) {
   const { colors } = useTheme();
+  const [localOrder, setLocalOrder] = useState<Project[]>(projects);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const dragIndexRef = useRef<number>(-1);
+  const ROW_HEIGHT = 38;
+
+  useEffect(() => {
+    if (!draggingId) {
+      setLocalOrder(projects);
+    }
+  }, [projects, draggingId]);
+
+  const handleDragStart = useCallback((index: number, projectId: string) => {
+    dragIndexRef.current = index;
+    setDraggingId(projectId);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  }, []);
+
+  const handleDragMove = useCallback((dy: number) => {
+    const origIndex = dragIndexRef.current;
+    if (origIndex < 0) return;
+    const offset = Math.round(dy / ROW_HEIGHT);
+    const newIndex = Math.max(0, Math.min(localOrder.length - 1, origIndex + offset));
+    if (newIndex !== origIndex) {
+      LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+      setLocalOrder((prev) => {
+        const arr = [...prev];
+        const [item] = arr.splice(origIndex, 1);
+        arr.splice(newIndex, 0, item);
+        return arr;
+      });
+      dragIndexRef.current = newIndex;
+      Haptics.selectionAsync();
+    }
+  }, [localOrder.length]);
+
+  const handleDragEnd = useCallback(() => {
+    setDraggingId(null);
+    dragIndexRef.current = -1;
+    onReorder(localOrder);
+  }, [localOrder, onReorder]);
 
   return (
     <View>
@@ -169,15 +300,18 @@ function GroupSection({
         </Pressable>
       </Pressable>
       {group.isExpanded &&
-        projects.map((project) => (
-          <View key={project.id} style={styles.indentedList}>
-            <UserListRow
-              project={project}
-              onPress={() => onProjectPress(project)}
-              onMore={() => onProjectMore(project)}
-              taskCount={taskCounts[project.id] || 0}
-            />
-          </View>
+        localOrder.map((project, index) => (
+          <DraggableListItem
+            key={project.id}
+            project={project}
+            taskCount={taskCounts[project.id] || 0}
+            onPress={() => onProjectPress(project)}
+            onMore={() => onProjectMore(project)}
+            isDragging={draggingId === project.id}
+            onDragStart={() => handleDragStart(index, project.id)}
+            onDragMove={handleDragMove}
+            onDragEnd={handleDragEnd}
+          />
         ))}
     </View>
   );
@@ -496,6 +630,13 @@ export default function ListsScreen() {
                   setNewListName("");
                   setNewListColor(LIST_COLORS[0]);
                   setShowCreateListModal(true);
+                }}
+                onReorder={async (reordered) => {
+                  for (let i = 0; i < reordered.length; i++) {
+                    if (reordered[i].sortOrder !== i) {
+                      await updateProject(reordered[i].id, { sortOrder: i });
+                    }
+                  }
                 }}
               />
             ))}
@@ -1229,6 +1370,11 @@ const styles = StyleSheet.create({
   },
   moreButton: {
     padding: 8,
+  },
+  dragHandle: {
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    marginRight: 2,
   },
   groupHeader: {
     flexDirection: "row",
