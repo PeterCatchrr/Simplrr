@@ -42,7 +42,7 @@ const STEPS: WalkthroughStep[] = [
     icon: "flash",
     iconColor: "#FF9500",
     title: "Brain Dump",
-    body: "Quickly jot down tasks one after another. They go straight to your Inbox for sorting later.",
+    body: "Quickly jot down ideas and tasks here, for sorting later or to do someday!",
   },
   {
     id: "setup",
