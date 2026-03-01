@@ -93,7 +93,7 @@ Defined in `types/index.ts`:
 - `Subtask`: id, title, isDone, taskId
 - `ListGroup`: id, name, isExpanded, sortOrder, createdAt
 - `Tag`: id, name, color, createdAt
-- `UserProfile`: name, photoUri, inspirationMode, hasCompletedOnboarding, createdAt
+- `UserProfile`: name, photoUri, mobile, inspirationMode, dataConsent, hasCompletedOnboarding, createdAt
 - `InspirationItem`: type (quote|verse), text, reference?
 
 ### Storage

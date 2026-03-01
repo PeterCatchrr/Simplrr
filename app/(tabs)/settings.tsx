@@ -327,6 +327,42 @@ export default function ProfileScreen() {
       </View>
 
       <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
+        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Privacy</Text>
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(52,199,89,0.12)" }]}>
+              <Feather name="phone" size={17} color="#34C759" />
+            </View>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Mobile</Text>
+          </View>
+          <View style={styles.settingRight}>
+            <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
+              {profile?.mobile || "Not set"}
+            </Text>
+          </View>
+        </View>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <View style={styles.settingRow}>
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(7,96,251,0.12)" }]}>
+              <Feather name="shield" size={17} color={accent} />
+            </View>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Data Sync Consent</Text>
+          </View>
+          <Switch
+            value={profile?.dataConsent ?? false}
+            onValueChange={async (v) => {
+              if (Platform.OS !== "web") Haptics.selectionAsync();
+              await updateProfile({ dataConsent: v });
+            }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor="#fff"
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
+          />
+        </View>
+      </View>
+
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Smart Lists</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>

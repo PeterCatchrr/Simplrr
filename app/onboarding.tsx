@@ -10,6 +10,8 @@ import {
   Image,
   Platform,
   ViewToken,
+  Alert,
+  ScrollView,
 } from "react-native";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -86,6 +88,8 @@ export default function OnboardingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inspirationMode, setInspirationMode] = useState<"quote" | "verse">("quote");
   const [userName, setUserName] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [dataConsent, setDataConsent] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
@@ -115,17 +119,16 @@ export default function OnboardingScreen() {
     await saveProfile({
       name: userName.trim() || "You",
       photoUri,
+      mobile: mobile.trim(),
       inspirationMode,
+      dataConsent,
       hasCompletedOnboarding: true,
       createdAt: Date.now(),
     });
     router.replace("/(tabs)");
   };
 
-  const pickPhoto = async () => {
-    if (Platform.OS !== "web") {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }
+  const launchLibrary = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -137,10 +140,46 @@ export default function OnboardingScreen() {
     }
   };
 
+  const launchCamera = async () => {
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("Permission needed", "Camera access is required to take a photo.");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setPhotoUri(result.assets[0].uri);
+    }
+  };
+
+  const pickPhoto = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    if (Platform.OS === "web") {
+      launchLibrary();
+      return;
+    }
+    Alert.alert("Add Photo", "Choose a source", [
+      { text: "Camera", onPress: launchCamera },
+      { text: "Photo Library", onPress: launchLibrary },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
+
   const renderStep = ({ item, index }: { item: OnboardingStep; index: number }) => {
     if (item.id === "profile") {
       return (
-        <View style={[styles.stepContainer, { width: SCREEN_WIDTH }]}>
+        <ScrollView
+          style={{ width: SCREEN_WIDTH }}
+          contentContainerStyle={styles.profileScrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
           <View style={styles.stepContent}>
             <Ionicons name={item.icon} size={48} color={item.iconColor} style={styles.stepIcon} />
             <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
@@ -221,7 +260,7 @@ export default function OnboardingScreen() {
                 <Image source={{ uri: photoUri }} style={styles.photoImage} />
               ) : (
                 <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Ionicons name="camera" size={32} color={colors.textSecondary} />
+                  <Ionicons name="camera" size={28} color={colors.textSecondary} />
                 </View>
               )}
               <Text style={[styles.photoLabel, { color: Colors.accent, fontFamily: "Outfit_500Medium" }]}>
@@ -244,10 +283,48 @@ export default function OnboardingScreen() {
               value={userName}
               onChangeText={setUserName}
               autoCapitalize="words"
+              returnKeyType="next"
+            />
+
+            <TextInput
+              style={[
+                styles.nameInput,
+                {
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  borderColor: colors.border,
+                  fontFamily: "Outfit_400Regular",
+                  marginTop: 10,
+                },
+              ]}
+              placeholder="Mobile number (optional)"
+              placeholderTextColor={colors.textSecondary}
+              value={mobile}
+              onChangeText={setMobile}
+              keyboardType="phone-pad"
               returnKeyType="done"
             />
+
+            <TouchableOpacity
+              style={styles.consentRow}
+              onPress={() => {
+                setDataConsent(!dataConsent);
+                if (Platform.OS !== "web") Haptics.selectionAsync();
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={[styles.consentCheckbox, {
+                backgroundColor: dataConsent ? Colors.accent : "transparent",
+                borderColor: dataConsent ? Colors.accent : colors.border,
+              }]}>
+                {dataConsent && <Ionicons name="checkmark" size={14} color="#fff" />}
+              </View>
+              <Text style={[styles.consentText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+                I consent to my data being stored securely for future cross-device sync. You can withdraw consent at any time in Settings.
+              </Text>
+            </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
       );
     }
 
@@ -457,11 +534,40 @@ const styles = StyleSheet.create({
   },
   nameInput: {
     width: "100%",
-    height: 52,
-    borderRadius: 14,
-    paddingHorizontal: 18,
-    fontSize: 16,
+    height: 48,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 15,
     borderWidth: 1,
+  },
+  consentRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+    marginTop: 16,
+    width: "100%",
+  },
+  consentCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
+  consentText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    letterSpacing: -0.1,
+  },
+  profileScrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+    paddingVertical: 20,
   },
   paginationRow: {
     flexDirection: "row",

@@ -51,7 +51,9 @@ export interface Subtask {
 export interface UserProfile {
   name: string;
   photoUri: string | null;
+  mobile: string;
   inspirationMode: "quote" | "verse";
+  dataConsent: boolean;
   hasCompletedOnboarding: boolean;
   createdAt: number;
 }

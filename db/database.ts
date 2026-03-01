@@ -370,7 +370,9 @@ export async function deleteTag(id: string): Promise<void> {
 
 export async function getProfile(): Promise<UserProfile | null> {
   const raw = await AsyncStorage.getItem(KEYS.profile);
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  const parsed = JSON.parse(raw);
+  return { mobile: "", dataConsent: false, ...parsed };
 }
 
 export async function saveProfile(profile: UserProfile): Promise<void> {
@@ -383,7 +385,9 @@ export async function updateProfile(updates: Partial<UserProfile>): Promise<void
     const newProfile: UserProfile = {
       name: "",
       photoUri: null,
+      mobile: "",
       inspirationMode: "quote",
+      dataConsent: false,
       hasCompletedOnboarding: false,
       createdAt: Date.now(),
       ...updates,
