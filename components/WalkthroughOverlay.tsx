@@ -5,7 +5,6 @@ import {
   StyleSheet,
   Animated,
   Pressable,
-  Dimensions,
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,44 +14,42 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
 
-const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get("window");
-
 interface WalkthroughStep {
+  id: string;
   icon: keyof typeof Ionicons.glyphMap;
   iconColor: string;
   title: string;
   body: string;
-  position: "top" | "center" | "bottom";
 }
 
 const STEPS: WalkthroughStep[] = [
   {
+    id: "today",
     icon: "star",
     iconColor: "#FFC734",
     title: "Today",
     body: "Your daily command center. Tasks due today appear here. Star any task to mark it as a priority.",
-    position: "center",
   },
   {
+    id: "lists",
     icon: "list",
     iconColor: Colors.accent,
     title: "Lists",
     body: "Organize tasks into lists. Tap the + button to create a new list, or use the Inbox for quick capture.",
-    position: "center",
   },
   {
+    id: "braindump",
     icon: "flash",
     iconColor: "#FF9500",
     title: "Brain Dump",
     body: "Quickly jot down tasks one after another. They go straight to your Inbox for sorting later.",
-    position: "center",
   },
   {
-    icon: "checkmark-circle",
-    iconColor: "#34C759",
-    title: "You're all set!",
-    body: "Start adding tasks and stay focused. You can load sample data anytime from Profile settings.",
-    position: "center",
+    id: "setup",
+    icon: "rocket",
+    iconColor: "#7159FF",
+    title: "How would you like to start?",
+    body: "Load some sample tasks to explore, or start with a clean board and set things up your way.",
   },
 ];
 
@@ -85,12 +82,15 @@ export function useWalkthrough() {
 
 export default function WalkthroughOverlay({
   onDismiss,
+  onLoadDemoData,
 }: {
   onDismiss: () => void;
+  onLoadDemoData: () => Promise<void>;
 }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
+  const [loading, setLoading] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
@@ -133,23 +133,45 @@ export default function WalkthroughOverlay({
   }, [step]);
 
   const current = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const isSetupStep = current.id === "setup";
+  const isRegularStep = !isSetupStep;
+
+  const animateOut = (callback: () => void) => {
+    Animated.timing(fadeAnim, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(callback);
+  };
 
   const goNext = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    Animated.timing(fadeAnim, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      if (isLast) {
-        onDismiss();
-      } else {
+    animateOut(() => {
+      if (step < STEPS.length - 1) {
         setStep((s) => s + 1);
+      } else {
+        onDismiss();
       }
     });
+  };
+
+  const handleDemoData = async () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    }
+    setLoading(true);
+    await onLoadDemoData();
+    setLoading(false);
+    animateOut(() => onDismiss());
+  };
+
+  const handleCleanBoard = () => {
+    if (Platform.OS !== "web") {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+    animateOut(() => onDismiss());
   };
 
   const handleSkip = () => {
@@ -222,10 +244,37 @@ export default function WalkthroughOverlay({
           ))}
         </View>
 
-        <Pressable onPress={goNext} style={[styles.nextButton, { backgroundColor: Colors.accent }]}>
-          <Text style={styles.nextText}>{isLast ? "Get Started" : "Next"}</Text>
-          {!isLast && <Ionicons name="arrow-forward" size={18} color="#fff" />}
-        </Pressable>
+        {isSetupStep ? (
+          <View style={styles.choiceRow}>
+            <Pressable
+              onPress={handleDemoData}
+              style={[styles.choiceButton, { backgroundColor: Colors.accent }]}
+              disabled={loading}
+            >
+              <Ionicons name="flask" size={20} color="#fff" />
+              <Text style={styles.choiceText}>{loading ? "Loading..." : "Demo Data"}</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleCleanBoard}
+              style={[
+                styles.choiceButton,
+                {
+                  backgroundColor: "transparent",
+                  borderWidth: 1.5,
+                  borderColor: isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.12)",
+                },
+              ]}
+            >
+              <Ionicons name="sparkles" size={20} color={colors.text} />
+              <Text style={[styles.choiceText, { color: colors.text }]}>Clean Board</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Pressable onPress={goNext} style={[styles.nextButton, { backgroundColor: Colors.accent }]}>
+            <Text style={styles.nextText}>Next</Text>
+            <Ionicons name="arrow-forward" size={18} color="#fff" />
+          </Pressable>
+        )}
       </Animated.View>
 
       <View style={[styles.bottomPad, { height: bottomInset + 20 }]} />
@@ -278,7 +327,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 26,
+    fontSize: 24,
     fontFamily: "Outfit_700Bold",
     textAlign: "center",
     marginBottom: 10,
@@ -313,6 +362,25 @@ const styles = StyleSheet.create({
   nextText: {
     color: "#fff",
     fontSize: 17,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  choiceRow: {
+    flexDirection: "row",
+    gap: 12,
+    width: "100%",
+  },
+  choiceButton: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    height: 50,
+    borderRadius: 14,
+  },
+  choiceText: {
+    color: "#fff",
+    fontSize: 15,
     fontFamily: "Outfit_600SemiBold",
   },
   bottomPad: {},

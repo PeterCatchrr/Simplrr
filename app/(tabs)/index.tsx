@@ -50,6 +50,7 @@ export default function TodayScreen() {
     dismissDeclutter,
     getSetting,
     setSetting,
+    resetAllData,
   } = useData();
 
   const { showWalkthrough, dismiss: dismissWalkthrough } = useWalkthrough();
@@ -815,7 +816,7 @@ export default function TodayScreen() {
       </Modal>
 
       {showWalkthrough && (
-        <WalkthroughOverlay onDismiss={dismissWalkthrough} />
+        <WalkthroughOverlay onDismiss={dismissWalkthrough} onLoadDemoData={resetAllData} />
       )}
     </ScreenBackground>
   );
