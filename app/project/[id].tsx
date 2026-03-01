@@ -11,7 +11,9 @@ import {
   ScrollView,
   Image,
   Alert,
+  Animated,
 } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useLocalSearchParams, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -109,11 +111,32 @@ export default function ProjectDetailScreen() {
   const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
   const [showGroupPicker, setShowGroupPicker] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showBgTip, setShowBgTip] = useState(false);
+  const bgTipOpacity = useMemo(() => new Animated.Value(0), []);
 
   useEffect(() => {
     const p = projects.find((p) => p.id === id);
     if (p) setProject(p);
   }, [id, projects]);
+
+  useEffect(() => {
+    if (!project || project.backgroundTheme) return;
+    const key = `@simplrr_bg_tip_${project.id}`;
+    AsyncStorage.getItem(key).then((val) => {
+      if (!val) {
+        setShowBgTip(true);
+        Animated.timing(bgTipOpacity, { toValue: 1, duration: 400, delay: 800, useNativeDriver: true }).start();
+      }
+    });
+  }, [project?.id, project?.backgroundTheme]);
+
+  const dismissBgTip = useCallback(() => {
+    if (!project) return;
+    Animated.timing(bgTipOpacity, { toValue: 0, duration: 200, useNativeDriver: true }).start(() => {
+      setShowBgTip(false);
+      AsyncStorage.setItem(`@simplrr_bg_tip_${project.id}`, "1");
+    });
+  }, [project]);
 
   const loadTasks = useCallback(async () => {
     if (!id) return;
@@ -209,18 +232,29 @@ export default function ProjectDetailScreen() {
                 {activeTasks.length} {activeTasks.length === 1 ? "task" : "tasks"}
               </Text>
             </View>
-            <Pressable
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowOptions(true);
-              }}
-              hitSlop={16}
-              style={s.headerMore}
-            >
-              <View style={s.headerMoreBg}>
-                <Feather name="more-horizontal" size={20} color="rgba(255,255,255,0.95)" />
-              </View>
-            </Pressable>
+            <View>
+              <Pressable
+                onPress={() => {
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  if (showBgTip) dismissBgTip();
+                  setShowOptions(true);
+                }}
+                hitSlop={16}
+                style={s.headerMore}
+              >
+                <View style={s.headerMoreBg}>
+                  <Feather name="more-horizontal" size={20} color="rgba(255,255,255,0.95)" />
+                </View>
+              </Pressable>
+              {showBgTip && (
+                <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
+                  <Pressable onPress={dismissBgTip} style={s.bgTipPressable}>
+                    <Text style={s.bgTipText}>Tap here to add a background</Text>
+                    <View style={s.bgTipArrow} />
+                  </Pressable>
+                </Animated.View>
+              )}
+            </View>
           </View>
         }
         renderItem={({ item }) => {
@@ -756,6 +790,38 @@ const s = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.22)",
     alignItems: "center",
     justifyContent: "center",
+  },
+  bgTipBubble: {
+    position: "absolute",
+    top: 46,
+    right: -4,
+    zIndex: 10,
+  },
+  bgTipPressable: {
+    backgroundColor: "rgba(0,0,0,0.78)",
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: "center",
+  },
+  bgTipText: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    fontFamily: "Outfit_500Medium",
+    whiteSpace: "nowrap" as any,
+  },
+  bgTipArrow: {
+    position: "absolute",
+    top: -6,
+    right: 16,
+    width: 0,
+    height: 0,
+    borderLeftWidth: 6,
+    borderRightWidth: 6,
+    borderBottomWidth: 6,
+    borderLeftColor: "transparent",
+    borderRightColor: "transparent",
+    borderBottomColor: "rgba(0,0,0,0.78)",
   },
   glassCard: {
     marginHorizontal: 16,
