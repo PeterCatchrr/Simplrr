@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useMemo } from "react";
+import React, { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import {
   View,
   Text,
@@ -19,6 +19,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { Project, ListGroup } from "@/types";
+
 
 const LIST_COLORS = [
   "#0760FB", "#7159FF", "#FF5D39", "#FFC734", "#34C759",
@@ -57,17 +58,17 @@ function SmartListRow({
     <Pressable
       style={({ pressed }) => [
         styles.smartListRow,
-        { opacity: pressed ? 0.7 : 1 },
+        { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
       onPress={onPress}
     >
-      <View style={[styles.smartListIcon, { backgroundColor: iconBg }]}>
+      <View style={[styles.smartListIcon, { backgroundColor: iconBg, shadowColor: iconColor }]}>
         <ActualIcon name={actualName as any} size={18} color={iconColor} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 1 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 2 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
@@ -95,22 +96,24 @@ function UserListRow({
 }) {
   const { colors } = useTheme();
 
+  const dotColor = project.color || "#0760FB";
+
   return (
     <Pressable
       style={({ pressed }) => [
         styles.userListRow,
-        { opacity: pressed ? 0.7 : 1 },
+        { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
       ]}
       onPress={onPress}
     >
-      <View style={[styles.colorDot, { backgroundColor: project.color || "#0760FB" }]} />
+      <View style={[styles.colorDot, { backgroundColor: dotColor, shadowColor: dotColor }]} />
       <Text style={[styles.userListName, { color: colors.text }]} numberOfLines={1}>
         {project.name}
       </Text>
       <Text style={[styles.userListCount, { color: colors.textSecondary }]}>
         {taskCount}
       </Text>
-      <Pressable onPress={onMore} hitSlop={12} style={styles.moreButton}>
+      <Pressable onPress={onMore} hitSlop={16} style={styles.moreButton}>
         <Feather name="more-horizontal" size={18} color={colors.textSecondary} />
       </Pressable>
     </Pressable>
@@ -331,10 +334,17 @@ export default function ListsScreen() {
         showsVerticalScrollIndicator={false}
       >
         <Pressable
-          style={[styles.searchBar, { backgroundColor: colors.surface }]}
+          style={({ pressed }) => [
+            styles.searchBar,
+            {
+              backgroundColor: colors.surface,
+              opacity: pressed ? 0.8 : 1,
+              transform: [{ scale: pressed ? 0.98 : 1 }],
+            },
+          ]}
           onPress={handleSearchPress}
         >
-          <Ionicons name="search-outline" size={18} color={colors.textSecondary} />
+          <Ionicons name="search-outline" size={17} color={colors.textSecondary} />
           <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>Quick Find</Text>
         </Pressable>
 
@@ -466,7 +476,14 @@ export default function ListsScreen() {
 
       <Pressable
         onPress={handleFabPress}
-        style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16 }]}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 16,
+            transform: [{ scale: pressed ? 0.9 : 1 }],
+            opacity: pressed ? 0.9 : 1,
+          },
+        ]}
       >
         <Ionicons name="add" size={28} color="#FFFFFF" />
       </Pressable>
@@ -973,105 +990,126 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: 16,
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 22,
+    paddingHorizontal: 16,
     height: 44,
-    gap: 8,
-    marginBottom: 16,
+    gap: 10,
+    marginBottom: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   searchPlaceholder: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
+    letterSpacing: 0.1,
   },
   smartListsSection: {
     paddingHorizontal: 20,
-    gap: 2,
+    gap: 0,
   },
   smartListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 13,
-    gap: 12,
+    paddingVertical: 14,
+    gap: 14,
   },
   smartListIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
   },
   smartListLabel: {
-    fontSize: 17,
+    fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
+    letterSpacing: -0.1,
   },
   smartListCount: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
     marginRight: 4,
+    opacity: 0.7,
   },
   separator: {
-    height: 1,
+    height: StyleSheet.hairlineWidth,
     marginHorizontal: 20,
-    marginVertical: 16,
+    marginVertical: 18,
+    opacity: 0.6,
   },
   userListsSection: {
     paddingHorizontal: 20,
   },
   sectionLabel: {
-    fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 12,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
-    marginBottom: 4,
-    marginTop: 4,
+    letterSpacing: 1,
+    marginBottom: 8,
+    marginTop: 8,
   },
   userListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    gap: 12,
+    paddingVertical: 14,
+    gap: 14,
   },
   colorDot: {
     width: 12,
     height: 12,
     borderRadius: 6,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.3,
+    shadowRadius: 2,
+    elevation: 1,
   },
   userListName: {
     flex: 1,
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.1,
   },
   userListCount: {
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
+    opacity: 0.6,
   },
   moreButton: {
-    padding: 4,
+    padding: 6,
   },
   groupHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
-    gap: 8,
+    paddingVertical: 14,
+    gap: 10,
   },
   groupName: {
     flex: 1,
     fontSize: 15,
     fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.1,
   },
   groupCount: {
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
+    opacity: 0.6,
   },
   indentedList: {
-    paddingLeft: 24,
+    paddingLeft: 26,
   },
   emptyLists: {
     alignItems: "center",
-    paddingVertical: 32,
-    gap: 8,
+    paddingVertical: 40,
+    gap: 10,
   },
   emptyText: {
     fontSize: 14,
@@ -1087,10 +1125,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#0760FB",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 10,
   },
   fabMenuOverlay: {
     flex: 1,
@@ -1100,25 +1138,26 @@ const styles = StyleSheet.create({
   fabMenuSheet: {
     position: "absolute",
     right: 16,
-    borderRadius: 16,
-    padding: 8,
+    borderRadius: 18,
+    padding: 6,
     width: 280,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 12,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2,
+    shadowRadius: 30,
+    elevation: 16,
   },
   fabMenuItem: {
     flexDirection: "row",
     alignItems: "center",
     padding: 12,
-    gap: 12,
+    gap: 14,
+    borderRadius: 12,
   },
   fabMenuIconWrap: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1147,11 +1186,11 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   createSheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
-    paddingHorizontal: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 28,
+    paddingBottom: 44,
+    paddingHorizontal: 24,
   },
   sheetHeaderRow: {
     flexDirection: "row",
@@ -1165,8 +1204,8 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   nameInput: {
-    height: 48,
-    borderRadius: 12,
+    height: 50,
+    borderRadius: 14,
     paddingHorizontal: 16,
     fontSize: 16,
     fontFamily: "Outfit_400Regular",
@@ -1187,18 +1226,18 @@ const styles = StyleSheet.create({
     padding: 4,
   },
   colorDotLarge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
   },
   colorDotSelected: {
     borderWidth: 3,
     borderColor: "#fff",
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
+    elevation: 4,
   },
   sheetButtons: {
     flexDirection: "row",
@@ -1206,8 +1245,8 @@ const styles = StyleSheet.create({
   },
   sheetButton: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: "center",
   },
   sheetButtonText: {
@@ -1215,8 +1254,8 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_600SemiBold",
   },
   primaryButton: {
-    borderRadius: 12,
-    paddingVertical: 14,
+    borderRadius: 14,
+    paddingVertical: 15,
     alignItems: "center",
   },
   primaryButtonText: {
@@ -1233,7 +1272,7 @@ const styles = StyleSheet.create({
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 15,
     gap: 14,
   },
   optionLabel: {

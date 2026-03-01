@@ -12,7 +12,7 @@ interface QuickAddInputProps {
 export function QuickAddInput({ placeholder = "Add a task...", onAdd }: QuickAddInputProps) {
   const [text, setText] = useState("");
   const inputRef = useRef<TextInput>(null);
-  const { colors, accent } = useTheme();
+  const { colors, accent, isDark } = useTheme();
 
   const handleSubmit = () => {
     const trimmed = text.trim();
@@ -24,14 +24,19 @@ export function QuickAddInput({ placeholder = "Add a task...", onAdd }: QuickAdd
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-      <View style={[styles.inputRow, { backgroundColor: colors.surfaceSecondary }]}>
-        <Ionicons name="add" size={22} color={accent} style={styles.icon} />
+    <View style={[styles.container, {
+      backgroundColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.9)",
+    }]}>
+      <View style={[styles.inputRow, {
+        backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
+        borderColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)",
+      }]}>
+        <Ionicons name="add" size={20} color={accent} style={styles.icon} />
         <TextInput
           ref={inputRef}
           style={[styles.input, { color: colors.text }]}
           placeholder={placeholder}
-          placeholderTextColor={colors.textSecondary}
+          placeholderTextColor={isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.3)"}
           value={text}
           onChangeText={setText}
           onSubmitEditing={handleSubmit}
@@ -44,7 +49,7 @@ export function QuickAddInput({ placeholder = "Add a task...", onAdd }: QuickAdd
             style={[styles.sendButton, { backgroundColor: accent }]}
             hitSlop={8}
           >
-            <Ionicons name="arrow-up" size={18} color="#fff" />
+            <Ionicons name="arrow-up" size={16} color="#fff" />
           </Pressable>
         )}
       </View>
@@ -63,15 +68,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     borderRadius: 25,
     paddingHorizontal: 14,
-    height: 50,
+    height: 48,
+    borderWidth: 1,
   },
   icon: {
     marginRight: 8,
   },
   input: {
     flex: 1,
-    fontSize: 16,
-    height: 46,
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
+    height: 48,
+    letterSpacing: -0.2,
   },
   sendButton: {
     width: 30,

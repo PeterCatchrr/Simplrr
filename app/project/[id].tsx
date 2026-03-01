@@ -202,7 +202,7 @@ export default function ProjectDetailScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
         ListHeaderComponent={
-          <View style={[s.colorHeader, { backgroundColor: projectColor }]}>
+          <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
             <View style={s.headerContent}>
               <Text style={s.headerTitle}>{project.name}</Text>
               <Text style={s.headerCount}>
@@ -214,32 +214,36 @@ export default function ProjectDetailScreen() {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 setShowOptions(true);
               }}
-              hitSlop={12}
+              hitSlop={16}
               style={s.headerMore}
             >
-              <Feather name="more-horizontal" size={22} color="rgba(255,255,255,0.9)" />
+              <View style={s.headerMoreBg}>
+                <Feather name="more-horizontal" size={20} color="rgba(255,255,255,0.95)" />
+              </View>
             </Pressable>
           </View>
         }
         renderItem={({ item }) => {
           if (item.type === "completed-header") {
             return (
-              <Pressable
-                style={s.completedHeader}
-                onPress={() => {
-                  Haptics.selectionAsync();
-                  setShowCompleted(!showCompleted);
-                }}
-              >
-                <Feather
-                  name={showCompleted ? "chevron-down" : "chevron-right"}
-                  size={16}
-                  color={contentSecondaryColor}
-                />
-                <Text style={[s.completedLabel, { color: contentSecondaryColor }]}>
-                  Completed ({completedTasks.length})
-                </Text>
-              </Pressable>
+              <View style={[s.completedHeaderWrap, { borderTopColor: contentBorderColor }]}>
+                <Pressable
+                  style={[s.completedHeader, { backgroundColor: isDarkBg ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)" }]}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    setShowCompleted(!showCompleted);
+                  }}
+                >
+                  <Feather
+                    name={showCompleted ? "chevron-down" : "chevron-right"}
+                    size={14}
+                    color={contentSecondaryColor}
+                  />
+                  <Text style={[s.completedLabel, { color: contentSecondaryColor }]}>
+                    Completed ({completedTasks.length})
+                  </Text>
+                </Pressable>
+              </View>
             );
           }
           const task = item.task!;
@@ -305,13 +309,13 @@ export default function ProjectDetailScreen() {
           );
           if (Platform.OS === "web") {
             return (
-              <View style={[s.glassCard, { backgroundColor: isDarkBg ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.7)" }]}>
+              <View style={[s.glassCard, { backgroundColor: isDarkBg ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.75)", borderColor: isDarkBg ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)" }]}>
                 {rowContent}
               </View>
             );
           }
           return (
-            <BlurView intensity={isDarkBg ? 40 : 60} tint={isDarkBg ? "dark" : "light"} style={s.glassCard}>
+            <BlurView intensity={isDarkBg ? 50 : 70} tint={isDarkBg ? "dark" : "light"} style={[s.glassCard, { borderColor: isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)" }]}>
               {rowContent}
             </BlurView>
           );
@@ -321,9 +325,11 @@ export default function ProjectDetailScreen() {
         )}
         ListEmptyComponent={
           <View style={s.emptyContainer}>
-            <Ionicons name="list-outline" size={48} color={contentSecondaryColor} />
+            <View style={[s.emptyIconWrap, { backgroundColor: isDarkBg ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)" }]}>
+              <Ionicons name="list-outline" size={32} color={contentSecondaryColor} />
+            </View>
             <Text style={[s.emptyTitle, { color: contentTextColor }]}>No tasks yet</Text>
-            <Text style={[s.emptySubtitle, { color: contentSecondaryColor }]}>Add a task to get started</Text>
+            <Text style={[s.emptySubtitle, { color: contentSecondaryColor }]}>Add a task below to get started</Text>
           </View>
         }
       />
@@ -388,6 +394,7 @@ export default function ProjectDetailScreen() {
             style={[s.optionsSheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={s.modalHandle} />
             <View style={s.optionsHeader}>
               <View style={[s.colorDot, { backgroundColor: projectColor }]} />
               <Text style={[s.optionsTitle, { color: colors.text }]}>{project.name}</Text>
@@ -487,6 +494,7 @@ export default function ProjectDetailScreen() {
             style={[s.optionsSheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={s.modalHandle} />
             <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 16 }]}>Rename List</Text>
             <TextInput
               style={[s.renameInput, { color: colors.text, backgroundColor: colors.surfaceSecondary }]}
@@ -531,6 +539,7 @@ export default function ProjectDetailScreen() {
             style={[s.optionsSheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={s.modalHandle} />
             <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 16 }]}>Background Theme</Text>
 
             <Text style={[s.bgSectionLabel, { color: colors.textSecondary }]}>Solid Colors</Text>
@@ -628,6 +637,7 @@ export default function ProjectDetailScreen() {
             style={[s.optionsSheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={s.modalHandle} />
             <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 12 }]}>
               {project.groupId ? "Move to Group" : "Add to Group"}
             </Text>
@@ -665,6 +675,7 @@ export default function ProjectDetailScreen() {
             style={[s.optionsSheet, { backgroundColor: colors.surface }]}
             onPress={(e) => e.stopPropagation()}
           >
+            <View style={s.modalHandle} />
             <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 8 }]}>
               Delete List
             </Text>
@@ -706,44 +717,59 @@ const s = StyleSheet.create({
     opacity: 0.3,
   },
   colorHeader: {
-    marginHorizontal: 12,
-    marginTop: 8,
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 24,
-    borderRadius: 20,
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    paddingHorizontal: 24,
+    paddingTop: 22,
+    paddingBottom: 28,
+    borderRadius: 24,
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 8,
   },
   headerContent: { flex: 1 },
   headerTitle: {
-    fontSize: 28,
+    fontSize: 30,
     fontFamily: "Outfit_700Bold",
     color: "#fff",
+    letterSpacing: -0.3,
   },
   headerCount: {
     fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-    color: "rgba(255,255,255,0.75)",
-    marginTop: 4,
+    fontFamily: "Outfit_500Medium",
+    color: "rgba(255,255,255,0.8)",
+    marginTop: 6,
   },
   headerMore: {
-    padding: 6,
-    marginTop: 4,
+    padding: 4,
+    marginTop: 2,
+  },
+  headerMoreBg: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.2)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   glassCard: {
-    marginHorizontal: 12,
-    marginTop: 2,
-    borderRadius: 14,
+    marginHorizontal: 16,
+    marginTop: 3,
+    borderRadius: 16,
     overflow: "hidden",
+    borderWidth: 1,
   },
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    gap: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    gap: 14,
   },
   checkbox: {
     width: 24,
@@ -762,61 +788,86 @@ const s = StyleSheet.create({
   dueDate: {
     fontSize: 12,
     fontFamily: "Outfit_400Regular",
-    marginTop: 2,
+    marginTop: 3,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 52,
+    marginLeft: 56,
+  },
+  completedHeaderWrap: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    marginBottom: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
   },
   completedHeader: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
     gap: 8,
   },
   completedLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   emptyContainer: {
     alignItems: "center",
-    paddingTop: 60,
-    gap: 8,
+    paddingTop: 72,
+    gap: 6,
+  },
+  emptyIconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 8,
   },
   emptyTitle: {
     fontSize: 18,
     fontFamily: "Outfit_600SemiBold",
-    marginTop: 12,
+    marginTop: 4,
   },
   emptySubtitle: {
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
+    opacity: 0.8,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
   },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "rgba(128,128,128,0.3)",
+    alignSelf: "center",
+    marginBottom: 16,
+  },
   optionsSheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 24,
-    paddingBottom: 40,
-    paddingHorizontal: 20,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 12,
+    paddingBottom: 44,
+    paddingHorizontal: 24,
   },
   optionsHeader: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
+    gap: 12,
     marginBottom: 20,
   },
   colorDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
   },
   optionsTitle: {
     fontSize: 20,
@@ -825,21 +876,21 @@ const s = StyleSheet.create({
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    gap: 14,
+    paddingVertical: 15,
+    gap: 16,
   },
   optionLabel: {
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
   },
   optionDivider: {
-    height: 1,
-    marginVertical: 4,
+    height: StyleSheet.hairlineWidth,
+    marginVertical: 6,
   },
   renameInput: {
-    height: 48,
-    borderRadius: 12,
-    paddingHorizontal: 16,
+    height: 50,
+    borderRadius: 14,
+    paddingHorizontal: 18,
     fontSize: 16,
     fontFamily: "Outfit_400Regular",
     marginBottom: 20,
@@ -850,8 +901,8 @@ const s = StyleSheet.create({
   },
   renameBtn: {
     flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: "center",
   },
   renameBtnText: {
@@ -859,10 +910,10 @@ const s = StyleSheet.create({
     fontFamily: "Outfit_600SemiBold",
   },
   bgSectionLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     marginBottom: 10,
   },
   bgRow: {
@@ -871,13 +922,13 @@ const s = StyleSheet.create({
   },
   bgSwatchWrap: {
     alignItems: "center",
-    marginRight: 12,
-    width: 56,
+    marginRight: 14,
+    width: 58,
   },
   bgSwatch: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
@@ -886,7 +937,7 @@ const s = StyleSheet.create({
   bgSwatchLabel: {
     fontSize: 10,
     fontFamily: "Outfit_400Regular",
-    marginTop: 4,
+    marginTop: 5,
     textAlign: "center",
   },
   focusStarButton: {
@@ -895,6 +946,6 @@ const s = StyleSheet.create({
   },
   rowDeleteButton: {
     padding: 8,
-    opacity: 0.6,
+    opacity: 0.5,
   },
 });

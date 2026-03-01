@@ -404,11 +404,13 @@ export default function TodayScreen() {
         }}
         ListHeaderComponent={
           <View>
-            <View style={[styles.pageHeader, { paddingTop: 8 }]}>
+            <View style={[styles.pageHeader, { paddingTop: 12 }]}>
               <View style={styles.headerTopRow}>
                 <View>
                   <View style={styles.titleRow}>
-                    <Ionicons name="star" size={26} color={star} style={styles.starIcon} />
+                    <View style={styles.starIconWrap}>
+                      <Ionicons name="star" size={30} color={star} />
+                    </View>
                     <Text style={[styles.pageTitle, { color: colors.text }]}>Today</Text>
                   </View>
                   <Text style={[styles.dateText, { color: colors.textSecondary }]}>
@@ -422,7 +424,7 @@ export default function TodayScreen() {
                 <View style={styles.headerRightGroup}>
                   {weather && (
                     <View style={styles.weatherContainer}>
-                      <MaterialCommunityIcons name={weather.icon as any} size={28} color={accent} />
+                      <MaterialCommunityIcons name={weather.icon as any} size={26} color={accent} />
                       <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
                     </View>
                   )}
@@ -432,13 +434,25 @@ export default function TodayScreen() {
                       styles.focusToggle,
                       {
                         backgroundColor: focusModeOn
-                          ? (isDark ? "rgba(52,199,89,0.15)" : "rgba(52,199,89,0.1)")
+                          ? (isDark ? "rgba(52,199,89,0.18)" : "rgba(52,199,89,0.12)")
                           : (isDark ? colors.surfaceSecondary : colors.surfaceSecondary),
+                        borderColor: focusModeOn
+                          ? (isDark ? "rgba(52,199,89,0.3)" : "rgba(52,199,89,0.2)")
+                          : "transparent",
                       },
                     ]}
                     hitSlop={8}
                   >
-                    <View style={[styles.focusDot, { backgroundColor: focusModeOn ? "#34C759" : colors.textSecondary }]} />
+                    <View style={[
+                      styles.focusDot,
+                      {
+                        backgroundColor: focusModeOn ? "#34C759" : colors.textSecondary,
+                        shadowColor: focusModeOn ? "#34C759" : "transparent",
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: focusModeOn ? 0.6 : 0,
+                        shadowRadius: 4,
+                      },
+                    ]} />
                     <Text style={[styles.focusLabel, { color: focusModeOn ? "#34C759" : colors.textSecondary }]}>
                       Focus
                     </Text>
@@ -478,10 +492,15 @@ export default function TodayScreen() {
           ]}
           pointerEvents="none"
         >
-          <View style={[styles.calmCompletionInner, { backgroundColor: isDark ? "rgba(0,0,0,0.85)" : "rgba(255,255,255,0.92)" }]}>
-            <Feather name="check-circle" size={32} color="#34C759" style={{ marginBottom: 12 }} />
-            <Text style={[styles.calmCompletionText, { color: colors.text }]}>
-              You're done for today.
+          <View style={[styles.calmCompletionInner, { backgroundColor: isDark ? "rgba(0,0,0,0.88)" : "rgba(255,255,255,0.95)" }]}>
+            <View style={styles.calmCheckCircle}>
+              <Feather name="check" size={28} color="#FFFFFF" />
+            </View>
+            <Text style={[styles.calmCompletionTitle, { color: colors.text }]}>
+              All done
+            </Text>
+            <Text style={[styles.calmCompletionText, { color: colors.textSecondary }]}>
+              You've completed today's priorities.
             </Text>
           </View>
         </Animated.View>
@@ -853,8 +872,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   pageHeader: {
-    paddingHorizontal: 16,
-    paddingBottom: 4,
+    paddingHorizontal: 20,
+    paddingBottom: 6,
   },
   headerTopRow: {
     flexDirection: "row",
@@ -864,7 +883,7 @@ const styles = StyleSheet.create({
   headerRightGroup: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 12,
+    gap: 14,
   },
   titleRow: {
     flexDirection: "row",
@@ -873,42 +892,51 @@ const styles = StyleSheet.create({
   weatherContainer: {
     alignItems: "center",
     marginTop: 4,
-    gap: 2,
+    gap: 1,
   },
   weatherTemp: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_600SemiBold",
+    letterSpacing: -0.3,
   },
-  starIcon: {
-    marginRight: 8,
+  starIconWrap: {
+    marginRight: 10,
+    shadowColor: "#FFC734",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
   },
   pageTitle: {
-    fontSize: 28,
+    fontSize: 32,
     fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.5,
   },
   dateText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
-    marginTop: 2,
-    marginLeft: 34,
+    marginTop: 3,
+    marginLeft: 40,
+    letterSpacing: 0.2,
   },
   focusToggle: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 20,
-    gap: 6,
+    gap: 7,
     marginTop: 4,
+    borderWidth: 1,
   },
   focusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
   focusLabel: {
     fontSize: 13,
     fontFamily: "Outfit_600SemiBold",
+    letterSpacing: 0.2,
   },
   focusModeOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -916,49 +944,53 @@ const styles = StyleSheet.create({
   },
   focusModeMessage: {
     alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    paddingVertical: 20,
+    paddingHorizontal: 24,
   },
   focusModeText: {
     fontSize: 15,
     fontFamily: "Outfit_500Medium",
     fontStyle: "italic",
-    letterSpacing: 0.3,
+    letterSpacing: 0.4,
+    opacity: 0.8,
   },
   sectionHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 24,
-    paddingBottom: 8,
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 10,
   },
   glassSection: {
-    marginHorizontal: 12,
-    marginTop: 12,
-    borderRadius: 14,
+    marginHorizontal: 14,
+    marginTop: 14,
+    borderRadius: 16,
     overflow: "hidden",
-    paddingTop: 12,
-    paddingBottom: 10,
+    paddingTop: 14,
+    paddingBottom: 12,
   },
   sectionTitleRow: {
     flexDirection: "row",
     alignItems: "center",
   },
   sectionIcon: {
-    marginRight: 6,
+    marginRight: 8,
   },
   sectionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontFamily: "Outfit_700Bold",
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
   },
   sectionCount: {
-    fontSize: 14,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 13,
+    fontFamily: "Outfit_600SemiBold",
+    opacity: 0.6,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 54,
+    marginLeft: 56,
   },
   fab: {
     position: "absolute",
@@ -970,10 +1002,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#0760FB",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 10,
   },
   fabMenuOverlay: {
     flex: 1,
@@ -1227,19 +1259,40 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   calmCompletionInner: {
-    paddingHorizontal: 40,
-    paddingVertical: 32,
-    borderRadius: 20,
+    paddingHorizontal: 48,
+    paddingVertical: 40,
+    borderRadius: 24,
     alignItems: "center",
     shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    elevation: 12,
+  },
+  calmCheckCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#34C759",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+    shadowColor: "#34C759",
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+  },
+  calmCompletionTitle: {
+    fontSize: 22,
+    fontFamily: "Outfit_700Bold",
+    textAlign: "center",
+    marginBottom: 6,
+    letterSpacing: -0.3,
   },
   calmCompletionText: {
-    fontSize: 20,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
     textAlign: "center",
+    opacity: 0.7,
   },
 });

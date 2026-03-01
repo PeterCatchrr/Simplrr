@@ -17,9 +17,12 @@ import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, FadeIn } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage } from "@/components/ScreenBackground";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
@@ -32,6 +35,11 @@ export default function ProfileScreen() {
   const [appBg, setAppBg] = useState("snow");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+
+  const avatarScale = useSharedValue(1);
+  const avatarAnimStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: avatarScale.value }],
+  }));
 
   useEffect(() => {
     getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
@@ -49,6 +57,10 @@ export default function ProfileScreen() {
 
   const handlePickPhoto = useCallback(async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    avatarScale.value = withSpring(0.92, { damping: 15, stiffness: 300 });
+    setTimeout(() => {
+      avatarScale.value = withSpring(1, { damping: 12, stiffness: 200 });
+    }, 150);
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
@@ -58,7 +70,7 @@ export default function ProfileScreen() {
     if (!result.canceled && result.assets[0]) {
       await updateProfile({ photoUri: result.assets[0].uri });
     }
-  }, [updateProfile]);
+  }, [updateProfile, avatarScale]);
 
   const handleToggleInspiration = useCallback(async () => {
     Haptics.selectionAsync();
@@ -135,25 +147,50 @@ export default function ProfileScreen() {
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
 
+  const sectionShadow = Platform.OS !== "web" ? {
+    shadowColor: isDark ? "#000" : "#8E8E93",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: isDark ? 0.3 : 0.08,
+    shadowRadius: 12,
+    elevation: 3,
+  } : {};
+
+  const avatarShadow = Platform.OS !== "web" ? {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 16,
+    elevation: 6,
+  } : {};
+
+  const modalShadow = Platform.OS !== "web" ? {
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
+    elevation: 10,
+  } : {};
+
   return (
     <ScreenBackground>
     <ScrollView
       style={[styles.container, { backgroundColor: "transparent" }]}
       contentContainerStyle={{ paddingTop: topInset, paddingBottom: Platform.OS === "web" ? 84 : 100 }}
+      showsVerticalScrollIndicator={false}
     >
       <View style={styles.profileSection}>
-        <Pressable onPress={handlePickPhoto} style={styles.avatarContainer}>
+        <AnimatedPressable onPress={handlePickPhoto} style={[styles.avatarContainer, avatarAnimStyle, avatarShadow]}>
           {profile?.photoUri ? (
-            <Image source={{ uri: profile.photoUri }} style={styles.avatar} />
+            <Image source={{ uri: profile.photoUri }} style={[styles.avatar, { borderColor: isDark ? colors.border : "#fff" }]} />
           ) : (
-            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surface }]}>
-              <Ionicons name="person" size={40} color={colors.textSecondary} />
+            <View style={[styles.avatarPlaceholder, { backgroundColor: colors.surface, borderColor: isDark ? colors.border : "#fff" }]}>
+              <Ionicons name="person" size={38} color={colors.textSecondary} />
             </View>
           )}
           <View style={[styles.editBadge, { backgroundColor: accent }]}>
-            <Feather name="camera" size={12} color="#fff" />
+            <Feather name="camera" size={11} color="#fff" />
           </View>
-        </Pressable>
+        </AnimatedPressable>
         <Text style={[styles.profileName, { color: colors.text }]}>
           {profile?.name || "Simplrr User"}
         </Text>
@@ -164,11 +201,13 @@ export default function ProfileScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Appearance</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
-            <Feather name={isDark ? "moon" : "sun"} size={20} color={accent} />
+            <View style={[styles.iconContainer, { backgroundColor: isDark ? "rgba(255,193,7,0.15)" : "rgba(255,193,7,0.12)" }]}>
+              <Feather name={isDark ? "moon" : "sun"} size={17} color={isDark ? "#FFC107" : "#FF9500"} />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
           </View>
           <Switch
@@ -176,11 +215,12 @@ export default function ProfileScreen() {
             onValueChange={handleToggleTheme}
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
+            ios_backgroundColor={colors.surfaceSecondary}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>
-          <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 10 }]}>App Background</Text>
+        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>
+          <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 12 }]}>App Background</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {APP_BG_OPTIONS.map((opt) => (
               <Pressable
@@ -197,7 +237,7 @@ export default function ProfileScreen() {
                     style={[
                       styles.bgThumb,
                       { backgroundColor: colors.surfaceSecondary, borderColor: colors.border },
-                      appBg === opt.key && { borderColor: accent, borderWidth: 3 },
+                      appBg === opt.key && { borderColor: accent, borderWidth: 2.5 },
                     ]}
                   >
                     <Feather name="slash" size={18} color={colors.textSecondary} />
@@ -208,23 +248,25 @@ export default function ProfileScreen() {
                     style={[
                       styles.bgThumb,
                       { borderColor: colors.border },
-                      appBg === opt.key && { borderColor: accent, borderWidth: 3 },
+                      appBg === opt.key && { borderColor: accent, borderWidth: 2.5 },
                     ]}
                     resizeMode="cover"
                   />
                 )}
-                <Text style={[styles.bgThumbLabel, { color: colors.textSecondary }]}>{opt.label}</Text>
+                <Text style={[styles.bgThumbLabel, { color: appBg === opt.key ? accent : colors.textSecondary }]}>{opt.label}</Text>
               </Pressable>
             ))}
           </ScrollView>
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>General</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
-            <Feather name="arrow-up" size={20} color={accent} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(7,96,251,0.12)" }]}>
+              <Feather name="arrow-up" size={17} color={accent} />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Add New Tasks on Top</Text>
           </View>
           <Switch
@@ -232,12 +274,15 @@ export default function ProfileScreen() {
             onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)}
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
+            ios_backgroundColor={colors.surfaceSecondary}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
-            <Ionicons name="phone-portrait-outline" size={20} color={accent} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(113,89,255,0.12)" }]}>
+              <Ionicons name="phone-portrait-outline" size={17} color="#7159FF" />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Play Completion Haptics</Text>
           </View>
           <Switch
@@ -245,31 +290,36 @@ export default function ProfileScreen() {
             onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)}
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
+            ios_backgroundColor={colors.surfaceSecondary}
           />
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Inspiration</Text>
-        <Pressable style={styles.settingRow} onPress={handleToggleInspiration}>
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleToggleInspiration}>
           <View style={styles.settingLeft}>
-            <Feather name={profile?.inspirationMode === "verse" ? "book-open" : "sunrise"} size={20} color={accent} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(255,149,0,0.12)" }]}>
+              <Feather name={profile?.inspirationMode === "verse" ? "book-open" : "sunrise"} size={17} color="#FF9500" />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Daily Inspiration</Text>
           </View>
           <View style={styles.settingRight}>
             <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
               {profile?.inspirationMode === "verse" ? "Bible Verses" : "Quotes"}
             </Text>
-            <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+            <Feather name="chevron-right" size={16} color={colors.textSecondary} />
           </View>
         </Pressable>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Smart Lists</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
-            <Ionicons name="calendar-outline" size={20} color={colors.secondary} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(113,89,255,0.12)" }]}>
+              <Ionicons name="calendar-outline" size={17} color="#7159FF" />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Upcoming</Text>
           </View>
           <Switch
@@ -277,12 +327,15 @@ export default function ProfileScreen() {
             onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)}
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
+            ios_backgroundColor={colors.surfaceSecondary}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
-            <Ionicons name="checkmark-done-outline" size={20} color={colors.success} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(52,199,89,0.12)" }]}>
+              <Ionicons name="checkmark-done-outline" size={17} color={colors.success} />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Logbook</Text>
           </View>
           <Switch
@@ -290,50 +343,59 @@ export default function ProfileScreen() {
             onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)}
             trackColor={{ false: colors.surfaceSecondary, true: accent }}
             thumbColor="#fff"
+            ios_backgroundColor={colors.surfaceSecondary}
           />
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Data</Text>
-        <Pressable style={styles.settingRow} onPress={handleExport}>
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleExport}>
           <View style={styles.settingLeft}>
-            <Feather name="download" size={20} color={accent} />
-            <Text style={[styles.settingLabel, { color: accent }]}>Export Data</Text>
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(7,96,251,0.12)" }]}>
+              <Feather name="download" size={17} color={accent} />
+            </View>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Export Data</Text>
           </View>
-          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+          <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <Pressable style={styles.settingRow} onPress={handleLoadDemo}>
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleLoadDemo}>
           <View style={styles.settingLeft}>
-            <Ionicons name="flask" size={20} color={accent} />
-            <Text style={[styles.settingLabel, { color: accent }]}>Load Demo Data</Text>
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(113,89,255,0.12)" }]}>
+              <Ionicons name="flask" size={17} color="#7159FF" />
+            </View>
+            <Text style={[styles.settingLabel, { color: colors.text }]}>Load Demo Data</Text>
           </View>
-          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+          <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </Pressable>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <Pressable style={styles.settingRow} onPress={handleReset}>
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleReset}>
           <View style={styles.settingLeft}>
-            <Feather name="refresh-cw" size={20} color={colors.destructive} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="refresh-cw" size={17} color={colors.destructive} />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.destructive }]}>Reset All Data</Text>
           </View>
-          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+          <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </Pressable>
       </View>
 
-      <View style={[styles.section, { backgroundColor: colors.surface }]}>
-        <Pressable style={styles.settingRow} onPress={handleSignOut}>
+      <View style={[styles.section, { backgroundColor: colors.surface }, sectionShadow]}>
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleSignOut}>
           <View style={styles.settingLeft}>
-            <Feather name="log-out" size={20} color={colors.destructive} />
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="log-out" size={17} color={colors.destructive} />
+            </View>
             <Text style={[styles.settingLabel, { color: colors.destructive }]}>Sign Out</Text>
           </View>
-          <Feather name="chevron-right" size={18} color={colors.textSecondary} />
+          <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </Pressable>
       </View>
 
       <View style={styles.footer}>
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>Simplrr v1.0.0</Text>
-        <Text style={[styles.footerText, { color: colors.textSecondary }]}>Made with care</Text>
+        <Text style={[styles.footerSubtext, { color: colors.textSecondary }]}>Made with care</Text>
       </View>
     </ScrollView>
       <Modal
@@ -344,25 +406,27 @@ export default function ProfileScreen() {
       >
         <Pressable style={styles.modalOverlay} onPress={() => setShowSignOutModal(false)}>
           <Pressable
-            style={[styles.signOutSheet, { backgroundColor: colors.surface }]}
+            style={[styles.modalSheet, { backgroundColor: colors.surface }, modalShadow]}
             onPress={(e) => e.stopPropagation()}
           >
-            <Feather name="log-out" size={32} color={colors.destructive} style={{ alignSelf: "center", marginBottom: 12 }} />
-            <Text style={[styles.signOutTitle, { color: colors.text }]}>Sign Out?</Text>
-            <Text style={[styles.signOutMessage, { color: colors.textSecondary }]}>
+            <View style={[styles.modalIconCircle, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="log-out" size={28} color={colors.destructive} />
+            </View>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Sign Out?</Text>
+            <Text style={[styles.modalMessage, { color: colors.textSecondary }]}>
               You'll be taken back to the welcome screen. Your data will be kept.
             </Text>
             <Pressable
-              style={[styles.signOutButton, { backgroundColor: colors.destructive }]}
+              style={({ pressed }) => [styles.modalPrimaryButton, { backgroundColor: colors.destructive, opacity: pressed ? 0.85 : 1 }]}
               onPress={confirmSignOut}
             >
-              <Text style={styles.signOutButtonText}>Sign Out</Text>
+              <Text style={styles.modalPrimaryButtonText}>Sign Out</Text>
             </Pressable>
             <Pressable
-              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary }]}
+              style={({ pressed }) => [styles.modalSecondaryButton, { backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.7 : 1 }]}
               onPress={() => setShowSignOutModal(false)}
             >
-              <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
+              <Text style={[styles.modalSecondaryButtonText, { color: colors.text }]}>Cancel</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -375,31 +439,33 @@ export default function ProfileScreen() {
       >
         <Pressable style={styles.modalOverlay} onPress={() => setShowResetModal(false)}>
           <Pressable
-            style={[styles.signOutSheet, { backgroundColor: colors.surface }]}
+            style={[styles.modalSheet, { backgroundColor: colors.surface }, modalShadow]}
             onPress={(e) => e.stopPropagation()}
           >
-            <Feather name="refresh-cw" size={32} color={colors.destructive} style={{ alignSelf: "center", marginBottom: 12 }} />
-            <Text style={[styles.signOutTitle, { color: colors.text }]}>Reset Data</Text>
-            <Text style={[styles.signOutMessage, { color: colors.textSecondary }]}>
+            <View style={[styles.modalIconCircle, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="refresh-cw" size={28} color={colors.destructive} />
+            </View>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Reset Data</Text>
+            <Text style={[styles.modalMessage, { color: colors.textSecondary }]}>
               What would you like to do? This cannot be undone.
             </Text>
             <Pressable
-              style={[styles.signOutButton, { backgroundColor: colors.destructive }]}
+              style={({ pressed }) => [styles.modalPrimaryButton, { backgroundColor: colors.destructive, opacity: pressed ? 0.85 : 1 }]}
               onPress={confirmClear}
             >
-              <Text style={styles.signOutButtonText}>Clear All Data</Text>
+              <Text style={styles.modalPrimaryButtonText}>Clear All Data</Text>
             </Pressable>
             <Pressable
-              style={[styles.signOutButton, { backgroundColor: accent, marginTop: 8 }]}
+              style={({ pressed }) => [styles.modalPrimaryButton, { backgroundColor: accent, marginTop: 0, opacity: pressed ? 0.85 : 1 }]}
               onPress={confirmDemoData}
             >
-              <Text style={styles.signOutButtonText}>Setup Demo Data</Text>
+              <Text style={styles.modalPrimaryButtonText}>Setup Demo Data</Text>
             </Pressable>
             <Pressable
-              style={[styles.signOutCancel, { backgroundColor: colors.surfaceSecondary, marginTop: 12 }]}
+              style={({ pressed }) => [styles.modalSecondaryButton, { backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.7 : 1 }]}
               onPress={() => setShowResetModal(false)}
             >
-              <Text style={[styles.signOutCancelText, { color: colors.text }]}>Cancel</Text>
+              <Text style={[styles.modalSecondaryButtonText, { color: colors.text }]}>Cancel</Text>
             </Pressable>
           </Pressable>
         </Pressable>
@@ -412,52 +478,60 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   profileSection: {
     alignItems: "center",
-    paddingTop: 24,
-    paddingBottom: 32,
+    paddingTop: 28,
+    paddingBottom: 36,
   },
-  avatarContainer: { position: "relative", marginBottom: 16 },
-  avatar: { width: 96, height: 96, borderRadius: 48 },
+  avatarContainer: { position: "relative", marginBottom: 18 },
+  avatar: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    borderWidth: 3,
+  },
   avatarPlaceholder: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 100,
+    height: 100,
+    borderRadius: 50,
     alignItems: "center",
     justifyContent: "center",
+    borderWidth: 3,
   },
   editBadge: {
     position: "absolute",
-    bottom: 0,
-    right: 0,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    bottom: 2,
+    right: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
+    borderWidth: 2.5,
     borderColor: "#fff",
   },
   profileName: {
-    fontSize: 24,
+    fontSize: 26,
     fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.3,
   },
   memberSince: {
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
-    marginTop: 4,
+    marginTop: 5,
+    opacity: 0.7,
   },
   section: {
     marginHorizontal: 16,
-    borderRadius: 14,
-    marginBottom: 20,
+    borderRadius: 16,
+    marginBottom: 22,
     overflow: "hidden",
   },
   sectionTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
     paddingHorizontal: 16,
-    paddingTop: 14,
+    paddingTop: 16,
     paddingBottom: 4,
   },
   settingRow: {
@@ -465,7 +539,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 13,
+    minHeight: 52,
+  },
+  rowPressed: {
+    opacity: 0.6,
   },
   settingLeft: {
     flexDirection: "row",
@@ -478,6 +556,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
+  iconContainer: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   settingLabel: {
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
@@ -488,26 +573,31 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 48,
+    marginLeft: 60,
   },
   footer: {
     alignItems: "center",
-    paddingVertical: 32,
-    gap: 4,
+    paddingVertical: 36,
+    gap: 3,
   },
   footerText: {
     fontSize: 13,
+    fontFamily: "Outfit_500Medium",
+  },
+  footerSubtext: {
+    fontSize: 12,
     fontFamily: "Outfit_400Regular",
+    opacity: 0.6,
   },
   bgOption: {
     alignItems: "center",
     marginRight: 12,
-    width: 56,
+    width: 58,
   },
   bgThumb: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 50,
+    height: 50,
+    borderRadius: 14,
     borderWidth: 1.5,
     overflow: "hidden",
     alignItems: "center",
@@ -515,55 +605,66 @@ const styles = StyleSheet.create({
   },
   bgThumbLabel: {
     fontSize: 10,
-    fontFamily: "Outfit_400Regular",
-    marginTop: 4,
+    fontFamily: "Outfit_500Medium",
+    marginTop: 5,
     textAlign: "center",
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "center",
     alignItems: "center",
   },
-  signOutSheet: {
-    borderRadius: 20,
-    padding: 28,
-    width: "80%",
-    maxWidth: 320,
+  modalSheet: {
+    borderRadius: 24,
+    padding: 32,
+    width: "82%",
+    maxWidth: 340,
     alignItems: "center",
   },
-  signOutTitle: {
+  modalIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 16,
+  },
+  modalTitle: {
     fontSize: 22,
     fontFamily: "Outfit_700Bold",
     marginBottom: 8,
+    letterSpacing: -0.3,
   },
-  signOutMessage: {
+  modalMessage: {
     fontSize: 15,
     fontFamily: "Outfit_400Regular",
     textAlign: "center",
     lineHeight: 22,
-    marginBottom: 24,
+    marginBottom: 28,
   },
-  signOutButton: {
+  modalPrimaryButton: {
     width: "100%",
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: "center",
     marginBottom: 10,
   },
-  signOutButtonText: {
+  modalPrimaryButtonText: {
     color: "#FFFFFF",
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
+    letterSpacing: -0.2,
   },
-  signOutCancel: {
+  modalSecondaryButton: {
     width: "100%",
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 15,
+    borderRadius: 14,
     alignItems: "center",
   },
-  signOutCancelText: {
+  modalSecondaryButtonText: {
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
+    letterSpacing: -0.2,
   },
 });

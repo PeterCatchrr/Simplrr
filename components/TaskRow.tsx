@@ -37,9 +37,10 @@ export function TaskRow({
   projectName,
   isPriority = false,
 }: TaskRowProps) {
-  const { colors, accent, star: starColor } = useTheme();
+  const { colors, accent, star: starColor, isDark } = useTheme();
   const router = useRouter();
   const translateX = useRef(new Animated.Value(0)).current;
+  const checkScale = useRef(new Animated.Value(1)).current;
   const isCompleted = !!task.completedAt;
 
   const panResponder = useRef(
@@ -55,6 +56,8 @@ export function TaskRow({
           onComplete(task.id);
           Animated.spring(translateX, {
             toValue: 0,
+            damping: 20,
+            stiffness: 200,
             useNativeDriver: true,
           }).start();
         } else if (gestureState.dx < -80) {
@@ -68,17 +71,40 @@ export function TaskRow({
           ]);
           Animated.spring(translateX, {
             toValue: 0,
+            damping: 20,
+            stiffness: 200,
             useNativeDriver: true,
           }).start();
         } else {
           Animated.spring(translateX, {
             toValue: 0,
+            damping: 20,
+            stiffness: 200,
             useNativeDriver: true,
           }).start();
         }
       },
     })
   ).current;
+
+  const handleCheckPress = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Animated.sequence([
+      Animated.spring(checkScale, {
+        toValue: 0.8,
+        damping: 15,
+        stiffness: 400,
+        useNativeDriver: true,
+      }),
+      Animated.spring(checkScale, {
+        toValue: 1,
+        damping: 10,
+        stiffness: 200,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    onComplete(task.id);
+  };
 
   const isOverdue = task.dueDate && task.dueDate < Date.now() && !isCompleted;
   const overdueColor = colors.textSecondary;
@@ -119,24 +145,22 @@ export function TaskRow({
             <View style={[styles.priorityDot, { backgroundColor: accent }]} />
           )}
           <Pressable
-            onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              onComplete(task.id);
-            }}
+            onPress={handleCheckPress}
             style={styles.checkButton}
-            hitSlop={8}
+            hitSlop={10}
           >
-            <View
+            <Animated.View
               style={[
                 styles.checkbox,
                 {
-                  borderColor: isCompleted ? accent : colors.textSecondary,
+                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)"),
                   backgroundColor: isCompleted ? accent : "transparent",
+                  transform: [{ scale: checkScale }],
                 },
               ]}
             >
-              {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
-            </View>
+              {isCompleted && <Ionicons name="checkmark" size={13} color="#fff" />}
+            </Animated.View>
           </Pressable>
 
           <Pressable
@@ -155,39 +179,42 @@ export function TaskRow({
                 {
                   color: isCompleted ? colors.textSecondary : colors.text,
                   textDecorationLine: isCompleted ? "line-through" : "none",
+                  opacity: isCompleted ? 0.6 : 1,
                 },
               ]}
               numberOfLines={2}
             >
               {task.title}
             </Text>
-            <View style={styles.meta}>
-              {showDueDate && task.dueDate && (
-                <View style={styles.metaItem}>
-                  <Feather
-                    name="calendar"
-                    size={12}
-                    color={isOverdue ? overdueColor : colors.textSecondary}
-                  />
-                  <Text
-                    style={[
-                      styles.metaText,
-                      { color: isOverdue ? overdueColor : colors.textSecondary },
-                    ]}
-                  >
-                    {formatDueDate(task.dueDate)}
-                  </Text>
-                </View>
-              )}
-              {projectName && (
-                <View style={styles.metaItem}>
-                  <Feather name="folder" size={12} color={colors.textSecondary} />
-                  <Text style={[styles.metaText, { color: colors.textSecondary }]}>
-                    {projectName}
-                  </Text>
-                </View>
-              )}
-            </View>
+            {(showDueDate && task.dueDate || projectName) && (
+              <View style={styles.meta}>
+                {showDueDate && task.dueDate && (
+                  <View style={styles.metaItem}>
+                    <Feather
+                      name="calendar"
+                      size={11}
+                      color={isOverdue ? overdueColor : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.metaText,
+                        { color: isOverdue ? overdueColor : colors.textSecondary },
+                      ]}
+                    >
+                      {formatDueDate(task.dueDate)}
+                    </Text>
+                  </View>
+                )}
+                {projectName && (
+                  <View style={styles.metaItem}>
+                    <Feather name="folder" size={11} color={colors.textSecondary} />
+                    <Text style={[styles.metaText, { color: colors.textSecondary }]}>
+                      {projectName}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
           </Pressable>
 
         </Animated.View>
@@ -198,11 +225,12 @@ export function TaskRow({
               onToggleFocus(task.id);
             }}
             style={styles.focusButton}
+            hitSlop={6}
           >
             <Ionicons
               name={task.isFocus ? "star" : "star-outline"}
               size={20}
-              color={task.isFocus ? starColor : colors.textSecondary}
+              color={task.isFocus ? starColor : (isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)")}
             />
           </Pressable>
         )}
@@ -212,8 +240,9 @@ export function TaskRow({
             onDelete(task.id);
           }}
           style={styles.deleteButton}
+          hitSlop={6}
         >
-          <Feather name="x" size={18} color={colors.textSecondary} />
+          <Feather name="x" size={16} color={isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)"} />
         </Pressable>
       </View>
     </View>
@@ -237,32 +266,32 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   swipeIconLeft: {
-    marginLeft: 20,
+    marginLeft: 24,
   },
   swipeIconRight: {
-    marginRight: 20,
+    marginRight: 24,
   },
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 8,
+    paddingRight: 4,
   },
   rowInner: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    paddingLeft: 16,
+    paddingVertical: 15,
+    paddingLeft: 18,
     paddingRight: 4,
   },
   checkButton: {
     marginRight: 14,
   },
   checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -271,36 +300,35 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontFamily: "Outfit_400Regular",
     lineHeight: 22,
+    letterSpacing: -0.2,
   },
   meta: {
     flexDirection: "row",
-    marginTop: 4,
-    gap: 12,
+    marginTop: 3,
+    gap: 10,
   },
   metaItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    gap: 3,
   },
   metaText: {
     fontSize: 12,
     fontFamily: "Outfit_400Regular",
+    letterSpacing: -0.1,
   },
   focusButton: {
-    marginLeft: 4,
     padding: 10,
   },
   priorityDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
     marginRight: 8,
   },
   deleteButton: {
-    marginLeft: 4,
     padding: 10,
-    opacity: 0.6,
   },
 });
