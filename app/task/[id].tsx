@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     flexWrap: "wrap",
     gap: 8,
-    marginBottom: 16,
+    marginBottom: 8,
     paddingLeft: 40,
   },
   tagPill: {
@@ -878,13 +878,13 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_500Medium",
   },
   subtaskSection: {
-    marginBottom: 8,
+    marginBottom: 4,
     paddingLeft: 40,
   },
   addStepRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 6,
     gap: 8,
   },
   addStepInput: {
@@ -915,18 +915,18 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    marginVertical: 8,
+    marginVertical: 4,
   },
   actionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
+    paddingVertical: 10,
     paddingHorizontal: 4,
-    gap: 14,
+    gap: 12,
   },
   actionLabel: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
   },
   clearButton: {
@@ -985,13 +985,13 @@ const styles = StyleSheet.create({
     height: "75%",
   },
   notesSection: {
-    marginVertical: 8,
+    marginVertical: 4,
   },
   notesHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 8,
+    marginBottom: 6,
   },
   notesLabel: {
     fontSize: 11,
@@ -1018,7 +1018,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 16,
+    paddingVertical: 12,
   },
   createdText: {
     fontSize: 13,
