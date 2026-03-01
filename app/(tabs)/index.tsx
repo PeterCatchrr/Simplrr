@@ -1,5 +1,5 @@
 import React, { useCallback, useState, useEffect, useRef } from "react";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   View,
   Text,
@@ -53,7 +53,14 @@ export default function TodayScreen() {
     setSetting,
     resetAllData,
     clearAllData,
+    refreshAll,
   } = useData();
+
+  useFocusEffect(
+    useCallback(() => {
+      refreshAll();
+    }, [refreshAll])
+  );
 
   const { showWalkthrough, dismiss: dismissWalkthrough } = useWalkthrough();
   const [showFabTooltip, setShowFabTooltip] = useState(false);
@@ -404,6 +411,7 @@ export default function TodayScreen() {
 
       <SectionList
         sections={sections}
+        extraData={[focusTasks, todayTasks, tasks]}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
