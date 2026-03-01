@@ -153,7 +153,7 @@ export default function OnboardingScreen() {
       hasCompletedOnboarding: true,
       createdAt: Date.now(),
     });
-    router.replace("/(tabs)/projects");
+    router.replace("/(tabs)");
   };
 
   const launchLibrary = async () => {
