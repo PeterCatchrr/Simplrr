@@ -7,7 +7,6 @@ import {
   Pressable,
   Alert,
   Platform,
-  Switch,
   Image,
   Modal,
   TextInput,
@@ -18,13 +17,68 @@ import * as ImagePicker from "expo-image-picker";
 import * as Clipboard from "expo-clipboard";
 import { Share } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, FadeIn } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, interpolateColor, FadeIn } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage, isSolidBg, BG_SOLID_COLORS } from "@/components/ScreenBackground";
 import { deleteAccount, clearSyncEmail } from "@/lib/sync";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FF5D39", isDark }: {
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  trackColorOn: string;
+  thumbColorOn?: string;
+  isDark: boolean;
+}) {
+  const offset = useSharedValue(value ? 20 : 0);
+  const trackBg = useSharedValue(value ? 1 : 0);
+
+  useEffect(() => {
+    offset.value = withSpring(value ? 20 : 0, { damping: 15, stiffness: 200 });
+    trackBg.value = withTiming(value ? 1 : 0, { duration: 200 });
+  }, [value]);
+
+  const thumbStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: offset.value }],
+  }));
+
+  const offColor = isDark ? "#3A3A3C" : "#D1D1D6";
+  const trackStyle = useAnimatedStyle(() => {
+    return {
+      backgroundColor: interpolateColor(trackBg.value, [0, 1], [offColor, trackColorOn]),
+    };
+  });
+
+  return (
+    <Pressable onPress={() => onValueChange(!value)} hitSlop={8}>
+      <Animated.View style={[switchStyles.track, trackStyle]}>
+        <Animated.View style={[switchStyles.thumb, thumbStyle, { backgroundColor: value ? thumbColorOn : "#fff" }]} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const switchStyles = StyleSheet.create({
+  track: {
+    width: 51,
+    height: 31,
+    borderRadius: 16,
+    padding: 2,
+    justifyContent: "center",
+  },
+  thumb: {
+    width: 27,
+    height: 27,
+    borderRadius: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2.5,
+    elevation: 3,
+  },
+});
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
@@ -251,13 +305,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
           </View>
-          <Switch
-            value={isDark}
-            onValueChange={handleToggleTheme}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={isDark ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+          <CustomSwitch value={isDark} onValueChange={handleToggleTheme} trackColorOn={accent} isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>
@@ -323,13 +371,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Add New Tasks on Top</Text>
           </View>
-          <Switch
-            value={addNewOnTop}
-            onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={addNewOnTop ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+          <CustomSwitch value={addNewOnTop} onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)} trackColorOn={accent} isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
@@ -339,13 +381,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Play Completion Haptics</Text>
           </View>
-          <Switch
-            value={completionHaptics}
-            onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={completionHaptics ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+          <CustomSwitch value={completionHaptics} onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)} trackColorOn={accent} isDark={isDark} />
         </View>
       </View>
 
@@ -390,16 +426,10 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Data Sync Consent</Text>
           </View>
-          <Switch
-            value={profile?.dataConsent ?? false}
-            onValueChange={async (v) => {
+          <CustomSwitch value={profile?.dataConsent ?? false} onValueChange={async (v) => {
               if (Platform.OS !== "web") Haptics.selectionAsync();
               await updateProfile({ dataConsent: v });
-            }}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={(profile?.dataConsent ?? false) ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+            }} trackColorOn={accent} isDark={isDark} />
         </View>
       </View>
 
@@ -412,13 +442,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Upcoming</Text>
           </View>
-          <Switch
-            value={showUpcoming}
-            onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={showUpcoming ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+          <CustomSwitch value={showUpcoming} onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)} trackColorOn={accent} isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
@@ -428,13 +452,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Logbook</Text>
           </View>
-          <Switch
-            value={showLogbook}
-            onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
-            thumbColor={showLogbook ? "#FF5D39" : "#fff"}
-            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
-          />
+          <CustomSwitch value={showLogbook} onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)} trackColorOn={accent} isDark={isDark} />
         </View>
       </View>
 
