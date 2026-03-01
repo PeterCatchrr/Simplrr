@@ -131,10 +131,11 @@ export default function TaskDetailScreen() {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
-      quality: 0.5,
+      quality: 0.35,
       base64: true,
       allowsMultipleSelection: false,
       exif: false,
+      allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
       const uri = buildDataUri(result.assets[0]);
@@ -149,9 +150,10 @@ export default function TaskDetailScreen() {
       return;
     }
     const result = await ImagePicker.launchCameraAsync({
-      quality: 0.5,
+      quality: 0.35,
       base64: true,
       exif: false,
+      allowsEditing: true,
     });
     if (!result.canceled && result.assets[0]) {
       const uri = buildDataUri(result.assets[0]);
