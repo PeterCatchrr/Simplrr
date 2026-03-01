@@ -22,9 +22,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
-import { registerUser, loginUser, setSyncEmail } from "@/lib/sync";
-import { pullSync } from "@/lib/sync";
+import { registerUser, loginUser, setSyncEmail, pullSync } from "@/lib/sync";
 import { restoreFromServer } from "@/db/database";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -149,7 +149,8 @@ export default function OnboardingScreen() {
         if (Platform.OS !== "web") {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         }
-        router.replace("/(tabs)/projects");
+        await AsyncStorage.removeItem("@simplrr_walkthrough_done");
+        router.replace("/(tabs)");
       } catch (err: any) {
         Alert.alert("Sign In Failed", err.message || "Could not sign in. Please check your credentials.");
       } finally {
@@ -205,8 +206,9 @@ export default function OnboardingScreen() {
             ...result.profile,
             hasCompletedOnboarding: true,
           });
+          await AsyncStorage.removeItem("@simplrr_walkthrough_done");
           setAuthLoading(false);
-          router.replace("/(tabs)/projects");
+          router.replace("/(tabs)");
           return;
         } catch (loginErr: any) {
           Alert.alert("Sign In Failed", loginErr.message || "Account exists but could not sign in. Check your password.");
