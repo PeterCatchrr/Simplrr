@@ -857,9 +857,9 @@ export default function TodayScreen() {
           onDismiss={async (choseCleanBoard) => {
             if (choseCleanBoard) {
               await clearAllData();
-              setShowFabTooltip(true);
             }
             dismissWalkthrough();
+            router.replace("/(tabs)/projects");
           }}
           onLoadDemoData={resetAllData}
         />
