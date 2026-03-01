@@ -22,7 +22,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
-import { registerUser, setSyncEmail } from "@/lib/sync";
+import { registerUser, loginUser, setSyncEmail } from "@/lib/sync";
+import { pullSync } from "@/lib/sync";
+import { restoreFromServer } from "@/db/database";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -90,9 +92,12 @@ export default function OnboardingScreen() {
   const [inspirationMode, setInspirationMode] = useState<"quote" | "verse">("quote");
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
+  const [userPassword, setUserPassword] = useState("");
   const [mobile, setMobile] = useState("");
   const [dataConsent, setDataConsent] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
+  const [isSignIn, setIsSignIn] = useState(false);
+  const [authLoading, setAuthLoading] = useState(false);
   const flatListRef = useRef<FlatList>(null);
 
   const onViewableItemsChanged = useRef(
@@ -115,23 +120,58 @@ export default function OnboardingScreen() {
   };
 
   const handleFinish = async () => {
-    const trimmedName = userName.trim();
     const trimmedEmail = userEmail.trim().toLowerCase();
-    if (!trimmedName || !trimmedEmail) {
-      Alert.alert("Required", "Please enter your name and email to continue.");
+    const trimmedPassword = userPassword.trim();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!trimmedEmail || !trimmedPassword) {
+      Alert.alert("Required", "Please enter your email and password.");
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(trimmedEmail)) {
       Alert.alert("Invalid Email", "Please enter a valid email address.");
       return;
     }
+
+    if (isSignIn) {
+      setAuthLoading(true);
+      try {
+        const result = await loginUser(trimmedEmail, trimmedPassword);
+        await setSyncEmail(trimmedEmail);
+        const serverData = await pullSync(trimmedEmail);
+        if (serverData) {
+          await restoreFromServer(serverData);
+        }
+        await saveProfile({
+          ...result.profile,
+          hasCompletedOnboarding: true,
+        });
+        if (Platform.OS !== "web") {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        }
+        router.replace("/(tabs)/projects");
+      } catch (err: any) {
+        Alert.alert("Sign In Failed", err.message || "Could not sign in. Please check your credentials.");
+      } finally {
+        setAuthLoading(false);
+      }
+      return;
+    }
+
+    const trimmedName = userName.trim();
+    if (!trimmedName) {
+      Alert.alert("Required", "Please enter your name to continue.");
+      return;
+    }
+
+    setAuthLoading(true);
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
     try {
       await registerUser({
         email: trimmedEmail,
+        password: trimmedPassword,
         name: trimmedName,
         photoUri,
         mobile: mobile.trim(),
@@ -140,8 +180,10 @@ export default function OnboardingScreen() {
         createdAt: Date.now(),
       });
       await setSyncEmail(trimmedEmail);
-    } catch (err) {
-      console.log("Registration sync failed, continuing locally:", err);
+    } catch (err: any) {
+      Alert.alert("Sign Up Failed", err.message || "Could not create account.");
+      setAuthLoading(false);
+      return;
     }
     await saveProfile({
       name: trimmedName,
@@ -153,6 +195,7 @@ export default function OnboardingScreen() {
       hasCompletedOnboarding: true,
       createdAt: Date.now(),
     });
+    setAuthLoading(false);
     router.replace("/(tabs)");
   };
 
@@ -209,92 +252,114 @@ export default function OnboardingScreen() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.stepContent}>
-            <Ionicons name={item.icon} size={36} color={item.iconColor} style={styles.stepIcon} />
+            <Ionicons name={isSignIn ? "log-in" : item.icon} size={36} color={item.iconColor} style={styles.stepIcon} />
             <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold", fontSize: 26, marginBottom: 4 }]}>
-              {item.title}
+              {isSignIn ? "Welcome back" : item.title}
             </Text>
             <Text style={[styles.stepSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_500Medium", marginBottom: 10 }]}>
-              {item.subtitle}
+              {isSignIn ? "Sign in to sync your data" : item.subtitle}
             </Text>
 
-            <View style={styles.inspirationCards}>
-              <TouchableOpacity
-                style={[
-                  styles.inspirationCard,
-                  {
-                    backgroundColor: inspirationMode === "quote" ? Colors.accent : colors.surface,
-                    borderColor: inspirationMode === "quote" ? Colors.accent : colors.border,
-                  },
-                ]}
-                onPress={() => {
-                  setInspirationMode("quote");
-                  if (Platform.OS !== "web") Haptics.selectionAsync();
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name="chatbubble-ellipses"
-                  size={20}
-                  color={inspirationMode === "quote" ? "#FFFFFF" : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.inspirationLabel,
-                    {
-                      color: inspirationMode === "quote" ? "#FFFFFF" : colors.text,
-                      fontFamily: "Outfit_600SemiBold",
-                    },
-                  ]}
-                >
-                  Quotes
-                </Text>
-              </TouchableOpacity>
+            {!isSignIn && (
+              <>
+                <View style={styles.inspirationCards}>
+                  <TouchableOpacity
+                    style={[
+                      styles.inspirationCard,
+                      {
+                        backgroundColor: inspirationMode === "quote" ? Colors.accent : colors.surface,
+                        borderColor: inspirationMode === "quote" ? Colors.accent : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      setInspirationMode("quote");
+                      if (Platform.OS !== "web") Haptics.selectionAsync();
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name="chatbubble-ellipses"
+                      size={20}
+                      color={inspirationMode === "quote" ? "#FFFFFF" : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.inspirationLabel,
+                        {
+                          color: inspirationMode === "quote" ? "#FFFFFF" : colors.text,
+                          fontFamily: "Outfit_600SemiBold",
+                        },
+                      ]}
+                    >
+                      Quotes
+                    </Text>
+                  </TouchableOpacity>
 
-              <TouchableOpacity
-                style={[
-                  styles.inspirationCard,
-                  {
-                    backgroundColor: inspirationMode === "verse" ? Colors.accent : colors.surface,
-                    borderColor: inspirationMode === "verse" ? Colors.accent : colors.border,
-                  },
-                ]}
-                onPress={() => {
-                  setInspirationMode("verse");
-                  if (Platform.OS !== "web") Haptics.selectionAsync();
-                }}
-                activeOpacity={0.7}
-              >
-                <Ionicons
-                  name="book"
-                  size={20}
-                  color={inspirationMode === "verse" ? "#FFFFFF" : colors.textSecondary}
-                />
-                <Text
-                  style={[
-                    styles.inspirationLabel,
-                    {
-                      color: inspirationMode === "verse" ? "#FFFFFF" : colors.text,
-                      fontFamily: "Outfit_600SemiBold",
-                    },
-                  ]}
-                >
-                  Bible Verses
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity onPress={pickPhoto} style={styles.photoContainer} activeOpacity={0.7}>
-              {photoUri ? (
-                <Image source={{ uri: photoUri }} style={styles.photoImage} />
-              ) : (
-                <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <Ionicons name="camera" size={22} color={colors.textSecondary} />
+                  <TouchableOpacity
+                    style={[
+                      styles.inspirationCard,
+                      {
+                        backgroundColor: inspirationMode === "verse" ? Colors.accent : colors.surface,
+                        borderColor: inspirationMode === "verse" ? Colors.accent : colors.border,
+                      },
+                    ]}
+                    onPress={() => {
+                      setInspirationMode("verse");
+                      if (Platform.OS !== "web") Haptics.selectionAsync();
+                    }}
+                    activeOpacity={0.7}
+                  >
+                    <Ionicons
+                      name="book"
+                      size={20}
+                      color={inspirationMode === "verse" ? "#FFFFFF" : colors.textSecondary}
+                    />
+                    <Text
+                      style={[
+                        styles.inspirationLabel,
+                        {
+                          color: inspirationMode === "verse" ? "#FFFFFF" : colors.text,
+                          fontFamily: "Outfit_600SemiBold",
+                        },
+                      ]}
+                    >
+                      Bible Verses
+                    </Text>
+                  </TouchableOpacity>
                 </View>
-              )}
-              <Text style={[styles.photoLabel, { color: Colors.accent, fontFamily: "Outfit_500Medium" }]}>
-                {photoUri ? "Change Photo" : "Add Photo"}
-              </Text>
-            </TouchableOpacity>
+
+                <TouchableOpacity onPress={pickPhoto} style={styles.photoContainer} activeOpacity={0.7}>
+                  {photoUri ? (
+                    <Image source={{ uri: photoUri }} style={styles.photoImage} />
+                  ) : (
+                    <View style={[styles.photoPlaceholder, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                      <Ionicons name="camera" size={22} color={colors.textSecondary} />
+                    </View>
+                  )}
+                  <Text style={[styles.photoLabel, { color: Colors.accent, fontFamily: "Outfit_500Medium" }]}>
+                    {photoUri ? "Change Photo" : "Add Photo"}
+                  </Text>
+                </TouchableOpacity>
+
+                <TextInput
+                  style={[
+                    styles.nameInput,
+                    {
+                      backgroundColor: colors.surface,
+                      color: colors.text,
+                      borderColor: colors.border,
+                      fontFamily: "Outfit_400Regular",
+                    },
+                  ]}
+                  placeholder="What should we call you?"
+                  placeholderTextColor={colors.textSecondary}
+                  value={userName}
+                  onChangeText={setUserName}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
+              </>
+            )}
 
             <TextInput
               style={[
@@ -304,25 +369,7 @@ export default function OnboardingScreen() {
                   color: colors.text,
                   borderColor: colors.border,
                   fontFamily: "Outfit_400Regular",
-                },
-              ]}
-              placeholder="What should we call you?"
-              placeholderTextColor={colors.textSecondary}
-              value={userName}
-              onChangeText={setUserName}
-              autoCapitalize="words"
-              returnKeyType="next"
-            />
-
-            <TextInput
-              style={[
-                styles.nameInput,
-                {
-                  backgroundColor: colors.surface,
-                  color: colors.text,
-                  borderColor: colors.border,
-                  fontFamily: "Outfit_400Regular",
-                  marginTop: 10,
+                  marginTop: isSignIn ? 0 : 10,
                 },
               ]}
               placeholder="Email address"
@@ -346,30 +393,69 @@ export default function OnboardingScreen() {
                   marginTop: 10,
                 },
               ]}
-              placeholder="Mobile number (optional)"
+              placeholder="Password"
               placeholderTextColor={colors.textSecondary}
-              value={mobile}
-              onChangeText={setMobile}
-              keyboardType="phone-pad"
-              returnKeyType="done"
+              value={userPassword}
+              onChangeText={setUserPassword}
+              secureTextEntry
+              returnKeyType={isSignIn ? "done" : "next"}
             />
 
+            {!isSignIn && (
+              <>
+                <TextInput
+                  style={[
+                    styles.nameInput,
+                    {
+                      backgroundColor: colors.surface,
+                      color: colors.text,
+                      borderColor: colors.border,
+                      fontFamily: "Outfit_400Regular",
+                      marginTop: 10,
+                    },
+                  ]}
+                  placeholder="Mobile number (optional)"
+                  placeholderTextColor={colors.textSecondary}
+                  value={mobile}
+                  onChangeText={setMobile}
+                  keyboardType="phone-pad"
+                  returnKeyType="done"
+                />
+
+                <TouchableOpacity
+                  style={styles.consentRow}
+                  onPress={() => {
+                    setDataConsent(!dataConsent);
+                    if (Platform.OS !== "web") Haptics.selectionAsync();
+                  }}
+                  activeOpacity={0.7}
+                >
+                  <View style={[styles.consentCheckbox, {
+                    backgroundColor: dataConsent ? Colors.accent : "transparent",
+                    borderColor: dataConsent ? Colors.accent : colors.border,
+                  }]}>
+                    {dataConsent && <Ionicons name="checkmark" size={14} color="#fff" />}
+                  </View>
+                  <Text style={[styles.consentText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+                    I consent to my data being stored securely for future cross-device sync.
+                  </Text>
+                </TouchableOpacity>
+              </>
+            )}
+
             <TouchableOpacity
-              style={styles.consentRow}
               onPress={() => {
-                setDataConsent(!dataConsent);
+                setIsSignIn(!isSignIn);
                 if (Platform.OS !== "web") Haptics.selectionAsync();
               }}
+              style={styles.authToggle}
               activeOpacity={0.7}
             >
-              <View style={[styles.consentCheckbox, {
-                backgroundColor: dataConsent ? Colors.accent : "transparent",
-                borderColor: dataConsent ? Colors.accent : colors.border,
-              }]}>
-                {dataConsent && <Ionicons name="checkmark" size={14} color="#fff" />}
-              </View>
-              <Text style={[styles.consentText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
-                I consent to my data being stored securely for future cross-device sync. You can withdraw consent at any time in Settings.
+              <Text style={[styles.authToggleText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+                {isSignIn ? "Don't have an account? " : "Already have an account? "}
+              </Text>
+              <Text style={[styles.authToggleLink, { color: Colors.accent, fontFamily: "Outfit_600SemiBold" }]}>
+                {isSignIn ? "Sign Up" : "Sign In"}
               </Text>
             </TouchableOpacity>
           </View>
@@ -444,15 +530,15 @@ export default function OnboardingScreen() {
 
       <View style={[styles.bottomArea, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 0) + 16 }]}>
         {isLastStep ? (
-          <TouchableOpacity onPress={handleFinish} activeOpacity={0.8}>
+          <TouchableOpacity onPress={handleFinish} activeOpacity={0.8} disabled={authLoading}>
             <LinearGradient
-              colors={["#0760FB", "#0550D8"]}
+              colors={authLoading ? ["#5a8ff5", "#4a7fe5"] : ["#0760FB", "#0550D8"]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.primaryButton}
             >
               <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
-                Start Simplrring
+                {authLoading ? "Please wait..." : isSignIn ? "Sign In" : "Start Simplrring"}
               </Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -642,5 +728,18 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     color: "#FFFFFF",
     fontSize: 18,
+  },
+  authToggle: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 16,
+    width: "100%",
+  },
+  authToggleText: {
+    fontSize: 14,
+  },
+  authToggleLink: {
+    fontSize: 14,
   },
 });

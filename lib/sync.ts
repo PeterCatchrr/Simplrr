@@ -18,6 +18,7 @@ export async function clearSyncEmail(): Promise<void> {
 
 export async function registerUser(profile: {
   email: string;
+  password: string;
   name: string;
   photoUri?: string | null;
   mobile?: string;
@@ -32,22 +33,22 @@ export async function registerUser(profile: {
     body: JSON.stringify(profile),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text);
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || "Registration failed");
   }
   return res.json();
 }
 
-export async function loginUser(email: string): Promise<any> {
+export async function loginUser(email: string, password: string): Promise<any> {
   const baseUrl = getApiUrl();
   const res = await fetch(new URL("/api/auth/login", baseUrl).toString(), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, password }),
   });
   if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text);
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || "Login failed");
   }
   return res.json();
 }

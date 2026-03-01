@@ -194,8 +194,13 @@ export default function ProfileScreen() {
         <Text style={[styles.profileName, { color: colors.text }]}>
           {profile?.name || "Simplrr User"}
         </Text>
-        {memberSince ? (
+        {profile?.email ? (
           <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
+            {profile.email}
+          </Text>
+        ) : null}
+        {memberSince ? (
+          <Text style={[styles.memberSince, { color: colors.textSecondary, marginTop: 2 }]}>
             Member since {memberSince}
           </Text>
         ) : null}
