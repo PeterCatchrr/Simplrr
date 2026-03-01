@@ -34,7 +34,9 @@ export async function registerUser(profile: {
   });
   if (!res.ok) {
     const data = await res.json().catch(() => null);
-    throw new Error(data?.error || "Registration failed");
+    const err = new Error(data?.error || "Registration failed") as any;
+    err.status = res.status;
+    throw err;
   }
   return res.json();
 }

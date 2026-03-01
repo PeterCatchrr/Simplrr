@@ -180,23 +180,43 @@ export default function OnboardingScreen() {
         createdAt: Date.now(),
       });
       await setSyncEmail(trimmedEmail);
+      await saveProfile({
+        name: trimmedName,
+        email: trimmedEmail,
+        photoUri,
+        mobile: mobile.trim(),
+        inspirationMode,
+        dataConsent,
+        hasCompletedOnboarding: true,
+        createdAt: Date.now(),
+      });
+      setAuthLoading(false);
+      router.replace("/(tabs)");
     } catch (err: any) {
+      if (err.status === 409) {
+        try {
+          const result = await loginUser(trimmedEmail, trimmedPassword);
+          await setSyncEmail(trimmedEmail);
+          const serverData = await pullSync(trimmedEmail);
+          if (serverData) {
+            await restoreFromServer(serverData);
+          }
+          await saveProfile({
+            ...result.profile,
+            hasCompletedOnboarding: true,
+          });
+          setAuthLoading(false);
+          router.replace("/(tabs)/projects");
+          return;
+        } catch (loginErr: any) {
+          Alert.alert("Sign In Failed", loginErr.message || "Account exists but could not sign in. Check your password.");
+          setAuthLoading(false);
+          return;
+        }
+      }
       Alert.alert("Sign Up Failed", err.message || "Could not create account.");
       setAuthLoading(false);
-      return;
     }
-    await saveProfile({
-      name: trimmedName,
-      email: trimmedEmail,
-      photoUri,
-      mobile: mobile.trim(),
-      inspirationMode,
-      dataConsent,
-      hasCompletedOnboarding: true,
-      createdAt: Date.now(),
-    });
-    setAuthLoading(false);
-    router.replace("/(tabs)");
   };
 
   const launchLibrary = async () => {
