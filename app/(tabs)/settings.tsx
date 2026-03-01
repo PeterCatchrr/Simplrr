@@ -219,8 +219,8 @@ export default function ProfileScreen() {
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-        <View style={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>
-          <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 12 }]}>App Background</Text>
+        <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+          <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 8 }]}>App Background</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {APP_BG_OPTIONS.map((opt) => (
               <Pressable
@@ -491,51 +491,51 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   profileSection: {
     alignItems: "center",
-    paddingTop: 28,
-    paddingBottom: 36,
+    paddingTop: 16,
+    paddingBottom: 20,
   },
-  avatarContainer: { position: "relative", marginBottom: 18 },
+  avatarContainer: { position: "relative", marginBottom: 12 },
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    borderWidth: 3,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2.5,
   },
   avatarPlaceholder: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 3,
-  },
-  editBadge: {
-    position: "absolute",
-    bottom: 2,
-    right: 2,
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2.5,
+  },
+  editBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
     borderColor: "#fff",
   },
   profileName: {
-    fontSize: 26,
+    fontSize: 22,
     fontFamily: "Outfit_700Bold",
     letterSpacing: -0.3,
   },
   memberSince: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Outfit_400Regular",
-    marginTop: 5,
-    opacity: 0.7,
+    marginTop: 3,
+    opacity: 0.5,
   },
   section: {
     marginHorizontal: 16,
-    borderRadius: 16,
-    marginBottom: 22,
+    borderRadius: 14,
+    marginBottom: 14,
     overflow: "hidden",
   },
   sectionTitle: {
@@ -544,8 +544,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1.2,
     paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 4,
+    paddingTop: 10,
+    paddingBottom: 2,
     opacity: 0.4,
   },
   settingRow: {
@@ -553,8 +553,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 13,
-    minHeight: 52,
+    paddingVertical: 10,
+    minHeight: 44,
   },
   rowPressed: {
     opacity: 0.6,
@@ -571,9 +571,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconContainer: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 7,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -588,12 +588,12 @@ const styles = StyleSheet.create({
   },
   rowDivider: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 60,
+    marginLeft: 56,
   },
   footer: {
     alignItems: "center",
-    paddingVertical: 36,
-    gap: 3,
+    paddingVertical: 24,
+    gap: 2,
   },
   footerText: {
     fontSize: 13,
@@ -606,13 +606,13 @@ const styles = StyleSheet.create({
   },
   bgOption: {
     alignItems: "center",
-    marginRight: 12,
-    width: 58,
+    marginRight: 10,
+    width: 52,
   },
   bgThumb: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1.5,
     overflow: "hidden",
     alignItems: "center",
@@ -620,8 +620,8 @@ const styles = StyleSheet.create({
   },
   bgThumbLabel: {
     fontSize: 10,
-    fontFamily: "Outfit_500Medium",
-    marginTop: 5,
+    fontFamily: "Outfit_400Regular",
+    marginTop: 4,
     textAlign: "center",
   },
   modalOverlay: {
@@ -631,39 +631,39 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   modalSheet: {
-    borderRadius: 24,
-    padding: 32,
+    borderRadius: 20,
+    padding: 24,
     width: "82%",
     maxWidth: 340,
     alignItems: "center",
   },
   modalIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    marginBottom: 12,
   },
   modalTitle: {
-    fontSize: 22,
+    fontSize: 20,
     fontFamily: "Outfit_700Bold",
-    marginBottom: 8,
+    marginBottom: 6,
     letterSpacing: -0.3,
   },
   modalMessage: {
-    fontSize: 15,
+    fontSize: 14,
     fontFamily: "Outfit_400Regular",
     textAlign: "center",
-    lineHeight: 22,
-    marginBottom: 28,
+    lineHeight: 20,
+    marginBottom: 20,
   },
   modalPrimaryButton: {
     width: "100%",
-    paddingVertical: 15,
-    borderRadius: 14,
+    paddingVertical: 13,
+    borderRadius: 12,
     alignItems: "center",
-    marginBottom: 10,
+    marginBottom: 8,
   },
   modalPrimaryButtonText: {
     color: "#FFFFFF",
@@ -673,8 +673,8 @@ const styles = StyleSheet.create({
   },
   modalSecondaryButton: {
     width: "100%",
-    paddingVertical: 15,
-    borderRadius: 14,
+    paddingVertical: 13,
+    borderRadius: 12,
     alignItems: "center",
   },
   modalSecondaryButtonText: {
