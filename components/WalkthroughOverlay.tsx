@@ -285,9 +285,11 @@ export default function WalkthroughOverlay({
 export function FabTooltip({
   bottomOffset,
   onDismiss,
+  onTapFab,
 }: {
   bottomOffset: number;
   onDismiss: () => void;
+  onTapFab: () => void;
 }) {
   const { colors, isDark } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -329,32 +331,38 @@ export function FabTooltip({
   const tooltipBottom = bottomOffset + 66;
 
   return (
-    <Pressable style={tooltipStyles.overlay} onPress={onDismiss}>
-      <Animated.View
-        style={[
-          tooltipStyles.pulseRing,
-          {
-            bottom: bottomOffset + 2,
-            opacity: fadeAnim,
-            transform: [{ scale: pulseAnim }],
-          },
-        ]}
-      />
-      <Animated.View
-        style={[
-          tooltipStyles.tooltip,
-          {
-            bottom: tooltipBottom,
-            backgroundColor: isDark ? "rgba(30,30,30,0.95)" : "rgba(255,255,255,0.95)",
-            opacity: fadeAnim,
-            transform: [{ translateY: bounceAnim }],
-          },
-        ]}
+    <View style={tooltipStyles.overlay} pointerEvents="box-none">
+      <Pressable
+        style={[tooltipStyles.fabHitArea, { bottom: bottomOffset - 4 }]}
+        onPress={onTapFab}
       >
-        <Text style={[tooltipStyles.tooltipText, { color: colors.text }]}>Start here</Text>
-        <Ionicons name="arrow-down" size={16} color={Colors.accent} />
-      </Animated.View>
-    </Pressable>
+        <Animated.View
+          style={[
+            tooltipStyles.pulseRing,
+            {
+              opacity: fadeAnim,
+              transform: [{ scale: pulseAnim }],
+            },
+          ]}
+        />
+      </Pressable>
+      <Pressable onPress={onTapFab}>
+        <Animated.View
+          style={[
+            tooltipStyles.tooltip,
+            {
+              bottom: tooltipBottom,
+              backgroundColor: isDark ? "rgba(30,30,30,0.95)" : "rgba(255,255,255,0.95)",
+              opacity: fadeAnim,
+              transform: [{ translateY: bounceAnim }],
+            },
+          ]}
+        >
+          <Text style={[tooltipStyles.tooltipText, { color: colors.text }]}>Start here</Text>
+          <Ionicons name="arrow-down" size={16} color={Colors.accent} />
+        </Animated.View>
+      </Pressable>
+    </View>
   );
 }
 
@@ -363,9 +371,15 @@ const tooltipStyles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     zIndex: 9998,
   },
-  pulseRing: {
+  fabHitArea: {
     position: "absolute",
-    right: 14,
+    right: 10,
+    width: 76,
+    height: 76,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pulseRing: {
     width: 68,
     height: 68,
     borderRadius: 34,

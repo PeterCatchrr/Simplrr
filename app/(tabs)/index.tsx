@@ -259,14 +259,6 @@ export default function TodayScreen() {
 
   const handleFabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    if (showFabTooltip) {
-      setShowFabTooltip(false);
-      const inbox = projects.find((p) => p.name === "Inbox");
-      if (inbox) {
-        router.push(`/project/${inbox.id}`);
-      }
-      return;
-    }
     setShowFabMenu(true);
   };
 
@@ -843,6 +835,13 @@ export default function TodayScreen() {
         <FabTooltip
           bottomOffset={(Platform.OS === "web" ? 84 : insets.bottom) + 16}
           onDismiss={() => setShowFabTooltip(false)}
+          onTapFab={() => {
+            setShowFabTooltip(false);
+            const inbox = projects.find((p) => p.name === "Inbox");
+            if (inbox) {
+              router.push(`/project/${inbox.id}`);
+            }
+          }}
         />
       )}
     </ScreenBackground>
