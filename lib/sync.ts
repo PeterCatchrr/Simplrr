@@ -76,6 +76,19 @@ export async function pushSync(email: string, data: {
   }
 }
 
+export async function deleteAccount(email: string, password: string): Promise<void> {
+  const baseUrl = getApiUrl();
+  const res = await fetch(new URL("/api/auth/delete-account", baseUrl).toString(), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.error || "Failed to delete account");
+  }
+}
+
 export async function pullSync(email: string): Promise<any> {
   const baseUrl = getApiUrl();
   const res = await fetch(new URL(`/api/sync/pull/${encodeURIComponent(email)}`, baseUrl).toString());

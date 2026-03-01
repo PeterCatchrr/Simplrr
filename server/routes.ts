@@ -64,6 +64,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/auth/delete-account", async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+      if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+      const emailLower = email.toLowerCase().trim();
+
+      const result = await pool.query("SELECT * FROM app_users WHERE email = $1", [emailLower]);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "No account found" });
+      }
+      if (result.rows[0].password_hash !== password) {
+        return res.status(401).json({ error: "Incorrect password" });
+      }
+      await pool.query("DELETE FROM app_users WHERE email = $1", [emailLower]);
+      return res.json({ success: true });
+    } catch (err: any) {
+      console.error("Delete account error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
   app.post("/api/sync/push", async (req: Request, res: Response) => {
     try {
       const { email, projects, tasks, subtasks, listGroups, tags, settings, profile } = req.body;

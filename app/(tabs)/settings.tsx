@@ -10,6 +10,7 @@ import {
   Switch,
   Image,
   Modal,
+  TextInput,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -21,6 +22,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, Fad
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage, isSolidBg, BG_SOLID_COLORS } from "@/components/ScreenBackground";
+import { deleteAccount, clearSyncEmail } from "@/lib/sync";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -35,6 +37,9 @@ export default function ProfileScreen() {
   const [appBg, setAppBg] = useState("mountain");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const avatarScale = useSharedValue(1);
   const avatarAnimStyle = useAnimatedStyle(() => ({
@@ -143,6 +148,37 @@ export default function ProfileScreen() {
     setShowSignOutModal(false);
     await signOut();
   }, [signOut]);
+
+  const handleDeleteAccount = useCallback(() => {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setDeletePassword("");
+    setShowDeleteAccountModal(true);
+  }, []);
+
+  const confirmDeleteAccount = useCallback(async () => {
+    if (!deletePassword.trim()) {
+      Alert.alert("Required", "Please enter your password to confirm.");
+      return;
+    }
+    const email = profile?.email;
+    if (!email) {
+      Alert.alert("Error", "No email associated with this account.");
+      return;
+    }
+    setDeleteLoading(true);
+    try {
+      await deleteAccount(email, deletePassword.trim());
+      await clearSyncEmail();
+      await clearAllData();
+      setShowDeleteAccountModal(false);
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await signOut();
+    } catch (err: any) {
+      Alert.alert("Delete Failed", err.message || "Could not delete account.");
+    } finally {
+      setDeleteLoading(false);
+    }
+  }, [deletePassword, profile, clearAllData, signOut]);
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
@@ -445,6 +481,16 @@ export default function ProfileScreen() {
           </View>
           <Feather name="chevron-right" size={16} color={colors.textSecondary} />
         </Pressable>
+        <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+        <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleDeleteAccount}>
+          <View style={styles.settingLeft}>
+            <View style={[styles.iconContainer, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="trash-2" size={17} color={colors.destructive} />
+            </View>
+            <Text style={[styles.settingLabel, { color: colors.destructive }]}>Delete Account</Text>
+          </View>
+          <Feather name="chevron-right" size={16} color={colors.textSecondary} />
+        </Pressable>
       </View>
 
       <View style={styles.footer}>
@@ -518,6 +564,55 @@ export default function ProfileScreen() {
             <Pressable
               style={({ pressed }) => [styles.modalSecondaryButton, { backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.7 : 1 }]}
               onPress={() => setShowResetModal(false)}
+            >
+              <Text style={[styles.modalSecondaryButtonText, { color: colors.text }]}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal
+        visible={showDeleteAccountModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowDeleteAccountModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowDeleteAccountModal(false)}>
+          <Pressable
+            style={[styles.modalSheet, { backgroundColor: colors.surface }, modalShadow]}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={[styles.modalIconCircle, { backgroundColor: "rgba(255,93,57,0.12)" }]}>
+              <Feather name="trash-2" size={28} color={colors.destructive} />
+            </View>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Delete Account?</Text>
+            <Text style={[styles.modalMessage, { color: colors.textSecondary }]}>
+              This will permanently delete your account and all synced data from the server. This cannot be undone.
+            </Text>
+            <TextInput
+              style={[styles.deletePasswordInput, {
+                backgroundColor: colors.surfaceSecondary,
+                color: colors.text,
+                borderColor: colors.border,
+              }]}
+              placeholder="Enter your password to confirm"
+              placeholderTextColor={colors.textSecondary}
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              secureTextEntry
+              returnKeyType="done"
+            />
+            <Pressable
+              style={({ pressed }) => [styles.modalPrimaryButton, { backgroundColor: colors.destructive, opacity: pressed ? 0.85 : 1 }]}
+              onPress={confirmDeleteAccount}
+              disabled={deleteLoading}
+            >
+              <Text style={styles.modalPrimaryButtonText}>
+                {deleteLoading ? "Deleting..." : "Delete Forever"}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [styles.modalSecondaryButton, { backgroundColor: colors.surfaceSecondary, opacity: pressed ? 0.7 : 1 }]}
+              onPress={() => setShowDeleteAccountModal(false)}
             >
               <Text style={[styles.modalSecondaryButtonText, { color: colors.text }]}>Cancel</Text>
             </Pressable>
@@ -719,5 +814,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: "Outfit_600SemiBold",
     letterSpacing: -0.2,
+  },
+  deletePasswordInput: {
+    width: "100%",
+    height: 44,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
+    borderWidth: 1,
+    marginBottom: 16,
   },
 });
