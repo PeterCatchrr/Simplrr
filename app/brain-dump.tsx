@@ -13,7 +13,7 @@ import {
   ImageBackground,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
@@ -42,18 +42,12 @@ const BG_GRADIENTS = [
 ];
 
 const BG_IMAGES_MAP: Record<string, any> = {
-  "img-snow": require("@/assets/images/bg-snow.jpg"),
-  "img-forest": require("@/assets/images/bg-forest.jpg"),
-  "img-mountain": require("@/assets/images/bg-mountain.jpg"),
   "img-aerial": require("@/assets/images/bg-aerial.jpg"),
   "img-cirques": require("@/assets/images/bg-cirques.jpg"),
   "img-pinstripe": require("@/assets/images/bg-pinstripe.jpg"),
 };
 
 const BG_IMAGE_OPTIONS = [
-  { key: "img-snow", label: "Snow" },
-  { key: "img-forest", label: "Forest" },
-  { key: "img-mountain", label: "Mountain" },
   { key: "img-aerial", label: "Aerial" },
   { key: "img-cirques", label: "Cirques" },
   { key: "img-pinstripe", label: "Pinstripe" },
@@ -101,6 +95,7 @@ export default function BrainDumpScreen() {
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [bgTheme, setBgTheme] = useState<string | null>(null);
+  const navigation = useNavigation();
 
   useEffect(() => {
     getSetting("brainDumpBackground").then((val) => {
@@ -108,6 +103,21 @@ export default function BrainDumpScreen() {
       else setBgTheme(null);
     });
   }, [getSetting]);
+
+  const hasBgTheme = !!bgTheme;
+  useEffect(() => {
+    navigation.setOptions({
+      headerTransparent: hasBgTheme,
+      headerStyle: hasBgTheme
+        ? { backgroundColor: "transparent" }
+        : { backgroundColor: colors.background },
+      headerTitleStyle: {
+        fontFamily: "Outfit_600SemiBold",
+        color: hasBgTheme && isDarkBackground(bgTheme) ? "#FFFFFF" : colors.text,
+      },
+      headerTintColor: hasBgTheme && isDarkBackground(bgTheme) ? "#FFFFFF" : accent,
+    });
+  }, [hasBgTheme, bgTheme, colors, accent, navigation]);
 
   const handleSetBg = useCallback(async (key: string | null) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -199,7 +209,7 @@ export default function BrainDumpScreen() {
       <FlatList
         data={activeTasks}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
+        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100, paddingTop: hasBgTheme ? (Platform.OS === "web" ? 67 : (insets.top + 44)) : 0 }}
         ListHeaderComponent={
           <View style={s.header}>
             <View style={s.headerTopRow}>
