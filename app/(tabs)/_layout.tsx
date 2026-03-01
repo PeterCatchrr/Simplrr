@@ -43,7 +43,7 @@ function ProfileTabIcon({ color, focused }: { color: string; focused: boolean })
   return (
     <Ionicons
       name={focused ? "person-circle" : "person-circle-outline"}
-      size={26}
+      size={30}
       color={color}
     />
   );
@@ -131,9 +131,9 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
           let icon;
           if (route.name === "projects") {
-            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={26} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={30} color={tintColor} />;
           } else if (route.name === "index") {
-            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={26} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={30} color={tintColor} />;
           } else if (route.name === "settings") {
             icon = <ProfileTabIcon color={tintColor} focused={isFocused} />;
           }
@@ -212,9 +212,9 @@ const customTabStyles = StyleSheet.create({
 
 const tabStyles = StyleSheet.create({
   profileIconWrap: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     overflow: "hidden",
     borderWidth: 1.5,
     borderColor: "transparent",
@@ -222,7 +222,7 @@ const tabStyles = StyleSheet.create({
   profileIcon: {
     width: "100%",
     height: "100%",
-    borderRadius: 12,
+    borderRadius: 14,
   },
 });
 
