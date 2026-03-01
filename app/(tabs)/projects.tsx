@@ -125,6 +125,7 @@ function GroupSection({
   projects,
   taskCounts,
   onToggle,
+  onLongPress,
   onProjectPress,
   onProjectMore,
   onAddList,
@@ -133,6 +134,7 @@ function GroupSection({
   projects: Project[];
   taskCounts: Record<string, number>;
   onToggle: () => void;
+  onLongPress: () => void;
   onProjectPress: (p: Project) => void;
   onProjectMore: (p: Project) => void;
   onAddList: () => void;
@@ -144,9 +146,10 @@ function GroupSection({
       <Pressable
         style={({ pressed }) => [
           styles.groupHeader,
-          { opacity: pressed ? 0.7 : 1 },
+          { transform: [{ scale: pressed ? 0.98 : 1 }] },
         ]}
         onPress={onToggle}
+        onLongPress={onLongPress}
       >
         <Feather
           name={group.isExpanded ? "chevron-down" : "chevron-right"}
@@ -196,6 +199,7 @@ export default function ListsScreen() {
     duplicateList,
     createListGroup,
     updateListGroup,
+    deleteListGroup,
     getProjectTaskCounts,
     getSetting,
     settingsVersion,
@@ -219,6 +223,10 @@ export default function ListsScreen() {
   const [newGroupName, setNewGroupName] = useState("");
   const [createListGroupId, setCreateListGroupId] = useState<string | null>(null);
   const [newTaskText, setNewTaskText] = useState("");
+  const [showGroupOptionsModal, setShowGroupOptionsModal] = useState(false);
+  const [showRenameGroupModal, setShowRenameGroupModal] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<ListGroup | null>(null);
+  const [renameGroupName, setRenameGroupName] = useState("");
   const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -322,6 +330,30 @@ export default function ListsScreen() {
     },
     [updateListGroup]
   );
+
+  const handleGroupLongPress = useCallback((group: ListGroup) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setSelectedGroup(group);
+    setShowGroupOptionsModal(true);
+  }, []);
+
+  const handleRenameGroup = useCallback(async () => {
+    const trimmed = renameGroupName.trim();
+    if (!trimmed || !selectedGroup) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await updateListGroup(selectedGroup.id, { name: trimmed });
+    setRenameGroupName("");
+    setShowRenameGroupModal(false);
+    setSelectedGroup(null);
+  }, [renameGroupName, selectedGroup, updateListGroup]);
+
+  const handleDeleteGroup = useCallback(async () => {
+    if (!selectedGroup) return;
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await deleteListGroup(selectedGroup.id);
+    setShowGroupOptionsModal(false);
+    setSelectedGroup(null);
+  }, [selectedGroup, deleteListGroup]);
 
   const handleFabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -456,6 +488,7 @@ export default function ListsScreen() {
                 projects={groupedProjects[group.id] || []}
                 taskCounts={taskCounts}
                 onToggle={() => handleToggleGroup(group)}
+                onLongPress={() => handleGroupLongPress(group)}
                 onProjectPress={handleProjectPress}
                 onProjectMore={handleProjectMore}
                 onAddList={() => {
@@ -728,6 +761,100 @@ export default function ListsScreen() {
                 disabled={!newGroupName.trim()}
               >
                 <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Create</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal
+        visible={showGroupOptionsModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowGroupOptionsModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowGroupOptionsModal(false)}>
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>{selectedGroup?.name}</Text>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.groupOptionRow,
+                { backgroundColor: pressed ? colors.surfaceSecondary : "transparent" },
+              ]}
+              onPress={() => {
+                setShowGroupOptionsModal(false);
+                setRenameGroupName(selectedGroup?.name || "");
+                setTimeout(() => setShowRenameGroupModal(true), 300);
+              }}
+            >
+              <Feather name="edit-2" size={18} color={accent} />
+              <Text style={[styles.groupOptionText, { color: colors.text }]}>Rename Group</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.groupOptionRow,
+                { backgroundColor: pressed ? colors.surfaceSecondary : "transparent" },
+              ]}
+              onPress={handleDeleteGroup}
+            >
+              <Feather name="trash-2" size={18} color="#FF3B30" />
+              <Text style={[styles.groupOptionText, { color: "#FF3B30" }]}>Delete Group</Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.sheetButton, { backgroundColor: colors.surfaceSecondary, marginTop: 12 }]}
+              onPress={() => setShowGroupOptionsModal(false)}
+            >
+              <Text style={[styles.sheetButtonText, { color: colors.text }]}>Cancel</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Modal>
+
+      <Modal
+        visible={showRenameGroupModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowRenameGroupModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowRenameGroupModal(false)} />
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>Rename Group</Text>
+
+            <TextInput
+              style={[
+                styles.nameInput,
+                { color: colors.text, backgroundColor: colors.surfaceSecondary },
+              ]}
+              placeholder="Group name"
+              placeholderTextColor={colors.textSecondary}
+              value={renameGroupName}
+              onChangeText={setRenameGroupName}
+              autoFocus
+            />
+
+            <View style={styles.sheetButtons}>
+              <Pressable
+                style={[styles.sheetButton, { backgroundColor: colors.surfaceSecondary }]}
+                onPress={() => setShowRenameGroupModal(false)}
+              >
+                <Text style={[styles.sheetButtonText, { color: colors.text }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[
+                  styles.sheetButton,
+                  { backgroundColor: accent },
+                ]}
+                onPress={handleRenameGroup}
+                disabled={!renameGroupName.trim()}
+              >
+                <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Save</Text>
               </Pressable>
             </View>
           </View>
@@ -1112,6 +1239,18 @@ const styles = StyleSheet.create({
   groupAddButton: {
     padding: 4,
     marginLeft: 4,
+  },
+  groupOptionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    gap: 12,
+    borderRadius: 12,
+  },
+  groupOptionText: {
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
   },
   groupName: {
     flex: 1,
