@@ -896,7 +896,7 @@ const styles = StyleSheet.create({
   subtaskRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 6,
     gap: 10,
   },
   subtaskCheckbox: {

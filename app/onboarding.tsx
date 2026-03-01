@@ -564,10 +564,10 @@ const styles = StyleSheet.create({
   },
   profileScrollContent: {
     flexGrow: 1,
-    justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 32,
-    paddingVertical: 20,
+    paddingTop: 20,
+    paddingBottom: 120,
   },
   paginationRow: {
     flexDirection: "row",
