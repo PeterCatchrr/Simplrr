@@ -44,7 +44,7 @@ function RootLayoutNav() {
       <Stack.Screen name="project/[id]" options={{ title: "List", headerBackTitle: "Lists" }} />
       <Stack.Screen name="task/[id]" options={{ title: "", headerBackTitle: "Back" }} />
       <Stack.Screen name="smart-list/[type]" options={{ title: "", headerBackTitle: "Lists" }} />
-      <Stack.Screen name="brain-dump" options={{ title: "Brain Dump", headerBackTitle: "Lists" }} />
+      <Stack.Screen name="brain-dump" options={{ title: "Brain Dump", headerBackTitle: "Back" }} />
       <Stack.Screen name="calendar" options={{ title: "Calendar", headerBackTitle: "Lists" }} />
     </Stack>
   );
