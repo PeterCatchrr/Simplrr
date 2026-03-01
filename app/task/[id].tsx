@@ -472,11 +472,12 @@ export default function TaskDetailScreen() {
           <Text
             style={[
               styles.actionLabel,
-              { color: currentProject ? accent : colors.text },
+              { color: currentProject ? accent : colors.text, flex: 1 },
             ]}
           >
             {currentProject ? currentProject.name : "Move to List"}
           </Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
         </Pressable>
 
         <Pressable
