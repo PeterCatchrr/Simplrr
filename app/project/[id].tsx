@@ -474,7 +474,7 @@ export default function ProjectDetailScreen() {
               <Text style={[s.optionLabel, { color: colors.text }]}>Change Background</Text>
             </Pressable>
 
-            {listGroups.length > 0 && (
+            {listGroups.length > 0 && project.name !== "Inbox" && (
               <Pressable
                 style={s.optionRow}
                 onPress={() => {
@@ -490,7 +490,7 @@ export default function ProjectDetailScreen() {
               </Pressable>
             )}
 
-            {project.groupId && (
+            {project.groupId && project.name !== "Inbox" && (
               <Pressable
                 style={s.optionRow}
                 onPress={async () => {
