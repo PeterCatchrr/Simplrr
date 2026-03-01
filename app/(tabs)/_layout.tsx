@@ -51,8 +51,7 @@ function ProfileTabIcon({ color, focused }: { color: string; focused: boolean })
 }
 
 const VISIBLE_TABS = ["projects", "index", "settings"];
-const DIP_WIDTH = 56;
-const DIP_HEIGHT = 28;
+const DOT_SIZE = 5;
 const TAB_BAR_HEIGHT = 56;
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -72,7 +71,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   useEffect(() => {
     if (barWidth <= 0) return;
     const tabW = barWidth / tabCount;
-    const target = tabW * currentIdx + tabW / 2 - DIP_WIDTH / 2;
+    const target = tabW * currentIdx + tabW / 2 - DOT_SIZE / 2;
     Animated.spring(slideAnim, {
       toValue: target,
       damping: 18,
@@ -95,8 +94,8 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     ]).start();
   };
 
-  const barBg = isDark ? "rgba(0,0,0,0.92)" : "rgba(255,255,255,0.95)";
-  const dipColor = isDark ? "#1C1C1E" : Colors.accent;
+  const barBg = isDark ? "rgba(28,28,30,0.96)" : "rgba(245,245,247,0.98)";
+  const dotColor = Colors.accent;
 
   return (
     <View
@@ -113,9 +112,9 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
       <Animated.View
         style={[
-          customTabStyles.dipIndicator,
+          customTabStyles.dotIndicator,
           {
-            backgroundColor: dipColor,
+            backgroundColor: dotColor,
             transform: [{ translateX: slideAnim }],
           },
         ]}
@@ -124,14 +123,15 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       <View style={customTabStyles.tabRow}>
         {visibleRoutes.map((route, idx) => {
           const isFocused = idx === currentIdx;
-          const tintColor = isFocused ? "#fff" : (isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.35)");
-          const labelColor = isFocused ? Colors.accent : (isDark ? "rgba(255,255,255,0.45)" : "rgba(0,0,0,0.35)");
+          const inactiveColor = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.3)";
+          const tintColor = isFocused ? Colors.accent : inactiveColor;
+          const labelColor = isFocused ? Colors.accent : inactiveColor;
 
           let icon;
           if (route.name === "projects") {
-            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={22} color={isFocused ? "#fff" : tintColor} />;
+            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={22} color={tintColor} />;
           } else if (route.name === "index") {
-            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={22} color={isFocused ? "#fff" : tintColor} />;
+            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={22} color={tintColor} />;
           } else if (route.name === "settings") {
             icon = <ProfileTabIcon color={tintColor} focused={isFocused} />;
           }
@@ -146,7 +146,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             >
               <Animated.View style={[
                 customTabStyles.iconWrap,
-                { transform: [{ scale: scaleAnims[idx] }, { translateY: isFocused ? -6 : 0 }] },
+                { transform: [{ scale: scaleAnims[idx] }] },
               ]}>
                 {icon}
               </Animated.View>
@@ -174,12 +174,12 @@ const customTabStyles = StyleSheet.create({
   topBorder: {
     height: StyleSheet.hairlineWidth,
   },
-  dipIndicator: {
+  dotIndicator: {
     position: "absolute",
-    top: -12,
-    width: DIP_WIDTH,
-    height: DIP_HEIGHT,
-    borderRadius: DIP_HEIGHT / 2,
+    top: 6,
+    width: DOT_SIZE,
+    height: DOT_SIZE,
+    borderRadius: DOT_SIZE / 2,
     zIndex: 1,
   },
   tabRow: {
@@ -192,7 +192,7 @@ const customTabStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
-    paddingTop: 4,
+    paddingTop: 8,
   },
   iconWrap: {
     width: 32,
