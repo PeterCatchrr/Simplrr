@@ -13,9 +13,9 @@ const BG_IMAGES: Record<string, any> = {
 };
 
 export const BG_SOLID_COLORS: Record<string, { light: string; dark: string }> = {
-  "pale-blue": { light: "#EBF2FC", dark: "#1A2233" },
-  "pale-green": { light: "#EDF7F0", dark: "#1A2B1E" },
-  "pale-pink": { light: "#FCF0F2", dark: "#2B1A20" },
+  "pale-blue": { light: "#D4E4F7", dark: "#1A2233" },
+  "pale-green": { light: "#D2EBDA", dark: "#1A2B1E" },
+  "pale-pink": { light: "#F2D8DE", dark: "#2B1A20" },
 };
 
 export const APP_BG_OPTIONS = [
