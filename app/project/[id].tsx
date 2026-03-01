@@ -225,14 +225,25 @@ export default function ProjectDetailScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 110, paddingTop: 4 }}
         ListHeaderComponent={
-          <View style={{ position: "relative", zIndex: 10 }}>
-            <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
-              <View style={s.headerContent}>
-                <Text style={s.headerTitle}>{project.name}</Text>
-                <Text style={s.headerCount}>
-                  {activeTasks.length} {activeTasks.length === 1 ? "task" : "tasks"}
-                </Text>
-              </View>
+          <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
+            <View style={s.headerContent}>
+              <Text style={s.headerTitle}>{project.name}</Text>
+              <Text style={s.headerCount}>
+                {activeTasks.length} {activeTasks.length === 1 ? "task" : "tasks"}
+              </Text>
+            </View>
+            <View style={s.headerRight}>
+              {showBgTip && (
+                <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
+                  <View style={s.bgTipPressable}>
+                    <Text style={s.bgTipText}>Add a background</Text>
+                    <Pressable onPress={dismissBgTip} hitSlop={10} style={s.bgTipClose}>
+                      <Feather name="x" size={10} color="rgba(255,255,255,0.7)" />
+                    </Pressable>
+                  </View>
+                  <View style={s.bgTipArrow} />
+                </Animated.View>
+              )}
               <Pressable
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -247,17 +258,6 @@ export default function ProjectDetailScreen() {
                 </View>
               </Pressable>
             </View>
-            {showBgTip && (
-              <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
-                <View style={s.bgTipArrow} />
-                <View style={s.bgTipPressable}>
-                  <Text style={s.bgTipText}>Tap here to add a background</Text>
-                  <Pressable onPress={dismissBgTip} hitSlop={10} style={s.bgTipClose}>
-                    <Feather name="x" size={12} color="rgba(255,255,255,0.7)" />
-                  </Pressable>
-                </View>
-              </Animated.View>
-            )}
           </View>
         }
         renderItem={({ item }) => {
@@ -794,49 +794,47 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  bgTipBubble: {
-    position: "absolute",
-    bottom: -42,
-    right: 16,
-    zIndex: 999,
-    elevation: 999,
-  },
-  bgTipPressable: {
-    backgroundColor: "rgba(0,0,0,0.82)",
-    paddingLeft: 14,
-    paddingRight: 8,
-    paddingVertical: 9,
-    borderRadius: 10,
+  headerRight: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    minWidth: 240,
+  },
+  bgTipBubble: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  bgTipPressable: {
+    backgroundColor: "rgba(0,0,0,0.75)",
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingVertical: 7,
+    borderRadius: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   bgTipClose: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
     backgroundColor: "rgba(255,255,255,0.2)",
     alignItems: "center",
     justifyContent: "center",
   },
   bgTipText: {
     color: "#FFFFFF",
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Outfit_500Medium",
-    flexShrink: 0,
   },
   bgTipArrow: {
     width: 0,
     height: 0,
-    alignSelf: "flex-end",
-    marginRight: 16,
-    borderLeftWidth: 6,
-    borderRightWidth: 6,
-    borderBottomWidth: 6,
-    borderLeftColor: "transparent",
-    borderRightColor: "transparent",
-    borderBottomColor: "rgba(0,0,0,0.82)",
+    borderTopWidth: 5,
+    borderBottomWidth: 5,
+    borderLeftWidth: 5,
+    borderTopColor: "transparent",
+    borderBottomColor: "transparent",
+    borderLeftColor: "rgba(0,0,0,0.75)",
   },
   glassCard: {
     marginHorizontal: 16,
