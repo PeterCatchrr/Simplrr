@@ -11,6 +11,7 @@ import {
   Alert,
   LayoutAnimation,
   UIManager,
+  useWindowDimensions,
 } from "react-native";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -268,9 +269,12 @@ function GroupSection({
   );
 }
 
+const FAB_SIZE = 56;
+
 export default function ListsScreen() {
   const { colors, accent, star } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const {
     projects,
     listGroups,
@@ -335,7 +339,7 @@ export default function ListsScreen() {
   }, [tasks]);
 
   const inboxProject = useMemo(
-    () => projects.find((p) => p.name === "Inbox" && !p.groupId),
+    () => projects.find((p) => p.name === "Inbox"),
     [projects]
   );
 
@@ -402,7 +406,7 @@ export default function ListsScreen() {
     const trimmed = newTaskText.trim();
     if (!trimmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const inboxProj = projects.find((p) => p.name === "Inbox" && !p.groupId);
+    const inboxProj = projects.find((p) => p.name === "Inbox");
     await createTask(trimmed, inboxProj ? inboxProj.id : null);
     setNewTaskText("");
     setShowCreateTaskModal(false);
@@ -621,6 +625,7 @@ export default function ListsScreen() {
         style={({ pressed }) => [
           styles.fab,
           {
+            left: screenWidth / 2 - FAB_SIZE / 2 + 20,
             bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 72,
             transform: [{ scale: pressed ? 0.92 : 1 }],
             opacity: pressed ? 0.85 : 1,
@@ -637,7 +642,7 @@ export default function ListsScreen() {
         onRequestClose={() => setShowFabMenu(false)}
       >
         <Pressable style={styles.fabMenuOverlay} onPress={() => setShowFabMenu(false)}>
-          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 136 }]}>
+          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, left: screenWidth / 2 - 140, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 136 }]}>
             <Pressable
               style={styles.fabMenuItem}
               onPress={() => {
@@ -1382,10 +1387,9 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: "absolute",
-    right: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: FAB_SIZE,
+    height: FAB_SIZE,
+    borderRadius: FAB_SIZE / 2,
     backgroundColor: "#0760FB",
     alignItems: "center",
     justifyContent: "center",
@@ -1402,7 +1406,6 @@ const styles = StyleSheet.create({
   },
   fabMenuSheet: {
     position: "absolute",
-    right: 16,
     borderRadius: 20,
     padding: 6,
     width: 280,
