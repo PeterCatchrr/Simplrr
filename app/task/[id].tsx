@@ -337,11 +337,11 @@ export default function TaskDetailScreen() {
             multiline
           />
 
-          <Pressable onPress={handleToggleImportant} hitSlop={8} style={styles.starButton}>
+          <Pressable onPress={handleToggleFocus} hitSlop={8} style={styles.starButton}>
             <Ionicons
-              name={task.isImportant ? "star" : "star-outline"}
+              name={task.isFocus ? "star" : "star-outline"}
               size={24}
-              color={task.isImportant ? star : colors.textSecondary}
+              color={task.isFocus ? star : colors.textSecondary}
             />
           </Pressable>
         </View>
