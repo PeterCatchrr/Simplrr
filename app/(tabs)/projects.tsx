@@ -22,6 +22,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import { Project, ListGroup } from "@/types";
+import { DraggableFab } from "@/components/DraggableFab";
 
 if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -620,20 +621,10 @@ export default function ListsScreen() {
         </View>
       </ScrollView>
 
-      <Pressable
+      <DraggableFab
         onPress={handleFabPress}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            left: screenWidth / 2 - FAB_SIZE / 2 + 50,
-            bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 72,
-            transform: [{ scale: pressed ? 0.92 : 1 }],
-            opacity: pressed ? 0.85 : 1,
-          },
-        ]}
-      >
-        <Ionicons name="add" size={28} color="#FFFFFF" />
-      </Pressable>
+        bottomOffset={(Platform.OS === "web" ? 84 : insets.bottom) + 72}
+      />
 
       <Modal
         visible={showFabMenu}

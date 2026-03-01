@@ -28,6 +28,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { ScreenBackground } from "@/components/ScreenBackground";
 import WalkthroughOverlay, { useWalkthrough, FabTooltip } from "@/components/WalkthroughOverlay";
 import { Task } from "@/types";
+import { DraggableFab } from "@/components/DraggableFab";
 
 const FOCUS_MODE_KEY = "@simplrr_focus_mode";
 const PRIORITY_DATE_KEY = "@simplrr_priority_date";
@@ -530,12 +531,10 @@ export default function TodayScreen() {
       )}
 
       {!focusModeOn && (
-        <Pressable
+        <DraggableFab
           onPress={handleFabPress}
-          style={[styles.fab, { bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 72 }]}
-        >
-          <Ionicons name="add" size={28} color="#FFFFFF" />
-        </Pressable>
+          bottomOffset={(Platform.OS === "web" ? 84 : insets.bottom) + 72}
+        />
       )}
 
       <Modal
