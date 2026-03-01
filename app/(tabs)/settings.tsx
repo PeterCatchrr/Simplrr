@@ -32,12 +32,16 @@ function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FF5
   thumbColorOn?: string;
   isDark: boolean;
 }) {
-  const offset = useSharedValue(value ? 20 : 0);
+  const TRACK_W = 42;
+  const TRACK_H = 24;
+  const THUMB_SIZE = 20;
+  const TRAVEL = TRACK_W - THUMB_SIZE - 4;
+  const offset = useSharedValue(value ? TRAVEL : 0);
   const trackBg = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {
-    offset.value = withSpring(value ? 20 : 0, { damping: 15, stiffness: 200 });
-    trackBg.value = withTiming(value ? 1 : 0, { duration: 200 });
+    offset.value = withSpring(value ? TRAVEL : 0, { damping: 18, stiffness: 220 });
+    trackBg.value = withTiming(value ? 1 : 0, { duration: 180 });
   }, [value]);
 
   const thumbStyle = useAnimatedStyle(() => ({
@@ -45,40 +49,28 @@ function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FF5
   }));
 
   const offColor = isDark ? "#3A3A3C" : "#D1D1D6";
-  const trackStyle = useAnimatedStyle(() => {
-    return {
-      backgroundColor: interpolateColor(trackBg.value, [0, 1], [offColor, trackColorOn]),
-    };
-  });
+  const trackStyle = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(trackBg.value, [0, 1], [offColor, trackColorOn]),
+  }));
 
   return (
     <Pressable onPress={() => onValueChange(!value)} hitSlop={8}>
-      <Animated.View style={[switchStyles.track, trackStyle]}>
-        <Animated.View style={[switchStyles.thumb, thumbStyle, { backgroundColor: value ? thumbColorOn : "#fff" }]} />
+      <Animated.View style={[{ width: TRACK_W, height: TRACK_H, borderRadius: TRACK_H / 2, padding: 2, justifyContent: "center" }, trackStyle]}>
+        <Animated.View style={[{
+          width: THUMB_SIZE,
+          height: THUMB_SIZE,
+          borderRadius: THUMB_SIZE / 2,
+          backgroundColor: value ? thumbColorOn : "#fff",
+          shadowColor: "#000",
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.15,
+          shadowRadius: 1.5,
+          elevation: 2,
+        }, thumbStyle]} />
       </Animated.View>
     </Pressable>
   );
 }
-
-const switchStyles = StyleSheet.create({
-  track: {
-    width: 51,
-    height: 31,
-    borderRadius: 16,
-    padding: 2,
-    justifyContent: "center",
-  },
-  thumb: {
-    width: 27,
-    height: 27,
-    borderRadius: 14,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2.5,
-    elevation: 3,
-  },
-});
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
