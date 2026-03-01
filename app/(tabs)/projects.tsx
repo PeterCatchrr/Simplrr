@@ -1008,18 +1008,18 @@ const styles = StyleSheet.create({
   },
   smartListsSection: {
     paddingHorizontal: 20,
-    gap: 2,
+    gap: 0,
   },
   smartListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    gap: 12,
+    paddingVertical: 6,
+    gap: 10,
   },
   smartListIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
     shadowOffset: { width: 0, height: 1 },
@@ -1028,19 +1028,19 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   smartListLabel: {
-    fontSize: 15.5,
+    fontSize: 15,
     fontFamily: "Outfit_500Medium",
     letterSpacing: -0.3,
   },
   smartListCount: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: 20,
-    marginVertical: 12,
+    marginVertical: 8,
   },
   userListsSection: {
     paddingHorizontal: 20,
@@ -1050,14 +1050,14 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
     letterSpacing: 1.2,
-    marginBottom: 4,
-    marginTop: 4,
+    marginBottom: 2,
+    marginTop: 2,
   },
   userListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    gap: 12,
+    paddingVertical: 6,
+    gap: 10,
   },
   colorDot: {
     width: 11,
@@ -1085,7 +1085,7 @@ const styles = StyleSheet.create({
   groupHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 6,
     gap: 8,
   },
   groupName: {
