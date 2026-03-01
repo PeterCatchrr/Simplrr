@@ -12,37 +12,55 @@ const BG_IMAGES: Record<string, any> = {
   pinstripe: require("@/assets/images/bg-pinstripe.jpg"),
 };
 
+export const BG_SOLID_COLORS: Record<string, { light: string; dark: string }> = {
+  "pale-blue": { light: "#EBF2FC", dark: "#1A2233" },
+  "pale-green": { light: "#EDF7F0", dark: "#1A2B1E" },
+  "pale-pink": { light: "#FCF0F2", dark: "#2B1A20" },
+};
+
 export const APP_BG_OPTIONS = [
+  { key: "mountain", label: "Mountain" },
   { key: "snow", label: "Snow" },
   { key: "forest", label: "Forest" },
-  { key: "mountain", label: "Mountain" },
   { key: "aerial", label: "Aerial" },
   { key: "cirques", label: "Cirques" },
   { key: "pinstripe", label: "Pinstripe" },
+  { key: "pale-blue", label: "Blue" },
+  { key: "pale-green", label: "Green" },
+  { key: "pale-pink", label: "Pink" },
   { key: "none", label: "None" },
 ];
 
+export function isSolidBg(key: string): boolean {
+  return key in BG_SOLID_COLORS;
+}
+
 export function getAppBgImage(key: string | null | undefined) {
-  if (!key || key === "none") return BG_IMAGES.snow;
-  return BG_IMAGES[key] || BG_IMAGES.snow;
+  if (!key || key === "none") return BG_IMAGES.mountain;
+  return BG_IMAGES[key] || BG_IMAGES.mountain;
 }
 
 export function ScreenBackground({ children }: { children: React.ReactNode }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { getSetting, settingsVersion } = useData();
-  const [bgKey, setBgKey] = React.useState<string>("snow");
+  const [bgKey, setBgKey] = React.useState<string>("mountain");
 
   React.useEffect(() => {
     getSetting("appBackground").then((v) => {
       if (v) setBgKey(v);
-      else setBgKey("snow");
+      else setBgKey("mountain");
     });
   }, [getSetting, settingsVersion]);
 
-  const showImage = bgKey !== "none";
+  const solidColor = BG_SOLID_COLORS[bgKey];
+  const showImage = !solidColor && bgKey !== "none";
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, {
+      backgroundColor: solidColor
+        ? (isDark ? solidColor.dark : solidColor.light)
+        : colors.background,
+    }]}>
       {showImage && (
         <Image source={getAppBgImage(bgKey)} style={styles.bgImage} resizeMode="cover" />
       )}

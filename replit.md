@@ -34,11 +34,18 @@ The app stores all data locally via AsyncStorage. No authentication or cloud syn
 - **Light bg**: `#FFFFFF`, surface `#F5F6FA`, surfaceSecondary `#E9ECF2`
 - **Dark bg**: `#000000`, surface `#1C1C1E`, surfaceSecondary `#2C2C2E`
 
-### Font
-Outfit (Google Fonts) — Regular 400, Medium 500, SemiBold 600, Bold 700. Loaded via `@expo-google-fonts/outfit`.
+### Font System (3 tiers + button)
+Outfit (Google Fonts) loaded via `@expo-google-fonts/outfit`.
+1. **Heading** — `Outfit_700Bold` — page titles (22-32pt), section labels (11pt uppercase, letterSpacing 1.2, opacity 0.4-0.5), modal titles (17-18pt)
+2. **Body** — `Outfit_500Medium` — list/row labels (15pt), button labels, interactive text
+3. **Caption** — `Outfit_400Regular` — task titles (15pt), counts, dates, meta, subtitles, input text (12-14pt)
+4. **Button** — `Outfit_600SemiBold` — ONLY for action button text (15-16pt)
 
 ### Design Language
 Clean, minimal, generous padding, large bold headings (Outfit Bold), rounded corners (14-16px), blue FABs, white cards on light gray backgrounds, strategic yellow for stars, purple for secondary accents.
+
+### Background System
+Default background: `mountain`. Options: 6 photo backgrounds (mountain, snow, forest, aerial, cirques, pinstripe) + 3 subtle solid colors (pale-blue, pale-green, pale-pink) + none. Managed via `ScreenBackground` component and `appBackground` setting.
 
 ### Mental Clarity Design Rules
 - No red urgency colors (overdue dates use muted textSecondary instead)

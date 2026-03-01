@@ -845,9 +845,10 @@ const styles = StyleSheet.create({
   titleInput: {
     flex: 1,
     fontSize: 22,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_700Bold",
     lineHeight: 28,
     paddingVertical: 0,
+    letterSpacing: -0.3,
   },
   starButton: {
     paddingTop: 4,
@@ -993,10 +994,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   notesLabel: {
-    fontSize: 13,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
+    opacity: 0.4,
   },
   notesSaveBtn: {
     fontSize: 15,
@@ -1049,7 +1051,8 @@ const styles = StyleSheet.create({
   },
   pickerTitle: {
     fontSize: 17,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.3,
   },
   pickerAction: {
     fontSize: 16,

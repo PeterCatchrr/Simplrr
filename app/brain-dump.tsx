@@ -271,7 +271,7 @@ const s = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     gap: 12,
   },
   checkbox: {
@@ -284,9 +284,10 @@ const s = StyleSheet.create({
   },
   taskTitle: {
     flex: 1,
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
     lineHeight: 22,
+    letterSpacing: -0.2,
   },
   moveButton: {
     padding: 4,
@@ -301,9 +302,10 @@ const s = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: "Outfit_600SemiBold",
     marginTop: 12,
+    letterSpacing: -0.3,
   },
   emptySubtitle: {
     fontSize: 14,

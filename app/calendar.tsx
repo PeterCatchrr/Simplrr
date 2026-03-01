@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   },
   todayBtnText: {
     fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_500Medium",
   },
   weekRow: {
     flexDirection: "row",
@@ -302,9 +302,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   weekLabel: {
-    fontSize: 12,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
+    letterSpacing: 0.5,
+    opacity: 0.5,
   },
   calendarGrid: {
     flexDirection: "row",
@@ -345,7 +347,8 @@ const styles = StyleSheet.create({
   },
   selectedDateLabel: {
     fontSize: 17,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.3,
   },
   taskCountLabel: {
     fontSize: 13,
@@ -364,7 +367,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingVertical: 14,
+    paddingVertical: 10,
     gap: 12,
   },
   taskCheck: {
@@ -379,8 +382,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   taskTitle: {
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
+    letterSpacing: -0.2,
   },
   taskProject: {
     fontSize: 12,

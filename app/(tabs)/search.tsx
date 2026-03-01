@@ -207,10 +207,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: "Outfit_600SemiBold",
     marginTop: 12,
     textAlign: "center",
+    letterSpacing: -0.3,
   },
   emptySubtitle: {
     fontSize: 14,
@@ -223,16 +224,17 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
+    opacity: 0.4,
   },
   resultRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     gap: 12,
   },
   resultCheck: {
@@ -247,8 +249,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   resultTitle: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.2,
   },
   resultMeta: {
     fontSize: 12,

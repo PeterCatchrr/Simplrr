@@ -20,7 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, FadeIn } from "react-native-reanimated";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
-import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage } from "@/components/ScreenBackground";
+import { ScreenBackground, APP_BG_OPTIONS, getAppBgImage, isSolidBg, BG_SOLID_COLORS } from "@/components/ScreenBackground";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -32,7 +32,7 @@ export default function ProfileScreen() {
   const [completionHaptics, setCompletionHaptics] = useState(true);
   const [showUpcoming, setShowUpcoming] = useState(true);
   const [showLogbook, setShowLogbook] = useState(false);
-  const [appBg, setAppBg] = useState("snow");
+  const [appBg, setAppBg] = useState("mountain");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
 
@@ -242,6 +242,19 @@ export default function ProfileScreen() {
                   >
                     <Feather name="slash" size={18} color={colors.textSecondary} />
                   </View>
+                ) : isSolidBg(opt.key) ? (
+                  <View
+                    style={[
+                      styles.bgThumb,
+                      {
+                        backgroundColor: isDark
+                          ? BG_SOLID_COLORS[opt.key].dark
+                          : BG_SOLID_COLORS[opt.key].light,
+                        borderColor: colors.border,
+                      },
+                      appBg === opt.key && { borderColor: accent, borderWidth: 2.5 },
+                    ]}
+                  />
                 ) : (
                   <Image
                     source={getAppBgImage(opt.key)}

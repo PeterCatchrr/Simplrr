@@ -286,10 +286,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 17,
     fontFamily: "Outfit_600SemiBold",
     marginTop: 12,
     textAlign: "center",
+    letterSpacing: -0.3,
   },
   emptySubtitle: {
     fontSize: 14,
@@ -302,16 +303,17 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   sectionTitle: {
-    fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.5,
+    letterSpacing: 1.2,
+    opacity: 0.4,
   },
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 10,
     gap: 12,
   },
   checkbox: {
@@ -324,9 +326,10 @@ const styles = StyleSheet.create({
   },
   taskContent: { flex: 1 },
   taskTitle: {
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
     lineHeight: 22,
+    letterSpacing: -0.2,
   },
   taskMeta: {
     flexDirection: "row",
