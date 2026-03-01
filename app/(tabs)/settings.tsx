@@ -25,7 +25,7 @@ import { deleteAccount, clearSyncEmail } from "@/lib/sync";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#E07066", isDark }: {
+function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FFFFFF", isDark }: {
   value: boolean;
   onValueChange: (v: boolean) => void;
   trackColorOn: string;
