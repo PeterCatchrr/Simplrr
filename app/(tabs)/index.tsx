@@ -25,7 +25,7 @@ import { InspirationCard } from "@/components/InspirationCard";
 import { TaskRow } from "@/components/TaskRow";
 import { EmptyState } from "@/components/EmptyState";
 import { ScreenBackground } from "@/components/ScreenBackground";
-import WalkthroughOverlay, { useWalkthrough } from "@/components/WalkthroughOverlay";
+import WalkthroughOverlay, { useWalkthrough, FabTooltip } from "@/components/WalkthroughOverlay";
 import { Task } from "@/types";
 
 const FOCUS_MODE_KEY = "@simplrr_focus_mode";
@@ -54,6 +54,7 @@ export default function TodayScreen() {
   } = useData();
 
   const { showWalkthrough, dismiss: dismissWalkthrough } = useWalkthrough();
+  const [showFabTooltip, setShowFabTooltip] = useState(false);
   const [showFabMenu, setShowFabMenu] = useState(false);
   const [showAddTaskModal, setShowAddTaskModal] = useState(false);
   const [showAddListModal, setShowAddListModal] = useState(false);
@@ -816,7 +817,22 @@ export default function TodayScreen() {
       </Modal>
 
       {showWalkthrough && (
-        <WalkthroughOverlay onDismiss={dismissWalkthrough} onLoadDemoData={resetAllData} />
+        <WalkthroughOverlay
+          onDismiss={(choseCleanBoard) => {
+            dismissWalkthrough();
+            if (choseCleanBoard) {
+              setShowFabTooltip(true);
+            }
+          }}
+          onLoadDemoData={resetAllData}
+        />
+      )}
+
+      {showFabTooltip && !focusModeOn && (
+        <FabTooltip
+          bottomOffset={(Platform.OS === "web" ? 84 : insets.bottom) + 16}
+          onDismiss={() => setShowFabTooltip(false)}
+        />
       )}
     </ScreenBackground>
   );

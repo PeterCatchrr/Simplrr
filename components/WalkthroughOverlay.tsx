@@ -84,7 +84,7 @@ export default function WalkthroughOverlay({
   onDismiss,
   onLoadDemoData,
 }: {
-  onDismiss: () => void;
+  onDismiss: (choseCleanBoard: boolean) => void;
   onLoadDemoData: () => Promise<void>;
 }) {
   const { colors, isDark } = useTheme();
@@ -152,7 +152,7 @@ export default function WalkthroughOverlay({
       if (step < STEPS.length - 1) {
         setStep((s) => s + 1);
       } else {
-        onDismiss();
+        onDismiss(false);
       }
     });
   };
@@ -164,21 +164,21 @@ export default function WalkthroughOverlay({
     setLoading(true);
     await onLoadDemoData();
     setLoading(false);
-    animateOut(() => onDismiss());
+    animateOut(() => onDismiss(false));
   };
 
   const handleCleanBoard = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    animateOut(() => onDismiss());
+    animateOut(() => onDismiss(true));
   };
 
   const handleSkip = () => {
     if (Platform.OS !== "web") {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
-    onDismiss();
+    onDismiss(false);
   };
 
   const spin = iconRotate.interpolate({
@@ -281,6 +281,117 @@ export default function WalkthroughOverlay({
     </View>
   );
 }
+
+export function FabTooltip({
+  bottomOffset,
+  onDismiss,
+}: {
+  bottomOffset: number;
+  onDismiss: () => void;
+}) {
+  const { colors, isDark } = useTheme();
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const bounceAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 400,
+      useNativeDriver: true,
+    }).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.15, duration: 800, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 800, useNativeDriver: true }),
+      ])
+    ).start();
+
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(bounceAnim, { toValue: -6, duration: 600, useNativeDriver: true }),
+        Animated.timing(bounceAnim, { toValue: 0, duration: 600, useNativeDriver: true }),
+      ])
+    ).start();
+
+    const timer = setTimeout(() => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }).start(() => onDismiss());
+    }, 5000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  const tooltipBottom = bottomOffset + 66;
+
+  return (
+    <Pressable style={tooltipStyles.overlay} onPress={onDismiss}>
+      <Animated.View
+        style={[
+          tooltipStyles.pulseRing,
+          {
+            bottom: bottomOffset + 2,
+            opacity: fadeAnim,
+            transform: [{ scale: pulseAnim }],
+          },
+        ]}
+      />
+      <Animated.View
+        style={[
+          tooltipStyles.tooltip,
+          {
+            bottom: tooltipBottom,
+            backgroundColor: isDark ? "rgba(30,30,30,0.95)" : "rgba(255,255,255,0.95)",
+            opacity: fadeAnim,
+            transform: [{ translateY: bounceAnim }],
+          },
+        ]}
+      >
+        <Text style={[tooltipStyles.tooltipText, { color: colors.text }]}>Start here</Text>
+        <Ionicons name="arrow-down" size={16} color={Colors.accent} />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+const tooltipStyles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9998,
+  },
+  pulseRing: {
+    position: "absolute",
+    right: 14,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 2.5,
+    borderColor: Colors.accent,
+  },
+  tooltip: {
+    position: "absolute",
+    right: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 8,
+  },
+  tooltipText: {
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
+  },
+});
 
 const styles = StyleSheet.create({
   overlay: {
