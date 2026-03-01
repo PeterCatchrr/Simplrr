@@ -61,7 +61,8 @@ export function useWalkthrough() {
   useEffect(() => {
     (async () => {
       const done = await AsyncStorage.getItem(STORAGE_KEY);
-      if (!done) {
+      const syncEmail = await AsyncStorage.getItem("@simplrr_sync_email");
+      if (!done && !syncEmail) {
         setShowWalkthrough(true);
       }
     })();

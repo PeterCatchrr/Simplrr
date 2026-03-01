@@ -401,6 +401,7 @@ export default function OnboardingScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               autoComplete="email"
+              textContentType="emailAddress"
               returnKeyType="next"
             />
 
@@ -420,6 +421,8 @@ export default function OnboardingScreen() {
               value={userPassword}
               onChangeText={setUserPassword}
               secureTextEntry
+              autoComplete="password"
+              textContentType="password"
               returnKeyType={isSignIn ? "done" : "next"}
             />
 
