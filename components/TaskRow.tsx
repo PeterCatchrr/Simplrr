@@ -290,18 +290,18 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
-    paddingLeft: 18,
+    paddingVertical: 8,
+    paddingLeft: 16,
     paddingRight: 4,
   },
   checkButton: {
-    marginRight: 14,
+    marginRight: 12,
   },
   checkbox: {
-    width: 23,
-    height: 23,
-    borderRadius: 11.5,
-    borderWidth: 1.6,
+    width: 21,
+    height: 21,
+    borderRadius: 10.5,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -309,9 +309,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
-    lineHeight: 22,
+    lineHeight: 20,
     letterSpacing: -0.2,
   },
   meta: {
@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   focusButton: {
-    padding: 12,
+    padding: 8,
   },
   priorityDot: {
     width: 5,
@@ -339,6 +339,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   deleteButton: {
-    padding: 12,
+    padding: 8,
   },
 });

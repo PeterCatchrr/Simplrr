@@ -11,14 +11,14 @@ import Colors from "@/constants/colors";
 
 function NativeTabLayout() {
   return (
-    <NativeTabs>
-      <NativeTabs.Trigger name="index">
-        <Icon sf={{ default: "star", selected: "star.fill" }} md="today" />
-        <Label>Today</Label>
-      </NativeTabs.Trigger>
+    <NativeTabs initialRouteName="projects">
       <NativeTabs.Trigger name="projects">
         <Icon sf={{ default: "list.bullet", selected: "list.bullet" }} md="list" />
         <Label>Lists</Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="index">
+        <Icon sf={{ default: "star", selected: "star.fill" }} md="today" />
+        <Label>Today</Label>
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} md="person" />
@@ -71,6 +71,7 @@ function ClassicTabLayout() {
 
   return (
     <Tabs
+      initialRouteName="projects"
       screenOptions={{
         tabBarActiveTintColor: Colors.accent,
         tabBarInactiveTintColor: colors.tabIconDefault,
@@ -101,22 +102,22 @@ function ClassicTabLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
-        options={{
-          title: "Today",
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <Ionicons name={focused ? "star" : "star-outline"} size={size} color={focused ? Colors.light.star : color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="projects"
         options={{
           title: "Lists",
           headerShown: false,
           tabBarIcon: ({ color, focused, size }) => (
             <Ionicons name={focused ? "list" : "list-outline"} size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Today",
+          headerShown: false,
+          tabBarIcon: ({ color, focused, size }) => (
+            <Ionicons name={focused ? "star" : "star-outline"} size={size} color={focused ? Colors.light.star : color} />
           ),
         }}
       />

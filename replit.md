@@ -59,11 +59,11 @@ Default background: `mountain`. Options: 6 photo backgrounds (mountain, snow, fo
 
 ## Navigation & Routes
 
-### Tab Bar (3 visible tabs)
+### Tab Bar (3 visible tabs — Lists is default landing tab)
 | Tab | File | Icon |
 |---|---|---|
+| Lists | `app/(tabs)/projects.tsx` | list (default/initial) |
 | Today | `app/(tabs)/index.tsx` | star (yellow when active) |
-| Lists | `app/(tabs)/projects.tsx` | list |
 | Profile | `app/(tabs)/settings.tsx` | person-circle |
 
 Search is hidden from the tab bar (`href: null`). Accessed via "Quick Find" bar at top of Lists screen, which navigates to `app/(tabs)/search.tsx`.
