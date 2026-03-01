@@ -149,7 +149,7 @@ export default function OnboardingScreen() {
         if (Platform.OS !== "web") {
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         }
-        await AsyncStorage.removeItem("@simplrr_walkthrough_done");
+        await AsyncStorage.setItem("@simplrr_walkthrough_done", "true");
         router.replace("/(tabs)");
       } catch (err: any) {
         Alert.alert("Sign In Failed", err.message || "Could not sign in. Please check your credentials.");
@@ -206,7 +206,7 @@ export default function OnboardingScreen() {
             ...result.profile,
             hasCompletedOnboarding: true,
           });
-          await AsyncStorage.removeItem("@simplrr_walkthrough_done");
+          await AsyncStorage.setItem("@simplrr_walkthrough_done", "true");
           setAuthLoading(false);
           router.replace("/(tabs)");
           return;
