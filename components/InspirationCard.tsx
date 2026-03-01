@@ -35,7 +35,7 @@ export function InspirationCard() {
   return (
     <View style={[styles.card, {
       backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.9)",
-      borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)",
+      borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)",
       shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.06)",
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 1,
@@ -62,8 +62,8 @@ export function InspirationCard() {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
-    padding: 14,
+    borderRadius: 16,
+    padding: 16,
     marginHorizontal: 16,
     marginTop: 8,
     borderWidth: StyleSheet.hairlineWidth,
@@ -75,9 +75,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   iconDot: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
     fontFamily: "Outfit_400Regular",
     fontStyle: "italic",
     letterSpacing: -0.15,

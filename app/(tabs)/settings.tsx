@@ -188,7 +188,7 @@ export default function ProfileScreen() {
             </View>
           )}
           <View style={[styles.editBadge, { backgroundColor: accent }]}>
-            <Feather name="camera" size={11} color="#fff" />
+            <Feather name="camera" size={12} color="#fff" />
           </View>
         </AnimatedPressable>
         <Text style={[styles.profileName, { color: colors.text }]}>
@@ -532,15 +532,15 @@ const styles = StyleSheet.create({
   },
   avatarContainer: { position: "relative", marginBottom: 12 },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     borderWidth: 2.5,
   },
   avatarPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2.5,
@@ -549,16 +549,16 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 1,
     right: 1,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2.5,
     borderColor: "#fff",
   },
   profileName: {
-    fontSize: 22,
+    fontSize: 24,
     fontFamily: "Outfit_700Bold",
     letterSpacing: -0.3,
   },
@@ -569,8 +569,8 @@ const styles = StyleSheet.create({
   },
   section: {
     marginHorizontal: 16,
-    borderRadius: 14,
-    marginBottom: 14,
+    borderRadius: 16,
+    marginBottom: 16,
     overflow: "hidden",
   },
   sectionTitle: {
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1.2,
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 12,
     paddingBottom: 2,
   },
   settingRow: {
@@ -605,9 +605,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   iconContainer: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: "center",
-    paddingVertical: 32,
+    paddingVertical: 40,
     gap: 3,
   },
   footerText: {
@@ -664,16 +664,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   modalSheet: {
-    borderRadius: 24,
-    padding: 28,
+    borderRadius: 28,
+    padding: 32,
     width: "84%",
-    maxWidth: 340,
+    maxWidth: 360,
     alignItems: "center",
   },
   modalIconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
@@ -694,7 +694,7 @@ const styles = StyleSheet.create({
   modalPrimaryButton: {
     width: "100%",
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: "center",
     marginBottom: 10,
   },
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
   modalSecondaryButton: {
     width: "100%",
     paddingVertical: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: "center",
   },
   modalSecondaryButtonText: {

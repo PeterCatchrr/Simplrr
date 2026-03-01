@@ -75,6 +75,7 @@ export default function TodayScreen() {
   const [currentStaleIndex, setCurrentStaleIndex] = useState(0);
   const [showCalmCompletion, setShowCalmCompletion] = useState(false);
   const calmFadeAnim = useRef(new Animated.Value(0)).current;
+  const calmScaleAnim = useRef(new Animated.Value(0.8)).current;
   const prevFocusCountRef = useRef(0);
   const calmTriggeredRef = useRef(false);
 
@@ -187,11 +188,20 @@ export default function TodayScreen() {
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
-    Animated.timing(calmFadeAnim, {
-      toValue: 1,
-      duration: 800,
-      useNativeDriver: true,
-    }).start();
+    calmScaleAnim.setValue(0.8);
+    Animated.parallel([
+      Animated.timing(calmFadeAnim, {
+        toValue: 1,
+        duration: 800,
+        useNativeDriver: true,
+      }),
+      Animated.spring(calmScaleAnim, {
+        toValue: 1,
+        damping: 12,
+        stiffness: 150,
+        useNativeDriver: true,
+      }),
+    ]).start();
 
     setTimeout(() => {
       Animated.timing(calmFadeAnim, {
@@ -439,6 +449,11 @@ export default function TodayScreen() {
                         borderColor: focusModeOn
                           ? (isDark ? "rgba(52,199,89,0.25)" : "rgba(52,199,89,0.18)")
                           : (isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)"),
+                        shadowColor: focusModeOn ? "#34C759" : "transparent",
+                        shadowOffset: { width: 0, height: 2 },
+                        shadowOpacity: focusModeOn ? 0.2 : 0,
+                        shadowRadius: 6,
+                        elevation: focusModeOn ? 3 : 0,
                       },
                     ]}
                     hitSlop={10}
@@ -492,7 +507,7 @@ export default function TodayScreen() {
           ]}
           pointerEvents="none"
         >
-          <View style={[styles.calmCompletionInner, { backgroundColor: isDark ? "rgba(20,20,22,0.96)" : "rgba(255,255,255,0.98)" }]}>
+          <Animated.View style={[styles.calmCompletionInner, { backgroundColor: isDark ? "rgba(20,20,22,0.96)" : "rgba(255,255,255,0.98)", transform: [{ scale: calmScaleAnim }] }]}>
             <View style={styles.calmCheckCircle}>
               <Feather name="check" size={30} color="#FFFFFF" />
             </View>
@@ -502,7 +517,7 @@ export default function TodayScreen() {
             <Text style={[styles.calmCompletionText, { color: colors.textSecondary }]}>
               You've completed today's priorities.
             </Text>
-          </View>
+          </Animated.View>
         </Animated.View>
       )}
 
@@ -904,8 +919,8 @@ const styles = StyleSheet.create({
     marginRight: 10,
     shadowColor: "#FFC734",
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
+    shadowOpacity: 0.6,
+    shadowRadius: 10,
   },
   pageTitle: {
     fontSize: 34,
@@ -914,7 +929,7 @@ const styles = StyleSheet.create({
   },
   dateText: {
     fontSize: 15,
-    fontFamily: "Outfit_400Regular",
+    fontFamily: "Outfit_500Medium",
     marginTop: 4,
     marginLeft: 44,
     letterSpacing: 0.3,
@@ -924,7 +939,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 24,
     gap: 7,
     marginTop: 4,
     borderWidth: 1,
@@ -965,7 +980,7 @@ const styles = StyleSheet.create({
   glassSection: {
     marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: "hidden",
     paddingTop: 10,
     paddingBottom: 8,
@@ -1014,7 +1029,7 @@ const styles = StyleSheet.create({
   fabMenuSheet: {
     position: "absolute",
     right: 16,
-    borderRadius: 16,
+    borderRadius: 20,
     padding: 8,
     width: 280,
     shadowColor: "#000",
@@ -1063,8 +1078,8 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   modalContent: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: 20,
     paddingBottom: 40,
   },
@@ -1149,9 +1164,14 @@ const styles = StyleSheet.create({
   ritualContent: {
     width: "100%",
     maxWidth: 400,
-    borderRadius: 20,
+    borderRadius: 24,
     padding: 24,
     maxHeight: "70%",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.2,
+    shadowRadius: 28,
+    elevation: 16,
   },
   ritualHeader: {
     marginBottom: 20,
@@ -1213,8 +1233,8 @@ const styles = StyleSheet.create({
   declutterContent: {
     width: "100%",
     maxWidth: 360,
-    borderRadius: 20,
-    padding: 28,
+    borderRadius: 24,
+    padding: 32,
     alignItems: "center",
   },
   declutterQuestion: {
@@ -1272,17 +1292,17 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   calmCheckCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     backgroundColor: "#34C759",
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 24,
     shadowColor: "#34C759",
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.5,
+    shadowRadius: 18,
   },
   calmCompletionTitle: {
     fontSize: 24,

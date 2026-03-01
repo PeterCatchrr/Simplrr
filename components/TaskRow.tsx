@@ -41,6 +41,7 @@ export function TaskRow({
   const router = useRouter();
   const translateX = useRef(new Animated.Value(0)).current;
   const checkScale = useRef(new Animated.Value(1)).current;
+  const rowScale = useRef(new Animated.Value(1)).current;
   const isCompleted = !!task.completedAt;
 
   const panResponder = useRef(
@@ -56,8 +57,8 @@ export function TaskRow({
           onComplete(task.id);
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 26,
-            stiffness: 180,
+            damping: 22,
+            stiffness: 200,
             mass: 0.8,
             useNativeDriver: true,
           }).start();
@@ -72,16 +73,16 @@ export function TaskRow({
           ]);
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 26,
-            stiffness: 180,
+            damping: 22,
+            stiffness: 200,
             mass: 0.8,
             useNativeDriver: true,
           }).start();
         } else {
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 26,
-            stiffness: 180,
+            damping: 22,
+            stiffness: 200,
             mass: 0.8,
             useNativeDriver: true,
           }).start();
@@ -94,23 +95,33 @@ export function TaskRow({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Animated.sequence([
       Animated.spring(checkScale, {
-        toValue: 0.7,
-        damping: 12,
-        stiffness: 500,
-        mass: 0.6,
-        useNativeDriver: true,
-      }),
-      Animated.spring(checkScale, {
-        toValue: 1.15,
-        damping: 8,
-        stiffness: 300,
-        mass: 0.6,
+        toValue: 0.75,
+        damping: 14,
+        stiffness: 400,
+        mass: 0.5,
         useNativeDriver: true,
       }),
       Animated.spring(checkScale, {
         toValue: 1,
-        damping: 14,
+        damping: 10,
         stiffness: 250,
+        mass: 0.5,
+        useNativeDriver: true,
+      }),
+    ]).start();
+    Animated.sequence([
+      Animated.spring(rowScale, {
+        toValue: 0.98,
+        damping: 16,
+        stiffness: 300,
+        mass: 0.5,
+        useNativeDriver: true,
+      }),
+      Animated.spring(rowScale, {
+        toValue: 1,
+        damping: 12,
+        stiffness: 200,
+        mass: 0.5,
         useNativeDriver: true,
       }),
     ]).start();
@@ -137,7 +148,7 @@ export function TaskRow({
   };
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, { transform: [{ scale: rowScale }] }]}>
       <View style={[styles.swipeBackground, { backgroundColor: colors.success }]}>
         <Ionicons name="checkmark" size={22} color="#fff" style={styles.swipeIconLeft} />
       </View>
@@ -158,7 +169,7 @@ export function TaskRow({
           <Pressable
             onPress={handleCheckPress}
             style={styles.checkButton}
-            hitSlop={14}
+            hitSlop={16}
           >
             <Animated.View
               style={[
@@ -235,7 +246,7 @@ export function TaskRow({
               onToggleFocus(task.id);
             }}
             style={styles.focusButton}
-            hitSlop={12}
+            hitSlop={16}
           >
             <Ionicons
               name={task.isFocus ? "star" : "star-outline"}
@@ -250,12 +261,12 @@ export function TaskRow({
             onDelete(task.id);
           }}
           style={styles.deleteButton}
-          hitSlop={12}
+          hitSlop={16}
         >
           <Feather name="x" size={17} color={isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)"} />
         </Pressable>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -317,7 +328,7 @@ const styles = StyleSheet.create({
   meta: {
     flexDirection: "row",
     marginTop: 3,
-    gap: 10,
+    gap: 12,
   },
   metaItem: {
     flexDirection: "row",

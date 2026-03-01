@@ -21,7 +21,7 @@ export function EmptyState({ icon, title, subtitle }: EmptyStateProps) {
         shadowRadius: 8,
         elevation: 2,
       }]}>
-        <Feather name={icon} size={22} color={isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.22)"} />
+        <Feather name={icon} size={24} color={isDark ? "rgba(255,255,255,0.3)" : "rgba(0,0,0,0.22)"} />
       </View>
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       {subtitle && (
@@ -35,14 +35,14 @@ const styles = StyleSheet.create({
   container: {
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 48,
+    paddingVertical: 56,
     paddingHorizontal: 40,
-    gap: 6,
+    gap: 8,
   },
   iconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
@@ -59,6 +59,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 19,
     letterSpacing: -0.1,
-    maxWidth: 240,
+    maxWidth: 260,
   },
 });

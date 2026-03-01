@@ -349,7 +349,7 @@ export default function ListsScreen() {
             styles.searchBar,
             {
               backgroundColor: colors.surface,
-              opacity: pressed ? 0.8 : 1,
+              borderColor: colors.border,
               transform: [{ scale: pressed ? 0.98 : 1 }],
             },
           ]}
@@ -482,7 +482,7 @@ export default function ListsScreen() {
 
           {ungroupedProjects.length === 0 && listGroups.length === 0 && (
             <View style={styles.emptyLists}>
-              <Feather name="list" size={32} color={colors.textSecondary} />
+              <Feather name="list" size={40} color={colors.textSecondary} />
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No lists yet
               </Text>
@@ -1010,11 +1010,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginHorizontal: 20,
-    borderRadius: 22,
+    borderRadius: 25,
     paddingHorizontal: 16,
     height: 42,
     gap: 10,
     marginBottom: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
@@ -1043,7 +1044,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.15,
     shadowRadius: 4,
     elevation: 2,
   },
@@ -1084,8 +1085,8 @@ const styles = StyleSheet.create({
     height: 11,
     borderRadius: 6,
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 3,
+    shadowOpacity: 0.35,
+    shadowRadius: 4,
     elevation: 2,
   },
   userListName: {
@@ -1128,11 +1129,11 @@ const styles = StyleSheet.create({
   },
   emptyLists: {
     alignItems: "center",
-    paddingVertical: 40,
-    gap: 10,
+    paddingVertical: 56,
+    gap: 14,
   },
   emptyText: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
   },
   fab: {
@@ -1146,8 +1147,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     shadowColor: "#0760FB",
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.45,
-    shadowRadius: 16,
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
     elevation: 12,
   },
   fabMenuOverlay: {
@@ -1158,13 +1159,13 @@ const styles = StyleSheet.create({
   fabMenuSheet: {
     position: "absolute",
     right: 16,
-    borderRadius: 18,
+    borderRadius: 20,
     padding: 6,
     width: 280,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.2,
-    shadowRadius: 30,
+    shadowOpacity: 0.25,
+    shadowRadius: 34,
     elevation: 16,
   },
   fabMenuItem: {
@@ -1208,9 +1209,9 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
   },
   createSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 28,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 24,
     paddingBottom: 44,
     paddingHorizontal: 24,
   },

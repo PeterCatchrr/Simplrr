@@ -26,6 +26,11 @@ export function QuickAddInput({ placeholder = "Add a task...", onAdd }: QuickAdd
   return (
     <View style={[styles.container, {
       backgroundColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.9)",
+      shadowColor: isDark ? "rgba(0,0,0,0.5)" : "rgba(0,0,0,0.08)",
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 1,
+      shadowRadius: 8,
+      elevation: 4,
     }]}>
       <View style={[styles.inputRow, {
         backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
@@ -71,7 +76,7 @@ const styles = StyleSheet.create({
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 25,
+    borderRadius: 28,
     paddingHorizontal: 14,
     height: 48,
     borderWidth: StyleSheet.hairlineWidth,
@@ -87,9 +92,9 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   sendButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     marginLeft: 8,
