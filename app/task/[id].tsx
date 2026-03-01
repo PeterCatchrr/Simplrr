@@ -998,7 +998,6 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
     letterSpacing: 1.2,
-    opacity: 0.4,
   },
   notesSaveBtn: {
     fontSize: 15,

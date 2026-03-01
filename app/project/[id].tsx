@@ -815,7 +815,6 @@ const s = StyleSheet.create({
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
     letterSpacing: 1.2,
-    opacity: 0.5,
   },
   emptyContainer: {
     alignItems: "center",

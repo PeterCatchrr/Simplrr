@@ -306,7 +306,6 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
     letterSpacing: 0.5,
-    opacity: 0.5,
   },
   calendarGrid: {
     flexDirection: "row",

@@ -213,9 +213,9 @@ export default function ProfileScreen() {
           <Switch
             value={isDark}
             onValueChange={handleToggleTheme}
-            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
             thumbColor="#fff"
-            ios_backgroundColor={colors.surfaceSecondary}
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
@@ -285,9 +285,9 @@ export default function ProfileScreen() {
           <Switch
             value={addNewOnTop}
             onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)}
-            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
             thumbColor="#fff"
-            ios_backgroundColor={colors.surfaceSecondary}
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
@@ -301,9 +301,9 @@ export default function ProfileScreen() {
           <Switch
             value={completionHaptics}
             onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)}
-            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
             thumbColor="#fff"
-            ios_backgroundColor={colors.surfaceSecondary}
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
       </View>
@@ -338,9 +338,9 @@ export default function ProfileScreen() {
           <Switch
             value={showUpcoming}
             onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)}
-            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
             thumbColor="#fff"
-            ios_backgroundColor={colors.surfaceSecondary}
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
@@ -354,9 +354,9 @@ export default function ProfileScreen() {
           <Switch
             value={showLogbook}
             onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)}
-            trackColor={{ false: colors.surfaceSecondary, true: accent }}
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
             thumbColor="#fff"
-            ios_backgroundColor={colors.surfaceSecondary}
+            ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
       </View>
@@ -530,7 +530,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
     marginTop: 3,
-    opacity: 0.5,
   },
   section: {
     marginHorizontal: 16,
@@ -546,7 +545,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: 2,
-    opacity: 0.4,
   },
   settingRow: {
     flexDirection: "row",

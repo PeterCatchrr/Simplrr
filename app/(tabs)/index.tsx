@@ -982,12 +982,10 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_700Bold",
     letterSpacing: 1.2,
     textTransform: "uppercase",
-    opacity: 0.5,
   },
   sectionCount: {
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
-    opacity: 0.4,
   },
   separator: {
     height: StyleSheet.hairlineWidth,

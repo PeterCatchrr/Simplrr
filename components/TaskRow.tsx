@@ -153,7 +153,7 @@ export function TaskRow({
               style={[
                 styles.checkbox,
                 {
-                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.18)"),
+                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)"),
                   backgroundColor: isCompleted ? accent : "transparent",
                   transform: [{ scale: checkScale }],
                 },
@@ -230,7 +230,7 @@ export function TaskRow({
             <Ionicons
               name={task.isFocus ? "star" : "star-outline"}
               size={20}
-              color={task.isFocus ? starColor : (isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)")}
+              color={task.isFocus ? starColor : (isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)")}
             />
           </Pressable>
         )}
@@ -242,7 +242,7 @@ export function TaskRow({
           style={styles.deleteButton}
           hitSlop={6}
         >
-          <Feather name="x" size={16} color={isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)"} />
+          <Feather name="x" size={16} color={isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)"} />
         </Pressable>
       </View>
     </View>

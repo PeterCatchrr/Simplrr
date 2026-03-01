@@ -1027,7 +1027,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.5,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
@@ -1045,7 +1044,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     marginBottom: 4,
     marginTop: 4,
-    opacity: 0.4,
   },
   userListRow: {
     flexDirection: "row",
@@ -1068,7 +1066,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.4,
   },
   moreButton: {
     padding: 6,
@@ -1089,7 +1086,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.4,
   },
   indentedList: {
     paddingLeft: 26,
