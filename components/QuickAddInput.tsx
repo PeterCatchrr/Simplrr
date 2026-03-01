@@ -57,14 +57,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 10,
     paddingBottom: Platform.OS === "web" ? 44 : 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
   },
   inputRow: {
     flexDirection: "row",
     alignItems: "center",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 46,
+    borderRadius: 25,
+    paddingHorizontal: 14,
+    height: 50,
   },
   icon: {
     marginRight: 8,
