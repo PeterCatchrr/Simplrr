@@ -225,14 +225,14 @@ export default function ProjectDetailScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 110, paddingTop: 4 }}
         ListHeaderComponent={
-          <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
-            <View style={s.headerContent}>
-              <Text style={s.headerTitle}>{project.name}</Text>
-              <Text style={s.headerCount}>
-                {activeTasks.length} {activeTasks.length === 1 ? "task" : "tasks"}
-              </Text>
-            </View>
-            <View>
+          <View style={{ position: "relative", zIndex: 10 }}>
+            <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
+              <View style={s.headerContent}>
+                <Text style={s.headerTitle}>{project.name}</Text>
+                <Text style={s.headerCount}>
+                  {activeTasks.length} {activeTasks.length === 1 ? "task" : "tasks"}
+                </Text>
+              </View>
               <Pressable
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -246,18 +246,18 @@ export default function ProjectDetailScreen() {
                   <Feather name="more-horizontal" size={20} color="rgba(255,255,255,0.95)" />
                 </View>
               </Pressable>
-              {showBgTip && (
-                <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
-                  <View style={s.bgTipArrow} />
-                  <View style={s.bgTipPressable}>
-                    <Text style={s.bgTipText}>Tap here to add a background</Text>
-                    <Pressable onPress={dismissBgTip} hitSlop={10} style={s.bgTipClose}>
-                      <Feather name="x" size={12} color="rgba(255,255,255,0.7)" />
-                    </Pressable>
-                  </View>
-                </Animated.View>
-              )}
             </View>
+            {showBgTip && (
+              <Animated.View style={[s.bgTipBubble, { opacity: bgTipOpacity }]}>
+                <View style={s.bgTipArrow} />
+                <View style={s.bgTipPressable}>
+                  <Text style={s.bgTipText}>Tap here to add a background</Text>
+                  <Pressable onPress={dismissBgTip} hitSlop={10} style={s.bgTipClose}>
+                    <Feather name="x" size={12} color="rgba(255,255,255,0.7)" />
+                  </Pressable>
+                </View>
+              </Animated.View>
+            )}
           </View>
         }
         renderItem={({ item }) => {
@@ -796,8 +796,8 @@ const s = StyleSheet.create({
   },
   bgTipBubble: {
     position: "absolute",
-    top: 48,
-    right: 0,
+    bottom: -42,
+    right: 16,
     zIndex: 999,
     elevation: 999,
   },
@@ -840,7 +840,7 @@ const s = StyleSheet.create({
   },
   glassCard: {
     marginHorizontal: 16,
-    marginTop: 2,
+    marginTop: 0,
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 0.5,

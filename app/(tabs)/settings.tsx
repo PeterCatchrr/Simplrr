@@ -527,10 +527,10 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   profileSection: {
     alignItems: "center",
-    paddingTop: 16,
-    paddingBottom: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
   },
-  avatarContainer: { position: "relative", marginBottom: 12 },
+  avatarContainer: { position: "relative", marginBottom: 8 },
   avatar: {
     width: 88,
     height: 88,
@@ -570,7 +570,7 @@ const styles = StyleSheet.create({
   section: {
     marginHorizontal: 16,
     borderRadius: 16,
-    marginBottom: 16,
+    marginBottom: 10,
     overflow: "hidden",
   },
   sectionTitle: {
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 1.2,
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 8,
     paddingBottom: 2,
   },
   settingRow: {
@@ -587,8 +587,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    paddingVertical: 10,
-    minHeight: 44,
+    paddingVertical: 7,
+    minHeight: 40,
   },
   rowPressed: {
     opacity: 0.55,
@@ -626,7 +626,7 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: "center",
-    paddingVertical: 40,
+    paddingVertical: 24,
     gap: 3,
   },
   footerText: {
