@@ -346,12 +346,14 @@ export function FabTooltip({
           ]}
         />
       </Pressable>
-      <Pressable onPress={onTapFab}>
+      <Pressable
+        style={[tooltipStyles.tooltipHitArea, { bottom: bottomOffset + 62 }]}
+        onPress={onTapFab}
+      >
         <Animated.View
           style={[
             tooltipStyles.tooltip,
             {
-              bottom: tooltipBottom,
               backgroundColor: isDark ? "rgba(30,30,30,0.95)" : "rgba(255,255,255,0.95)",
               opacity: fadeAnim,
               transform: [{ translateY: bounceAnim }],
@@ -379,6 +381,10 @@ const tooltipStyles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  tooltipHitArea: {
+    position: "absolute",
+    right: 6,
+  },
   pulseRing: {
     width: 68,
     height: 68,
@@ -387,8 +393,6 @@ const tooltipStyles = StyleSheet.create({
     borderColor: Colors.accent,
   },
   tooltip: {
-    position: "absolute",
-    right: 14,
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
