@@ -31,6 +31,7 @@ export function InspirationCard() {
 
   const label = mode === "verse" ? "Verse of the Day" : "Quote of the Day";
   const icon = mode === "verse" ? "book-open" : "sunrise";
+  const labelAccent = isDark ? "#5B9FE3" : accent;
 
   return (
     <View style={[styles.card, {
@@ -43,10 +44,10 @@ export function InspirationCard() {
       elevation: 3,
     }]}>
       <View style={styles.header}>
-        <View style={[styles.iconDot, { backgroundColor: accent + "18" }]}>
-          <Feather name={icon as any} size={13} color={accent} />
+        <View style={[styles.iconDot, { backgroundColor: labelAccent + "18" }]}>
+          <Feather name={icon as any} size={13} color={labelAccent} />
         </View>
-        <Text style={[styles.label, { color: accent }]}>{label}</Text>
+        <Text style={[styles.label, { color: labelAccent }]}>{label}</Text>
       </View>
       <Text style={[styles.quoteText, { color: colors.text }]}>
         {`\u201C${item.text}\u201D`}

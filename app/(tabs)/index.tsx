@@ -35,7 +35,6 @@ const PRIORITY_DATE_KEY = "@simplrr_priority_date";
 
 export default function TodayScreen() {
   const { colors, accent, star, isDark } = useTheme();
-  const todayAccent = isDark ? "#5B9FE3" : accent;
   const insets = useSafeAreaInsets();
   const {
     focusTasks,
@@ -372,7 +371,7 @@ export default function TodayScreen() {
       <>
         <View style={styles.sectionTitleRow}>
           {section.type === "focus" && (
-            <MaterialCommunityIcons name="target" size={20} color={todayAccent} style={styles.sectionIcon} />
+            <MaterialCommunityIcons name="target" size={20} color={accent} style={styles.sectionIcon} />
           )}
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
             {section.title}
@@ -444,7 +443,7 @@ export default function TodayScreen() {
                 <View style={styles.headerRightGroup}>
                   {weather && (
                     <View style={styles.weatherContainer}>
-                      <MaterialCommunityIcons name={weather.icon as any} size={26} color={todayAccent} />
+                      <MaterialCommunityIcons name={weather.icon as any} size={26} color={accent} />
                       <Text style={[styles.weatherTemp, { color: colors.text }]}>{weather.temp}°</Text>
                     </View>
                   )}
