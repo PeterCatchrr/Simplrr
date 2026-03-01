@@ -70,6 +70,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [settingsVersion, setSettingsVersion] = useState(0);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pullIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isSyncingRef = useRef(false);
 
   const scheduleSyncPush = useCallback(async () => {
     if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
@@ -140,7 +142,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
       await DB.ensureInboxExists();
       await refreshAll();
       setIsLoading(false);
+
+      pullIntervalRef.current = setInterval(async () => {
+        if (isSyncingRef.current) return;
+        isSyncingRef.current = true;
+        try {
+          const email = await getSyncEmail();
+          if (!email) return;
+          const serverData = await pullSync(email);
+          if (serverData && serverData.success) {
+            await DB.restoreFromServer(serverData);
+            await refreshAll();
+          }
+        } catch (err) {
+          // silent
+        } finally {
+          isSyncingRef.current = false;
+        }
+      }, 30000);
     })();
+
+    return () => {
+      if (pullIntervalRef.current) clearInterval(pullIntervalRef.current);
+    };
   }, [refreshAll]);
 
   const createProject = useCallback(async (name: string, emoji: string, notes?: string, color?: string, groupId?: string | null) => {
