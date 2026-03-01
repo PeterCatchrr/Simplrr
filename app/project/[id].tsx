@@ -781,9 +781,10 @@ const s = StyleSheet.create({
   },
   taskContent: { flex: 1 },
   taskTitle: {
-    fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
     lineHeight: 22,
+    letterSpacing: -0.2,
   },
   dueDate: {
     fontSize: 12,
@@ -810,10 +811,11 @@ const s = StyleSheet.create({
     gap: 8,
   },
   completedLabel: {
-    fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 1.2,
+    opacity: 0.5,
   },
   emptyContainer: {
     alignItems: "center",

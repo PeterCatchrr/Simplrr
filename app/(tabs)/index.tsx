@@ -959,8 +959,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 28,
-    paddingBottom: 10,
+    paddingTop: 20,
+    paddingBottom: 8,
   },
   glassSection: {
     marginHorizontal: 14,
@@ -978,15 +978,16 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 11,
     fontFamily: "Outfit_700Bold",
-    letterSpacing: 0.3,
+    letterSpacing: 1.2,
     textTransform: "uppercase",
+    opacity: 0.5,
   },
   sectionCount: {
     fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
-    opacity: 0.6,
+    fontFamily: "Outfit_400Regular",
+    opacity: 0.4,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
@@ -1043,11 +1044,13 @@ const styles = StyleSheet.create({
   },
   fabMenuTitle: {
     fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.2,
   },
   fabMenuDesc: {
     fontSize: 12,
     fontFamily: "Outfit_400Regular",
+    letterSpacing: -0.1,
   },
   fabMenuDivider: {
     height: StyleSheet.hairlineWidth,
@@ -1075,7 +1078,8 @@ const styles = StyleSheet.create({
   },
   modalTitle: {
     fontSize: 18,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.3,
   },
   modalInput: {
     borderRadius: 12,

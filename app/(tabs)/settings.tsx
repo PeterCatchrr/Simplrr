@@ -526,13 +526,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   sectionTitle: {
-    fontSize: 12,
-    fontFamily: "Outfit_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 0.8,
+    letterSpacing: 1.2,
     paddingHorizontal: 16,
-    paddingTop: 16,
+    paddingTop: 14,
     paddingBottom: 4,
+    opacity: 0.4,
   },
   settingRow: {
     flexDirection: "row",
@@ -564,8 +565,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   settingLabel: {
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.2,
   },
   settingValue: {
     fontSize: 15,

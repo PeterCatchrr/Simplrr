@@ -68,7 +68,7 @@ function SmartListRow({
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 2 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
@@ -992,14 +992,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     borderRadius: 22,
     paddingHorizontal: 16,
-    height: 44,
+    height: 40,
     gap: 10,
-    marginBottom: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    marginBottom: 12,
   },
   searchPlaceholder: {
     fontSize: 15,
@@ -1013,74 +1008,67 @@ const styles = StyleSheet.create({
   smartListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    gap: 14,
+    paddingVertical: 10,
+    gap: 12,
   },
   smartListIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 32,
+    height: 32,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 2,
   },
   smartListLabel: {
-    fontSize: 16,
-    fontFamily: "Outfit_600SemiBold",
-    letterSpacing: -0.1,
-  },
-  smartListCount: {
     fontSize: 15,
     fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.2,
+  },
+  smartListCount: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.7,
+    opacity: 0.5,
   },
   separator: {
     height: StyleSheet.hairlineWidth,
     marginHorizontal: 20,
-    marginVertical: 18,
-    opacity: 0.6,
+    marginVertical: 12,
+    opacity: 0.4,
   },
   userListsSection: {
     paddingHorizontal: 20,
   },
   sectionLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 1,
-    marginBottom: 8,
-    marginTop: 8,
+    letterSpacing: 1.2,
+    marginBottom: 4,
+    marginTop: 4,
+    opacity: 0.4,
   },
   userListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    gap: 14,
+    paddingVertical: 10,
+    gap: 12,
   },
   colorDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.3,
-    shadowRadius: 2,
-    elevation: 1,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
   },
   userListName: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 15,
     fontFamily: "Outfit_500Medium",
-    letterSpacing: -0.1,
+    letterSpacing: -0.2,
   },
   userListCount: {
     fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.6,
+    opacity: 0.4,
   },
   moreButton: {
     padding: 6,
@@ -1088,20 +1076,20 @@ const styles = StyleSheet.create({
   groupHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    gap: 10,
+    paddingVertical: 10,
+    gap: 8,
   },
   groupName: {
     flex: 1,
     fontSize: 15,
     fontFamily: "Outfit_700Bold",
-    letterSpacing: -0.1,
+    letterSpacing: -0.2,
   },
   groupCount: {
-    fontSize: 13,
+    fontSize: 14,
     fontFamily: "Outfit_400Regular",
     marginRight: 4,
-    opacity: 0.6,
+    opacity: 0.4,
   },
   indentedList: {
     paddingLeft: 26,
@@ -1167,11 +1155,13 @@ const styles = StyleSheet.create({
   },
   fabMenuTitle: {
     fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
+    fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.2,
   },
   fabMenuDesc: {
     fontSize: 12,
     fontFamily: "Outfit_400Regular",
+    letterSpacing: -0.1,
   },
   fabMenuDivider: {
     height: StyleSheet.hairlineWidth,
