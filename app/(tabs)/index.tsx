@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useEffect, useRef } from "react";
+import { router } from "expo-router";
 import {
   View,
   Text,
@@ -51,6 +52,7 @@ export default function TodayScreen() {
     getSetting,
     setSetting,
     resetAllData,
+    clearAllData,
   } = useData();
 
   const { showWalkthrough, dismiss: dismissWalkthrough } = useWalkthrough();
@@ -257,6 +259,14 @@ export default function TodayScreen() {
 
   const handleFabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (showFabTooltip) {
+      setShowFabTooltip(false);
+      const inbox = projects.find((p) => p.name === "Inbox");
+      if (inbox) {
+        router.push(`/project/${inbox.id}`);
+      }
+      return;
+    }
     setShowFabMenu(true);
   };
 
@@ -818,11 +828,12 @@ export default function TodayScreen() {
 
       {showWalkthrough && (
         <WalkthroughOverlay
-          onDismiss={(choseCleanBoard) => {
-            dismissWalkthrough();
+          onDismiss={async (choseCleanBoard) => {
             if (choseCleanBoard) {
+              await clearAllData();
               setShowFabTooltip(true);
             }
+            dismissWalkthrough();
           }}
           onLoadDemoData={resetAllData}
         />
