@@ -254,8 +254,8 @@ export default function ProfileScreen() {
           <Switch
             value={isDark}
             onValueChange={handleToggleTheme}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={isDark ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
@@ -326,8 +326,8 @@ export default function ProfileScreen() {
           <Switch
             value={addNewOnTop}
             onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={addNewOnTop ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
@@ -342,8 +342,8 @@ export default function ProfileScreen() {
           <Switch
             value={completionHaptics}
             onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={completionHaptics ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
@@ -396,8 +396,8 @@ export default function ProfileScreen() {
               if (Platform.OS !== "web") Haptics.selectionAsync();
               await updateProfile({ dataConsent: v });
             }}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={(profile?.dataConsent ?? false) ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
@@ -415,8 +415,8 @@ export default function ProfileScreen() {
           <Switch
             value={showUpcoming}
             onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={showUpcoming ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
@@ -431,8 +431,8 @@ export default function ProfileScreen() {
           <Switch
             value={showLogbook}
             onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)}
-            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: "#FF5D39" }}
-            thumbColor="#fff"
+            trackColor={{ false: isDark ? "#3A3A3C" : "#D1D1D6", true: accent }}
+            thumbColor={showLogbook ? "#FF5D39" : "#fff"}
             ios_backgroundColor={isDark ? "#3A3A3C" : "#D1D1D6"}
           />
         </View>
