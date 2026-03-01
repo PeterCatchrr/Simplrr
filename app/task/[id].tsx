@@ -33,6 +33,7 @@ export default function TaskDetailScreen() {
   const {
     tasks,
     projects,
+    listGroups,
     tags,
     updateTask,
     deleteTask,
@@ -683,31 +684,74 @@ export default function TaskDetailScreen() {
                 <Text style={[styles.pickerAction, { color: accent }]}>Done</Text>
               </Pressable>
             </View>
-            <Pressable
-              style={[
-                styles.listPickerRow,
-                !task.projectId && { backgroundColor: accent + "15" },
-              ]}
-              onPress={() => handleMoveToList(null)}
-            >
-              <Feather name="inbox" size={20} color={colors.textSecondary} />
-              <Text style={[styles.listPickerText, { color: colors.text }]}>Inbox</Text>
-              {!task.projectId && <Ionicons name="checkmark" size={20} color={accent} />}
-            </Pressable>
-            {projects.map((project) => (
+            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
               <Pressable
-                key={project.id}
                 style={[
                   styles.listPickerRow,
-                  task.projectId === project.id && { backgroundColor: accent + "15" },
+                  !task.projectId && { backgroundColor: accent + "15" },
                 ]}
-                onPress={() => handleMoveToList(project.id)}
+                onPress={() => handleMoveToList(null)}
               >
-                <View style={[styles.listColorDot, { backgroundColor: project.color || accent }]} />
-                <Text style={[styles.listPickerText, { color: colors.text }]}>{project.name}</Text>
-                {task.projectId === project.id && <Ionicons name="checkmark" size={20} color={accent} />}
+                <Feather name="inbox" size={20} color={colors.textSecondary} />
+                <Text style={[styles.listPickerText, { color: colors.text }]}>Inbox</Text>
+                {!task.projectId && <Ionicons name="checkmark" size={20} color={accent} />}
               </Pressable>
-            ))}
+              {listGroups
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((group) => {
+                  const groupProjects = projects
+                    .filter((p) => p.groupId === group.id)
+                    .sort((a, b) => a.sortOrder - b.sortOrder);
+                  if (groupProjects.length === 0) return null;
+                  return (
+                    <View key={group.id}>
+                      <Text style={[styles.listPickerGroupLabel, { color: colors.textSecondary }]}>
+                        {group.name}
+                      </Text>
+                      {groupProjects.map((project) => (
+                        <Pressable
+                          key={project.id}
+                          style={[
+                            styles.listPickerRow,
+                            styles.listPickerGroupedRow,
+                            task.projectId === project.id && { backgroundColor: accent + "15" },
+                          ]}
+                          onPress={() => handleMoveToList(project.id)}
+                        >
+                          <View style={[styles.listColorDot, { backgroundColor: project.color || accent }]} />
+                          <Text style={[styles.listPickerText, { color: colors.text }]}>{project.name}</Text>
+                          {task.projectId === project.id && <Ionicons name="checkmark" size={20} color={accent} />}
+                        </Pressable>
+                      ))}
+                    </View>
+                  );
+                })}
+              {projects
+                .filter((p) => !p.groupId && p.name !== "Inbox")
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .length > 0 && (
+                <Text style={[styles.listPickerGroupLabel, { color: colors.textSecondary }]}>
+                  Lists
+                </Text>
+              )}
+              {projects
+                .filter((p) => !p.groupId && p.name !== "Inbox")
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((project) => (
+                  <Pressable
+                    key={project.id}
+                    style={[
+                      styles.listPickerRow,
+                      task.projectId === project.id && { backgroundColor: accent + "15" },
+                    ]}
+                    onPress={() => handleMoveToList(project.id)}
+                  >
+                    <View style={[styles.listColorDot, { backgroundColor: project.color || accent }]} />
+                    <Text style={[styles.listPickerText, { color: colors.text }]}>{project.name}</Text>
+                    {task.projectId === project.id && <Ionicons name="checkmark" size={20} color={accent} />}
+                  </Pressable>
+                ))}
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1070,6 +1114,18 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     fontFamily: "Outfit_400Regular",
+  },
+  listPickerGroupLabel: {
+    fontSize: 12,
+    fontFamily: "Outfit_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 4,
+  },
+  listPickerGroupedRow: {
+    paddingLeft: 28,
   },
   listColorDot: {
     width: 12,

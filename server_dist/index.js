@@ -10,22 +10,18 @@ var pool = new pg.Pool({
 async function registerRoutes(app2) {
   app2.post("/api/auth/register", async (req, res) => {
     try {
-      const { email, name, photoUri, mobile, inspirationMode, dataConsent, createdAt } = req.body;
-      if (!email || !name) {
-        return res.status(400).json({ error: "Email and name are required" });
+      const { email, password, name, photoUri, mobile, inspirationMode, dataConsent, createdAt } = req.body;
+      if (!email || !name || !password) {
+        return res.status(400).json({ error: "Email, name and password are required" });
       }
       const emailLower = email.toLowerCase().trim();
       const existing = await pool.query("SELECT * FROM app_users WHERE email = $1", [emailLower]);
       if (existing.rows.length > 0) {
-        await pool.query(
-          "UPDATE app_users SET name = $1, photo_uri = $2, mobile = $3, inspiration_mode = $4, data_consent = $5 WHERE email = $6",
-          [name, photoUri || null, mobile || "", inspirationMode || "quote", dataConsent || false, emailLower]
-        );
-        return res.json({ success: true, isExisting: true, email: emailLower });
+        return res.status(409).json({ error: "An account with this email already exists. Please sign in instead." });
       }
       await pool.query(
-        "INSERT INTO app_users (email, name, photo_uri, mobile, inspiration_mode, data_consent, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-        [emailLower, name, photoUri || null, mobile || "", inspirationMode || "quote", dataConsent || false, createdAt || Date.now()]
+        "INSERT INTO app_users (email, name, password_hash, photo_uri, mobile, inspiration_mode, data_consent, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+        [emailLower, name, password, photoUri || null, mobile || "", inspirationMode || "quote", dataConsent || false, createdAt || Date.now()]
       );
       return res.json({ success: true, isExisting: false, email: emailLower });
     } catch (err) {
@@ -35,14 +31,17 @@ async function registerRoutes(app2) {
   });
   app2.post("/api/auth/login", async (req, res) => {
     try {
-      const { email } = req.body;
-      if (!email) return res.status(400).json({ error: "Email is required" });
+      const { email, password } = req.body;
+      if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
       const emailLower = email.toLowerCase().trim();
       const result = await pool.query("SELECT * FROM app_users WHERE email = $1", [emailLower]);
       if (result.rows.length === 0) {
         return res.status(404).json({ error: "No account found with this email" });
       }
       const user = result.rows[0];
+      if (user.password_hash !== password) {
+        return res.status(401).json({ error: "Incorrect password" });
+      }
       return res.json({
         success: true,
         profile: {
@@ -58,6 +57,25 @@ async function registerRoutes(app2) {
       });
     } catch (err) {
       console.error("Login error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+  app2.post("/api/auth/delete-account", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      if (!email || !password) return res.status(400).json({ error: "Email and password are required" });
+      const emailLower = email.toLowerCase().trim();
+      const result = await pool.query("SELECT * FROM app_users WHERE email = $1", [emailLower]);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "No account found" });
+      }
+      if (result.rows[0].password_hash !== password) {
+        return res.status(401).json({ error: "Incorrect password" });
+      }
+      await pool.query("DELETE FROM app_users WHERE email = $1", [emailLower]);
+      return res.json({ success: true });
+    } catch (err) {
+      console.error("Delete account error:", err);
       return res.status(500).json({ error: err.message });
     }
   });
@@ -265,6 +283,7 @@ function setupCors(app2) {
 function setupBodyParsing(app2) {
   app2.use(
     express.json({
+      limit: "50mb",
       verify: (req, _res, buf) => {
         req.rawBody = buf;
       }
