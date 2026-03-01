@@ -1,7 +1,6 @@
 import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
-import { BlurView } from "expo-blur";
 import { Ionicons } from "@expo/vector-icons";
 import { Platform, StyleSheet, View, Image, Pressable, Animated } from "react-native";
 import React, { useRef, useEffect, useState } from "react";
@@ -44,7 +43,7 @@ function ProfileTabIcon({ color, focused }: { color: string; focused: boolean })
   return (
     <Ionicons
       name={focused ? "person-circle" : "person-circle-outline"}
-      size={24}
+      size={26}
       color={color}
     />
   );
@@ -94,20 +93,14 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     ]).start();
   };
 
-  const barBg = isDark ? "rgba(28,28,30,0.96)" : "rgba(245,245,247,0.98)";
+  const barBg = isDark ? "rgba(28,28,30,0.98)" : "#FFFFFF";
   const dotColor = Colors.accent;
 
   return (
     <View
-      style={[customTabStyles.container, { paddingBottom: bottomPad, backgroundColor: "transparent" }]}
+      style={[customTabStyles.container, { paddingBottom: bottomPad, backgroundColor: barBg }]}
       onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
     >
-      {Platform.OS === "ios" ? (
-        <BlurView intensity={100} tint={isDark ? "dark" : "light"} style={StyleSheet.absoluteFill} />
-      ) : (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: barBg }]} />
-      )}
-
       <View style={[customTabStyles.topBorder, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
 
       <Animated.View
@@ -123,15 +116,24 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       <View style={customTabStyles.tabRow}>
         {visibleRoutes.map((route, idx) => {
           const isFocused = idx === currentIdx;
-          const inactiveColor = isDark ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.3)";
-          const tintColor = isFocused ? Colors.accent : inactiveColor;
-          const labelColor = isFocused ? Colors.accent : inactiveColor;
+          const inactiveColor = isDark ? "rgba(255,255,255,0.4)" : "rgba(120,120,128,0.6)";
+          const starYellow = "#F5A623";
+
+          let tintColor: string;
+          let labelColor: string;
+          if (route.name === "index") {
+            tintColor = isFocused ? starYellow : inactiveColor;
+            labelColor = isFocused ? Colors.accent : inactiveColor;
+          } else {
+            tintColor = isFocused ? Colors.accent : inactiveColor;
+            labelColor = isFocused ? Colors.accent : inactiveColor;
+          }
 
           let icon;
           if (route.name === "projects") {
-            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={22} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={26} color={tintColor} />;
           } else if (route.name === "index") {
-            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={22} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={26} color={tintColor} />;
           } else if (route.name === "settings") {
             icon = <ProfileTabIcon color={tintColor} focused={isFocused} />;
           }
