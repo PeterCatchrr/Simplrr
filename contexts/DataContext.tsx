@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Project, Task, Subtask, ListGroup, Tag, UserProfile } from "@/types";
 import * as DB from "@/db/database";
+import { getSyncEmail, clearSyncEmail, pushSync, pullSync } from "@/lib/sync";
 
 const WALKTHROUGH_KEY = "@simplrr_walkthrough_done";
 
@@ -68,6 +69,37 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [settingsVersion, setSettingsVersion] = useState(0);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const scheduleSyncPush = useCallback(async () => {
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(async () => {
+      try {
+        const email = await getSyncEmail();
+        if (!email) return;
+        const [allProjects, allTasks, allSubtasks, allGroups, allTags, prof] = await Promise.all([
+          DB.getAllProjects(),
+          DB.getAllTasks(),
+          DB.getAllSubtasks(),
+          DB.getAllListGroups(),
+          DB.getAllTags(),
+          DB.getProfile(),
+        ]);
+        const allSettings = await DB.getAllSettings();
+        await pushSync(email, {
+          projects: allProjects,
+          tasks: allTasks,
+          subtasks: allSubtasks,
+          listGroups: allGroups,
+          tags: allTags,
+          settings: allSettings,
+          profile: prof,
+        });
+      } catch (err) {
+        console.log("Sync push failed (will retry):", err);
+      }
+    }, 2000);
+  }, []);
 
   const refreshAll = useCallback(async () => {
     const [p, t, f, td, inbox, completed, groups, tagList, prof] = await Promise.all([
@@ -94,6 +126,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      try {
+        const email = await getSyncEmail();
+        if (email) {
+          const serverData = await pullSync(email);
+          if (serverData && serverData.success) {
+            await DB.restoreFromServer(serverData);
+          }
+        }
+      } catch (err) {
+        console.log("Pull sync skipped:", err);
+      }
       await DB.ensureInboxExists();
       await refreshAll();
       setIsLoading(false);
@@ -103,77 +146,92 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const createProject = useCallback(async (name: string, emoji: string, notes?: string, color?: string, groupId?: string | null) => {
     const project = await DB.createProject(name, emoji, notes, color, groupId);
     await refreshAll();
+    scheduleSyncPush();
     return project;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const updateProject = useCallback(async (id: string, updates: Partial<Pick<Project, "name" | "emoji" | "notes" | "color" | "groupId" | "sortOrder" | "backgroundTheme">>) => {
     await DB.updateProject(id, updates);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const deleteProject = useCallback(async (id: string) => {
     await DB.deleteProject(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const duplicateList = useCallback(async (id: string) => {
     const project = await DB.duplicateList(id);
     await refreshAll();
+    scheduleSyncPush();
     return project;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const createTask = useCallback(async (title: string, projectId?: string | null, dueDate?: number | null) => {
     const task = await DB.createTask(title, projectId, dueDate);
     await refreshAll();
+    scheduleSyncPush();
     return task;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const updateTask = useCallback(async (id: string, updates: Partial<Pick<Task, "title" | "dueDate" | "completedAt" | "isFocus" | "isImportant" | "projectId" | "tags" | "notes" | "lastInteractedAt" | "declutterDismissedAt">>) => {
     await DB.updateTask(id, updates);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const deleteTaskFn = useCallback(async (id: string) => {
     await DB.deleteTask(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const completeTask = useCallback(async (id: string) => {
     await DB.completeTask(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const uncompleteTask = useCallback(async (id: string) => {
     await DB.uncompleteTask(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const toggleFocus = useCallback(async (id: string) => {
     const result = await DB.toggleFocus(id);
     await refreshAll();
+    scheduleSyncPush();
     return result;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const toggleImportant = useCallback(async (id: string) => {
     await DB.toggleImportant(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const getSubtasks = useCallback(async (taskId: string) => {
     return DB.getSubtasks(taskId);
   }, []);
 
   const createSubtask = useCallback(async (title: string, taskId: string) => {
-    return DB.createSubtask(title, taskId);
-  }, []);
+    const result = await DB.createSubtask(title, taskId);
+    scheduleSyncPush();
+    return result;
+  }, [scheduleSyncPush]);
 
   const toggleSubtask = useCallback(async (id: string) => {
     await DB.toggleSubtask(id);
-  }, []);
+    scheduleSyncPush();
+  }, [scheduleSyncPush]);
 
   const deleteSubtask = useCallback(async (id: string) => {
     await DB.deleteSubtask(id);
-  }, []);
+    scheduleSyncPush();
+  }, [scheduleSyncPush]);
 
   const getTasksByProject = useCallback(async (projectId: string) => {
     return DB.getTasksByProject(projectId);
@@ -190,44 +248,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const createListGroup = useCallback(async (name: string) => {
     const group = await DB.createListGroup(name);
     await refreshAll();
+    scheduleSyncPush();
     return group;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const updateListGroup = useCallback(async (id: string, updates: Partial<Pick<ListGroup, "name" | "isExpanded" | "sortOrder">>) => {
     await DB.updateListGroup(id, updates);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const deleteListGroup = useCallback(async (id: string) => {
     await DB.deleteListGroup(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const createTag = useCallback(async (name: string, color: string) => {
     const tag = await DB.createTag(name, color);
     await refreshAll();
+    scheduleSyncPush();
     return tag;
-  }, [refreshAll]);
+  }, [refreshAll, scheduleSyncPush]);
 
   const updateTag = useCallback(async (id: string, updates: Partial<Pick<Tag, "name" | "color">>) => {
     await DB.updateTag(id, updates);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const deleteTag = useCallback(async (id: string) => {
     await DB.deleteTag(id);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const saveProfileFn = useCallback(async (prof: UserProfile) => {
     await DB.saveProfile(prof);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const updateProfileFn = useCallback(async (updates: Partial<UserProfile>) => {
     await DB.updateProfile(updates);
     await refreshAll();
-  }, [refreshAll]);
+    scheduleSyncPush();
+  }, [refreshAll, scheduleSyncPush]);
 
   const getSetting = useCallback(async (key: string) => {
     return DB.getSetting(key);
@@ -236,7 +302,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const setSettingFn = useCallback(async (key: string, value: string) => {
     await DB.setSetting(key, value);
     setSettingsVersion((v) => v + 1);
-  }, []);
+    scheduleSyncPush();
+  }, [scheduleSyncPush]);
 
   const exportAllData = useCallback(async () => {
     return DB.exportAllData();
@@ -258,6 +325,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await AsyncStorage.removeItem(WALKTHROUGH_KEY);
+    await clearSyncEmail();
     await DB.updateProfile({ hasCompletedOnboarding: false });
     setProfile(null);
   }, []);

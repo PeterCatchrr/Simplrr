@@ -22,6 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
+import { registerUser, setSyncEmail } from "@/lib/sync";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -88,6 +89,7 @@ export default function OnboardingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [inspirationMode, setInspirationMode] = useState<"quote" | "verse">("quote");
   const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [mobile, setMobile] = useState("");
   const [dataConsent, setDataConsent] = useState(false);
   const [photoUri, setPhotoUri] = useState<string | null>(null);
@@ -113,11 +115,37 @@ export default function OnboardingScreen() {
   };
 
   const handleFinish = async () => {
+    const trimmedName = userName.trim();
+    const trimmedEmail = userEmail.trim().toLowerCase();
+    if (!trimmedName || !trimmedEmail) {
+      Alert.alert("Required", "Please enter your name and email to continue.");
+      return;
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      Alert.alert("Invalid Email", "Please enter a valid email address.");
+      return;
+    }
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
+    try {
+      await registerUser({
+        email: trimmedEmail,
+        name: trimmedName,
+        photoUri,
+        mobile: mobile.trim(),
+        inspirationMode,
+        dataConsent,
+        createdAt: Date.now(),
+      });
+      await setSyncEmail(trimmedEmail);
+    } catch (err) {
+      console.log("Registration sync failed, continuing locally:", err);
+    }
     await saveProfile({
-      name: userName.trim() || "You",
+      name: trimmedName,
+      email: trimmedEmail,
       photoUri,
       mobile: mobile.trim(),
       inspirationMode,
@@ -283,6 +311,27 @@ export default function OnboardingScreen() {
               value={userName}
               onChangeText={setUserName}
               autoCapitalize="words"
+              returnKeyType="next"
+            />
+
+            <TextInput
+              style={[
+                styles.nameInput,
+                {
+                  backgroundColor: colors.surface,
+                  color: colors.text,
+                  borderColor: colors.border,
+                  fontFamily: "Outfit_400Regular",
+                  marginTop: 10,
+                },
+              ]}
+              placeholder="Email address"
+              placeholderTextColor={colors.textSecondary}
+              value={userEmail}
+              onChangeText={setUserEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
               returnKeyType="next"
             />
 

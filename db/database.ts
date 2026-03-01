@@ -241,6 +241,10 @@ export async function toggleImportant(id: string): Promise<void> {
   await setAll(KEYS.tasks, tasks);
 }
 
+export async function getAllSubtasks(): Promise<Subtask[]> {
+  return getAll<Subtask>(KEYS.subtasks);
+}
+
 export async function getSubtasks(taskId: string): Promise<Subtask[]> {
   const subtasks = await getAll<Subtask>(KEYS.subtasks);
   return subtasks.filter((s) => s.taskId === taskId);
@@ -372,7 +376,7 @@ export async function getProfile(): Promise<UserProfile | null> {
   const raw = await AsyncStorage.getItem(KEYS.profile);
   if (!raw) return null;
   const parsed = JSON.parse(raw);
-  return { mobile: "", dataConsent: false, ...parsed };
+  return { mobile: "", dataConsent: false, email: "", ...parsed };
 }
 
 export async function saveProfile(profile: UserProfile): Promise<void> {
@@ -384,6 +388,7 @@ export async function updateProfile(updates: Partial<UserProfile>): Promise<void
   if (!existing) {
     const newProfile: UserProfile = {
       name: "",
+      email: "",
       photoUri: null,
       mobile: "",
       inspirationMode: "quote",
@@ -396,6 +401,10 @@ export async function updateProfile(updates: Partial<UserProfile>): Promise<void
   } else {
     await saveProfile({ ...existing, ...updates });
   }
+}
+
+export async function getAllSettings(): Promise<{ key: string; value: string }[]> {
+  return getAll<{ key: string; value: string }>(KEYS.settings);
 }
 
 export async function getSetting(key: string): Promise<string | null> {
@@ -434,6 +443,24 @@ export async function exportAllData(): Promise<object> {
   const tags = await getAll<Tag>(KEYS.tags);
   const profile = await getProfile();
   return { projects, tasks, subtasks, listGroups, tags, profile, exportedAt: new Date().toISOString() };
+}
+
+export async function restoreFromServer(data: {
+  projects: Project[];
+  tasks: Task[];
+  subtasks: Subtask[];
+  listGroups: ListGroup[];
+  tags: Tag[];
+  settings: { key: string; value: string }[];
+  profile: UserProfile;
+}): Promise<void> {
+  await setAll(KEYS.projects, data.projects);
+  await setAll(KEYS.tasks, data.tasks);
+  await setAll(KEYS.subtasks, data.subtasks);
+  await setAll(KEYS.listGroups, data.listGroups);
+  await setAll(KEYS.tags, data.tags);
+  await setAll(KEYS.settings, data.settings);
+  await saveProfile(data.profile);
 }
 
 export async function ensureInboxExists(): Promise<void> {

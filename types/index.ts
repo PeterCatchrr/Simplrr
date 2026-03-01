@@ -50,6 +50,7 @@ export interface Subtask {
 
 export interface UserProfile {
   name: string;
+  email: string;
   photoUri: string | null;
   mobile: string;
   inspirationMode: "quote" | "verse";

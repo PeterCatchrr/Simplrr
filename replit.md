@@ -19,7 +19,7 @@ Core features:
 - **Walkthrough**: Animated overlay on first launch (after onboarding) showing key features — Today, Lists, Brain Dump. Users can skip or step through. Resets on sign out or clear data. Tracked via `@simplrr_walkthrough_done` AsyncStorage key.
 - **Clean Slate**: New users start with empty data (no auto-seeded demo). Demo data can be loaded from Profile > Load Demo Data.
 
-The app stores all data locally via AsyncStorage. No authentication or cloud sync.
+Data is stored locally via AsyncStorage and auto-synced to PostgreSQL database on the server. Users register with name + email during onboarding. Sync is keyed by email address — every data change triggers a debounced push to the server (2s delay). On app open, if a sync email is set, data is pulled from the server first. Sign out clears the sync email. The sync email is stored in AsyncStorage under `@simplrr_sync_email`.
 
 ---
 
