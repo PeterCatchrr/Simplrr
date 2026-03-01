@@ -30,6 +30,11 @@ export function QuickAddInput({ placeholder = "Add a task...", onAdd }: QuickAdd
       <View style={[styles.inputRow, {
         backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
         borderColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.06)",
+        shadowColor: isDark ? "rgba(0,0,0,0.3)" : "rgba(0,0,0,0.06)",
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 1,
+        shadowRadius: 10,
+        elevation: 3,
       }]}>
         <Ionicons name="add" size={20} color={accent} style={styles.icon} />
         <TextInput
@@ -69,7 +74,7 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     paddingHorizontal: 14,
     height: 48,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   icon: {
     marginRight: 8,

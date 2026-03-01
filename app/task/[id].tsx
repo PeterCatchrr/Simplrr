@@ -28,7 +28,7 @@ import { Task, Subtask, Project, Tag } from "@/types";
 export default function TaskDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const { colors, accent, star } = useTheme();
+  const { colors, accent, star, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const {
     tasks,
@@ -310,7 +310,7 @@ export default function TaskDetailScreen() {
               style={[
                 styles.completionCircle,
                 {
-                  borderColor: isCompleted ? accent : colors.textSecondary,
+                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"),
                   backgroundColor: isCompleted ? accent : "transparent",
                 },
               ]}
@@ -379,7 +379,7 @@ export default function TaskDetailScreen() {
                   style={[
                     styles.subtaskCheckbox,
                     {
-                      borderColor: subtask.isDone ? accent : colors.textSecondary,
+                      borderColor: subtask.isDone ? accent : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"),
                       backgroundColor: subtask.isDone ? accent : "transparent",
                     },
                   ]}

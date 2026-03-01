@@ -21,7 +21,7 @@ import { QuickAddInput } from "@/components/QuickAddInput";
 import { Task, Project } from "@/types";
 
 export default function BrainDumpScreen() {
-  const { colors, accent } = useTheme();
+  const { colors, accent, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const {
     inboxTasks,
@@ -146,7 +146,7 @@ export default function BrainDumpScreen() {
                   style={[
                     s.checkbox,
                     {
-                      borderColor: isCompleted ? "#FF9500" : colors.textSecondary,
+                      borderColor: isCompleted ? "#FF9500" : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"),
                       backgroundColor: isCompleted ? "#FF9500" : "transparent",
                     },
                   ]}

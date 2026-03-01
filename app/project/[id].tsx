@@ -200,7 +200,7 @@ export default function ProjectDetailScreen() {
       <FlatList
         data={allItems}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
+        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 110, paddingTop: 4 }}
         ListHeaderComponent={
           <View style={[s.colorHeader, { backgroundColor: projectColor, shadowColor: projectColor }]}>
             <View style={s.headerContent}>
@@ -309,13 +309,13 @@ export default function ProjectDetailScreen() {
           );
           if (Platform.OS === "web") {
             return (
-              <View style={[s.glassCard, { backgroundColor: isDarkBg ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.75)", borderColor: isDarkBg ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)" }]}>
+              <View style={[s.glassCard, { backgroundColor: isDarkBg ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.8)", borderColor: isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.05)" }]}>
                 {rowContent}
               </View>
             );
           }
           return (
-            <BlurView intensity={isDarkBg ? 50 : 70} tint={isDarkBg ? "dark" : "light"} style={[s.glassCard, { borderColor: isDarkBg ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)" }]}>
+            <BlurView intensity={isDarkBg ? 60 : 80} tint={isDarkBg ? "dark" : "light"} style={[s.glassCard, { borderColor: isDarkBg ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.05)" }]}>
               {rowContent}
             </BlurView>
           );
@@ -679,18 +679,18 @@ export default function ProjectDetailScreen() {
             <Text style={[s.optionsTitle, { color: colors.text, marginBottom: 8 }]}>
               Delete List
             </Text>
-            <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 15, color: colors.textSecondary, marginBottom: 20, textAlign: "center" }}>
+            <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 15, color: colors.textSecondary, marginBottom: 24, textAlign: "center", lineHeight: 22 }}>
               Are you sure you want to delete "{project.name}" and all its tasks? This cannot be undone.
             </Text>
             <View style={{ flexDirection: "row", gap: 12 }}>
               <Pressable
-                style={{ flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.surfaceSecondary, alignItems: "center" }}
+                style={{ flex: 1, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.surfaceSecondary, alignItems: "center" }}
                 onPress={() => setShowDeleteConfirm(false)}
               >
                 <Text style={{ fontFamily: "Outfit_600SemiBold", fontSize: 16, color: colors.text }}>Cancel</Text>
               </Pressable>
               <Pressable
-                style={{ flex: 1, paddingVertical: 14, borderRadius: 12, backgroundColor: colors.destructive, alignItems: "center" }}
+                style={{ flex: 1, paddingVertical: 16, borderRadius: 16, backgroundColor: colors.destructive, alignItems: "center", shadowColor: colors.destructive, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 4 }}
                 onPress={async () => {
                   Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
                   setShowDeleteConfirm(false);
@@ -717,58 +717,64 @@ const s = StyleSheet.create({
     opacity: 0.3,
   },
   colorHeader: {
-    marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 4,
-    paddingHorizontal: 24,
-    paddingTop: 22,
-    paddingBottom: 28,
-    borderRadius: 24,
+    marginHorizontal: 20,
+    marginTop: 16,
+    marginBottom: 8,
+    paddingHorizontal: 28,
+    paddingTop: 26,
+    paddingBottom: 32,
+    borderRadius: 28,
     flexDirection: "row",
     alignItems: "flex-start",
     justifyContent: "space-between",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.35,
+    shadowRadius: 24,
+    elevation: 12,
   },
   headerContent: { flex: 1 },
   headerTitle: {
-    fontSize: 30,
+    fontSize: 32,
     fontFamily: "Outfit_700Bold",
     color: "#fff",
-    letterSpacing: -0.3,
+    letterSpacing: -0.5,
   },
   headerCount: {
     fontSize: 14,
     fontFamily: "Outfit_500Medium",
-    color: "rgba(255,255,255,0.8)",
-    marginTop: 6,
+    color: "rgba(255,255,255,0.85)",
+    marginTop: 8,
+    letterSpacing: 0.2,
   },
   headerMore: {
-    padding: 4,
+    padding: 6,
     marginTop: 2,
   },
   headerMoreBg: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.2)",
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "rgba(255,255,255,0.22)",
     alignItems: "center",
     justifyContent: "center",
   },
   glassCard: {
-    marginHorizontal: 16,
-    marginTop: 3,
-    borderRadius: 16,
+    marginHorizontal: 20,
+    marginTop: 4,
+    borderRadius: 18,
     overflow: "hidden",
-    borderWidth: 1,
+    borderWidth: 0.5,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   taskRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 18,
-    paddingVertical: 15,
+    paddingHorizontal: 20,
+    paddingVertical: 16,
     gap: 14,
   },
   checkbox: {
@@ -793,108 +799,120 @@ const s = StyleSheet.create({
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: 56,
+    marginLeft: 58,
   },
   completedHeaderWrap: {
-    marginHorizontal: 16,
-    marginTop: 16,
-    marginBottom: 4,
+    marginHorizontal: 20,
+    marginTop: 20,
+    marginBottom: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 12,
+    paddingTop: 14,
   },
   completedHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 14,
+    gap: 10,
   },
   completedLabel: {
     fontSize: 11,
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 1.2,
+    letterSpacing: 1.4,
   },
   emptyContainer: {
     alignItems: "center",
-    paddingTop: 72,
-    gap: 6,
+    paddingTop: 80,
+    gap: 8,
   },
   emptyIconWrap: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 8,
+    marginBottom: 12,
   },
   emptyTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontFamily: "Outfit_600SemiBold",
     marginTop: 4,
+    letterSpacing: -0.2,
   },
   emptySubtitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontFamily: "Outfit_400Regular",
-    opacity: 0.8,
   },
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "flex-end",
   },
   modalHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: "rgba(128,128,128,0.3)",
+    width: 36,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: "rgba(128,128,128,0.35)",
     alignSelf: "center",
-    marginBottom: 16,
+    marginBottom: 18,
   },
   optionsSheet: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 12,
-    paddingBottom: 44,
-    paddingHorizontal: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingTop: 14,
+    paddingBottom: 48,
+    paddingHorizontal: 28,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 16,
   },
   optionsHeader: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 20,
+    marginBottom: 22,
   },
   colorDot: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 3,
+    elevation: 2,
   },
   optionsTitle: {
-    fontSize: 20,
+    fontSize: 21,
     fontFamily: "Outfit_700Bold",
+    letterSpacing: -0.2,
   },
   optionRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 15,
+    paddingVertical: 16,
     gap: 16,
   },
   optionLabel: {
     fontSize: 16,
     fontFamily: "Outfit_500Medium",
+    letterSpacing: -0.1,
   },
   optionDivider: {
     height: StyleSheet.hairlineWidth,
-    marginVertical: 6,
+    marginVertical: 8,
   },
   renameInput: {
-    height: 50,
-    borderRadius: 14,
-    paddingHorizontal: 18,
+    height: 52,
+    borderRadius: 16,
+    paddingHorizontal: 20,
     fontSize: 16,
     fontFamily: "Outfit_400Regular",
-    marginBottom: 20,
+    marginBottom: 22,
   },
   renameButtons: {
     flexDirection: "row",
@@ -902,9 +920,14 @@ const s = StyleSheet.create({
   },
   renameBtn: {
     flex: 1,
-    paddingVertical: 15,
-    borderRadius: 14,
+    paddingVertical: 16,
+    borderRadius: 16,
     alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 2,
   },
   renameBtnText: {
     fontSize: 16,
@@ -914,22 +937,22 @@ const s = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
-    letterSpacing: 0.8,
-    marginBottom: 10,
+    letterSpacing: 1,
+    marginBottom: 12,
   },
   bgRow: {
     flexDirection: "row",
-    marginBottom: 4,
+    marginBottom: 6,
   },
   bgSwatchWrap: {
     alignItems: "center",
     marginRight: 14,
-    width: 58,
+    width: 60,
   },
   bgSwatch: {
-    width: 50,
-    height: 50,
-    borderRadius: 14,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
@@ -938,7 +961,7 @@ const s = StyleSheet.create({
   bgSwatchLabel: {
     fontSize: 10,
     fontFamily: "Outfit_400Regular",
-    marginTop: 5,
+    marginTop: 6,
     textAlign: "center",
   },
   focusStarButton: {
@@ -947,6 +970,5 @@ const s = StyleSheet.create({
   },
   rowDeleteButton: {
     padding: 8,
-    opacity: 0.5,
   },
 });

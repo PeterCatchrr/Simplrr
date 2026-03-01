@@ -141,7 +141,7 @@ export default function SearchScreen() {
                   style={[
                     styles.resultCheck,
                     {
-                      borderColor: isCompleted ? accent : colors.textSecondary,
+                      borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"),
                       backgroundColor: isCompleted ? accent : "transparent",
                     },
                   ]}

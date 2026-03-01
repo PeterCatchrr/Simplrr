@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
@@ -34,12 +34,17 @@ export function InspirationCard() {
 
   return (
     <View style={[styles.card, {
-      backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.85)",
-      borderColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.04)",
+      backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(255,255,255,0.9)",
+      borderColor: isDark ? "rgba(255,255,255,0.1)" : "rgba(0,0,0,0.06)",
+      shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.06)",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 1,
+      shadowRadius: 12,
+      elevation: 3,
     }]}>
       <View style={styles.header}>
-        <View style={[styles.iconDot, { backgroundColor: accent + "15" }]}>
-          <Feather name={icon as any} size={12} color={accent} />
+        <View style={[styles.iconDot, { backgroundColor: accent + "18" }]}>
+          <Feather name={icon as any} size={13} color={accent} />
         </View>
         <Text style={[styles.label, { color: accent }]}>{label}</Text>
       </View>
@@ -57,22 +62,22 @@ export function InspirationCard() {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 16,
-    padding: 18,
+    borderRadius: 18,
+    padding: 20,
     marginHorizontal: 16,
-    marginTop: 10,
-    borderWidth: 1,
+    marginTop: 12,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   header: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 12,
   },
   iconDot: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -83,17 +88,17 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   quoteText: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 24,
     fontFamily: "Outfit_400Regular",
     fontStyle: "italic",
-    letterSpacing: -0.1,
+    letterSpacing: -0.15,
   },
   reference: {
     fontSize: 12,
     fontFamily: "Outfit_500Medium",
     textAlign: "right",
-    marginTop: 8,
+    marginTop: 10,
     letterSpacing: -0.1,
   },
 });

@@ -56,8 +56,9 @@ export function TaskRow({
           onComplete(task.id);
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 20,
-            stiffness: 200,
+            damping: 26,
+            stiffness: 180,
+            mass: 0.8,
             useNativeDriver: true,
           }).start();
         } else if (gestureState.dx < -80) {
@@ -71,15 +72,17 @@ export function TaskRow({
           ]);
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 20,
-            stiffness: 200,
+            damping: 26,
+            stiffness: 180,
+            mass: 0.8,
             useNativeDriver: true,
           }).start();
         } else {
           Animated.spring(translateX, {
             toValue: 0,
-            damping: 20,
-            stiffness: 200,
+            damping: 26,
+            stiffness: 180,
+            mass: 0.8,
             useNativeDriver: true,
           }).start();
         }
@@ -91,15 +94,23 @@ export function TaskRow({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Animated.sequence([
       Animated.spring(checkScale, {
-        toValue: 0.8,
-        damping: 15,
-        stiffness: 400,
+        toValue: 0.7,
+        damping: 12,
+        stiffness: 500,
+        mass: 0.6,
+        useNativeDriver: true,
+      }),
+      Animated.spring(checkScale, {
+        toValue: 1.15,
+        damping: 8,
+        stiffness: 300,
+        mass: 0.6,
         useNativeDriver: true,
       }),
       Animated.spring(checkScale, {
         toValue: 1,
-        damping: 10,
-        stiffness: 200,
+        damping: 14,
+        stiffness: 250,
         useNativeDriver: true,
       }),
     ]).start();
@@ -147,13 +158,13 @@ export function TaskRow({
           <Pressable
             onPress={handleCheckPress}
             style={styles.checkButton}
-            hitSlop={10}
+            hitSlop={14}
           >
             <Animated.View
               style={[
                 styles.checkbox,
                 {
-                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)"),
+                  borderColor: isCompleted ? accent : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)"),
                   backgroundColor: isCompleted ? accent : "transparent",
                   transform: [{ scale: checkScale }],
                 },
@@ -179,7 +190,6 @@ export function TaskRow({
                 {
                   color: isCompleted ? colors.textSecondary : colors.text,
                   textDecorationLine: isCompleted ? "line-through" : "none",
-                  opacity: isCompleted ? 0.6 : 1,
                 },
               ]}
               numberOfLines={2}
@@ -225,12 +235,12 @@ export function TaskRow({
               onToggleFocus(task.id);
             }}
             style={styles.focusButton}
-            hitSlop={6}
+            hitSlop={12}
           >
             <Ionicons
               name={task.isFocus ? "star" : "star-outline"}
-              size={20}
-              color={task.isFocus ? starColor : (isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)")}
+              size={22}
+              color={task.isFocus ? starColor : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)")}
             />
           </Pressable>
         )}
@@ -240,9 +250,9 @@ export function TaskRow({
             onDelete(task.id);
           }}
           style={styles.deleteButton}
-          hitSlop={6}
+          hitSlop={12}
         >
-          <Feather name="x" size={16} color={isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.3)"} />
+          <Feather name="x" size={17} color={isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.45)"} />
         </Pressable>
       </View>
     </View>
@@ -274,24 +284,24 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "center",
-    paddingRight: 4,
+    paddingRight: 6,
   },
   rowInner: {
     flex: 1,
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 15,
-    paddingLeft: 18,
-    paddingRight: 4,
+    paddingVertical: 16,
+    paddingLeft: 20,
+    paddingRight: 6,
   },
   checkButton: {
-    marginRight: 14,
+    marginRight: 15,
   },
   checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 1.8,
+    width: 23,
+    height: 23,
+    borderRadius: 11.5,
+    borderWidth: 1.6,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -306,13 +316,13 @@ const styles = StyleSheet.create({
   },
   meta: {
     flexDirection: "row",
-    marginTop: 3,
-    gap: 10,
+    marginTop: 4,
+    gap: 12,
   },
   metaItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 3,
+    gap: 4,
   },
   metaText: {
     fontSize: 12,
@@ -320,7 +330,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.1,
   },
   focusButton: {
-    padding: 10,
+    padding: 12,
   },
   priorityDot: {
     width: 5,
@@ -329,6 +339,6 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   deleteButton: {
-    padding: 10,
+    padding: 12,
   },
 });
