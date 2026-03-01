@@ -206,9 +206,10 @@ export default function BrainDumpScreen() {
   const gradientInfo = isGradientTheme(bgTheme) ? BG_GRADIENTS.find((g) => g.key === bgTheme) : null;
   const isImage = isImageTheme(bgTheme);
 
-  const listContent = (
-    <View style={s.container}>
+  const flatList = (
+    <>
       <FlatList
+        style={s.container}
         data={activeTasks}
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
@@ -297,40 +298,25 @@ export default function BrainDumpScreen() {
       <View style={{ paddingBottom: insets.bottom }}>
         <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
       </View>
-    </View>
+    </>
   );
 
-  const renderBackground = () => {
+  const bgWrapper = (children: React.ReactNode) => {
     if (isImage && bgTheme) {
       return (
-        <ImageBackground
-          source={BG_IMAGES_MAP[bgTheme]}
-          style={s.container}
-          resizeMode="cover"
-        >
-          <View style={[s.container, { backgroundColor: "rgba(0,0,0,0.3)" }]}>
-            {listContent}
-          </View>
+        <ImageBackground source={BG_IMAGES_MAP[bgTheme]} style={s.container} resizeMode="cover">
+          <View style={[s.container, { backgroundColor: "rgba(0,0,0,0.3)" }]}>{children}</View>
         </ImageBackground>
       );
     }
     if (gradientInfo) {
       return (
-        <LinearGradient
-          colors={gradientInfo.colors}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={s.container}
-        >
-          {listContent}
+        <LinearGradient colors={gradientInfo.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.container}>
+          {children}
         </LinearGradient>
       );
     }
-    return (
-      <View style={[s.container, containerBg]}>
-        {listContent}
-      </View>
-    );
+    return <View style={[s.container, containerBg]}>{children}</View>;
   };
 
   return (
@@ -339,7 +325,7 @@ export default function BrainDumpScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
     >
-      {renderBackground()}
+      {bgWrapper(flatList)}
 
       <Modal
         visible={showBgPicker}
