@@ -254,8 +254,8 @@ export default function OnboardingScreen() {
     return (
       <View style={[styles.stepContainer, { width: SCREEN_WIDTH }]}>
         <View style={styles.stepContent}>
-          <View style={[styles.iconCircle, { backgroundColor: item.iconColor + "18" }]}>
-            <Ionicons name={item.icon} size={52} color={item.iconColor} />
+          <View style={[styles.iconCircle, { backgroundColor: item.iconColor + "18", borderWidth: 2.5, borderColor: item.iconColor }]}>
+            <Ionicons name={item.icon} size={44} color={item.iconColor} />
           </View>
           <Text style={[styles.stepTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
             {item.title}
@@ -276,7 +276,7 @@ export default function OnboardingScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Image
-        source={require("@/assets/images/bg-snow.jpg")}
+        source={require("@/assets/images/bg-mountain.jpg")}
         style={styles.bgImage}
         resizeMode="cover"
       />
@@ -385,12 +385,12 @@ const styles = StyleSheet.create({
     maxWidth: 360,
   },
   iconCircle: {
-    width: 110,
-    height: 110,
-    borderRadius: 55,
+    width: 90,
+    height: 90,
+    borderRadius: 45,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 32,
+    marginBottom: 28,
   },
   stepIcon: {
     marginBottom: 24,

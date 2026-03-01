@@ -127,6 +127,7 @@ function GroupSection({
   onToggle,
   onProjectPress,
   onProjectMore,
+  onAddList,
 }: {
   group: ListGroup;
   projects: Project[];
@@ -134,6 +135,7 @@ function GroupSection({
   onToggle: () => void;
   onProjectPress: (p: Project) => void;
   onProjectMore: (p: Project) => void;
+  onAddList: () => void;
 }) {
   const { colors } = useTheme();
 
@@ -155,6 +157,13 @@ function GroupSection({
         <Text style={[styles.groupCount, { color: colors.textSecondary }]}>
           {projects.length}
         </Text>
+        <Pressable
+          onPress={(e) => { e.stopPropagation(); onAddList(); }}
+          hitSlop={8}
+          style={styles.groupAddButton}
+        >
+          <Feather name="plus" size={16} color={colors.textSecondary} />
+        </Pressable>
       </Pressable>
       {group.isExpanded &&
         projects.map((project) => (
@@ -208,6 +217,7 @@ export default function ListsScreen() {
   const [newListName, setNewListName] = useState("");
   const [newListColor, setNewListColor] = useState(LIST_COLORS[0]);
   const [newGroupName, setNewGroupName] = useState("");
+  const [createListGroupId, setCreateListGroupId] = useState<string | null>(null);
   const [newTaskText, setNewTaskText] = useState("");
   const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
 
@@ -279,11 +289,12 @@ export default function ListsScreen() {
     const trimmed = newListName.trim();
     if (!trimmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    await createProject(trimmed, "list", "", newListColor);
+    await createProject(trimmed, "list", "", newListColor, createListGroupId);
     setNewListName("");
     setNewListColor(LIST_COLORS[0]);
+    setCreateListGroupId(null);
     setShowCreateListModal(false);
-  }, [newListName, newListColor, createProject]);
+  }, [newListName, newListColor, createProject, createListGroupId]);
 
   const handleCreateGroup = useCallback(async () => {
     const trimmed = newGroupName.trim();
@@ -447,6 +458,12 @@ export default function ListsScreen() {
                 onToggle={() => handleToggleGroup(group)}
                 onProjectPress={handleProjectPress}
                 onProjectMore={handleProjectMore}
+                onAddList={() => {
+                  setCreateListGroupId(group.id);
+                  setNewListName("");
+                  setNewListColor(LIST_COLORS[0]);
+                  setShowCreateListModal(true);
+                }}
               />
             ))}
 
@@ -520,6 +537,7 @@ export default function ListsScreen() {
               style={styles.fabMenuItem}
               onPress={() => {
                 setShowFabMenu(false);
+                setCreateListGroupId(null);
                 setShowCreateListModal(true);
               }}
             >
@@ -611,7 +629,9 @@ export default function ListsScreen() {
         >
           <Pressable style={styles.modalBackdrop} onPress={() => setShowCreateListModal(false)} />
           <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>New List</Text>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>
+              {createListGroupId ? `New List in ${listGroups.find(g => g.id === createListGroupId)?.name || "Group"}` : "New List"}
+            </Text>
 
             <TextInput
               style={[
@@ -1087,6 +1107,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 6,
     gap: 8,
+  },
+  groupAddButton: {
+    padding: 4,
+    marginLeft: 4,
   },
   groupName: {
     flex: 1,

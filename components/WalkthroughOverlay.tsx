@@ -219,11 +219,12 @@ export default function WalkthroughOverlay({
             styles.iconCircle,
             {
               backgroundColor: current.iconColor + "18",
+              borderColor: current.iconColor,
               transform: [{ scale: iconScale }, { rotate: spin }],
             },
           ]}
         >
-          <Ionicons name={current.icon} size={40} color={current.iconColor} />
+          <Ionicons name={current.icon} size={34} color={current.iconColor} />
         </Animated.View>
 
         <Text style={[styles.title, { color: colors.text }]}>{current.title}</Text>
@@ -448,12 +449,13 @@ const styles = StyleSheet.create({
     elevation: 12,
   },
   iconCircle: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 20,
+    marginBottom: 18,
+    borderWidth: 2.5,
   },
   title: {
     fontSize: 24,
