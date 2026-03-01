@@ -625,7 +625,7 @@ export default function ListsScreen() {
         style={({ pressed }) => [
           styles.fab,
           {
-            left: screenWidth / 2 - FAB_SIZE / 2 + 20,
+            left: screenWidth / 2 - FAB_SIZE / 2 + 50,
             bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 72,
             transform: [{ scale: pressed ? 0.92 : 1 }],
             opacity: pressed ? 0.85 : 1,
@@ -642,7 +642,7 @@ export default function ListsScreen() {
         onRequestClose={() => setShowFabMenu(false)}
       >
         <Pressable style={styles.fabMenuOverlay} onPress={() => setShowFabMenu(false)}>
-          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, left: screenWidth / 2 - 140, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 136 }]}>
+          <View style={[styles.fabMenuSheet, { backgroundColor: colors.surface, left: screenWidth / 2 - 110, bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 136 }]}>
             <Pressable
               style={styles.fabMenuItem}
               onPress={() => {
