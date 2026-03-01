@@ -25,7 +25,7 @@ import { deleteAccount, clearSyncEmail } from "@/lib/sync";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FF5D39", isDark }: {
+function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#F28B82", isDark }: {
   value: boolean;
   onValueChange: (v: boolean) => void;
   trackColorOn: string;
@@ -297,7 +297,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Mode</Text>
           </View>
-          <CustomSwitch value={isDark} onValueChange={handleToggleTheme} trackColorOn={accent} isDark={isDark} />
+          <CustomSwitch value={isDark} onValueChange={handleToggleTheme} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>
@@ -363,7 +363,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Add New Tasks on Top</Text>
           </View>
-          <CustomSwitch value={addNewOnTop} onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)} trackColorOn={accent} isDark={isDark} />
+          <CustomSwitch value={addNewOnTop} onValueChange={(v) => handleToggle("addNewOnTop", v, setAddNewOnTop)} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
@@ -373,7 +373,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Play Completion Haptics</Text>
           </View>
-          <CustomSwitch value={completionHaptics} onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)} trackColorOn={accent} isDark={isDark} />
+          <CustomSwitch value={completionHaptics} onValueChange={(v) => handleToggle("completionHaptics", v, setCompletionHaptics)} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
       </View>
 
@@ -421,7 +421,7 @@ export default function ProfileScreen() {
           <CustomSwitch value={profile?.dataConsent ?? false} onValueChange={async (v) => {
               if (Platform.OS !== "web") Haptics.selectionAsync();
               await updateProfile({ dataConsent: v });
-            }} trackColorOn={accent} isDark={isDark} />
+            }} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
       </View>
 
@@ -434,7 +434,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Upcoming</Text>
           </View>
-          <CustomSwitch value={showUpcoming} onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)} trackColorOn={accent} isDark={isDark} />
+          <CustomSwitch value={showUpcoming} onValueChange={(v) => handleToggle("showUpcoming", v, setShowUpcoming)} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
         <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
         <View style={styles.settingRow}>
@@ -444,7 +444,7 @@ export default function ProfileScreen() {
             </View>
             <Text style={[styles.settingLabel, { color: colors.text }]}>Show Logbook</Text>
           </View>
-          <CustomSwitch value={showLogbook} onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)} trackColorOn={accent} isDark={isDark} />
+          <CustomSwitch value={showLogbook} onValueChange={(v) => handleToggle("showLogbook", v, setShowLogbook)} trackColorOn="#A8C7FA" isDark={isDark} />
         </View>
       </View>
 
