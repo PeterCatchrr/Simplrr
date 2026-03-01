@@ -105,19 +105,21 @@ export default function BrainDumpScreen() {
   }, [getSetting]);
 
   const hasBgTheme = !!bgTheme;
+  const isDarkBgTheme = isDarkBackground(bgTheme);
   useEffect(() => {
+    const solidColor = bgTheme ? BG_SOLID_COLORS.find((c) => c.key === bgTheme)?.color : null;
+    const gradColors = isGradientTheme(bgTheme) ? BG_GRADIENTS.find((g) => g.key === bgTheme)?.colors : null;
+    const headerBg = solidColor || (gradColors ? gradColors[0] : null) || (isImageTheme(bgTheme) ? "#1a1a2e" : colors.background);
+
     navigation.setOptions({
-      headerTransparent: hasBgTheme,
-      headerStyle: hasBgTheme
-        ? { backgroundColor: "transparent" }
-        : { backgroundColor: colors.background },
+      headerStyle: { backgroundColor: headerBg },
       headerTitleStyle: {
         fontFamily: "Outfit_600SemiBold",
-        color: hasBgTheme && isDarkBackground(bgTheme) ? "#FFFFFF" : colors.text,
+        color: isDarkBgTheme ? "#FFFFFF" : colors.text,
       },
-      headerTintColor: hasBgTheme && isDarkBackground(bgTheme) ? "#FFFFFF" : accent,
+      headerTintColor: isDarkBgTheme ? "#FFFFFF" : accent,
     });
-  }, [hasBgTheme, bgTheme, colors, accent, navigation]);
+  }, [hasBgTheme, bgTheme, isDarkBgTheme, colors, accent, navigation]);
 
   const handleSetBg = useCallback(async (key: string | null) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -209,7 +211,7 @@ export default function BrainDumpScreen() {
       <FlatList
         data={activeTasks}
         keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100, paddingTop: hasBgTheme ? (Platform.OS === "web" ? 67 : (insets.top + 44)) : 0 }}
+        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
         ListHeaderComponent={
           <View style={s.header}>
             <View style={s.headerTopRow}>
