@@ -21,9 +21,9 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { QuickAddInput } from "@/components/QuickAddInput";
-import { Task, Project } from "@/types";
+import { Task } from "@/types";
 
-const BG_SOLID_COLORS = [
+const BG_SOLID_COLORS: { key: string | null; label: string; color: string | null }[] = [
   { key: null, label: "Default", color: null },
   { key: "solid-softblue", label: "Soft Blue", color: "#E8F0FE" },
   { key: "solid-softgreen", label: "Soft Green", color: "#E6F4EA" },
@@ -34,11 +34,11 @@ const BG_SOLID_COLORS = [
   { key: "solid-softyellow", label: "Soft Yellow", color: "#FFFDE7" },
 ];
 
-const BG_GRADIENTS = [
-  { key: "grad-bluepurple", label: "Blue Purple", colors: ["#667eea", "#764ba2"] as [string, string] },
-  { key: "grad-orangepink", label: "Sunset", colors: ["#f093fb", "#f5576c"] as [string, string] },
-  { key: "grad-greenteal", label: "Ocean", colors: ["#43e97b", "#38f9d7"] as [string, string] },
-  { key: "grad-dark", label: "Dark", colors: ["#2c3e50", "#1a1a2e"] as [string, string] },
+const BG_GRADIENTS: { key: string; label: string; colors: [string, string] }[] = [
+  { key: "grad-bluepurple", label: "Blue Purple", colors: ["#667eea", "#764ba2"] },
+  { key: "grad-orangepink", label: "Sunset", colors: ["#f093fb", "#f5576c"] },
+  { key: "grad-greenteal", label: "Ocean", colors: ["#43e97b", "#38f9d7"] },
+  { key: "grad-dark", label: "Dark", colors: ["#2c3e50", "#1a1a2e"] },
 ];
 
 const BG_IMAGES_MAP: Record<string, any> = {
@@ -53,22 +53,7 @@ const BG_IMAGE_OPTIONS = [
   { key: "img-pinstripe", label: "Pinstripe" },
 ];
 
-function getBackgroundStyle(theme: string | null | undefined, defaultBg: string) {
-  if (!theme) return { backgroundColor: defaultBg };
-  const solid = BG_SOLID_COLORS.find((s) => s.key === theme);
-  if (solid && solid.color) return { backgroundColor: solid.color };
-  return { backgroundColor: defaultBg };
-}
-
-function isGradientTheme(theme: string | null | undefined): boolean {
-  return !!theme && theme.startsWith("grad-");
-}
-
-function isImageTheme(theme: string | null | undefined): boolean {
-  return !!theme && theme.startsWith("img-") && theme in BG_IMAGES_MAP;
-}
-
-function isDarkBackground(theme: string | null | undefined): boolean {
+function isDarkBgTheme(theme: string | null): boolean {
   if (!theme) return false;
   if (theme === "grad-dark") return true;
   if (theme.startsWith("img-")) return true;
@@ -78,6 +63,7 @@ function isDarkBackground(theme: string | null | undefined): boolean {
 export default function BrainDumpScreen() {
   const { colors, accent, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
   const {
     inboxTasks,
     projects,
@@ -95,31 +81,26 @@ export default function BrainDumpScreen() {
   const [showMoveModal, setShowMoveModal] = useState(false);
   const [showBgPicker, setShowBgPicker] = useState(false);
   const [bgTheme, setBgTheme] = useState<string | null>(null);
-  const navigation = useNavigation();
 
   useEffect(() => {
     getSetting("brainDumpBackground").then((val) => {
-      if (val && val.trim()) setBgTheme(val as string);
+      if (val && val.trim()) setBgTheme(val);
       else setBgTheme(null);
     });
   }, [getSetting]);
 
-  const hasBgTheme = !!bgTheme;
-  const isDarkBgTheme = isDarkBackground(bgTheme);
+  const darkBg = isDarkBgTheme(bgTheme);
+
   useEffect(() => {
     const solidColor = bgTheme ? BG_SOLID_COLORS.find((c) => c.key === bgTheme)?.color : null;
-    const gradColors = isGradientTheme(bgTheme) ? BG_GRADIENTS.find((g) => g.key === bgTheme)?.colors : null;
-    const headerBg = solidColor || (gradColors ? gradColors[0] : null) || (isImageTheme(bgTheme) ? "#1a1a2e" : colors.background);
-
+    const gradColors = bgTheme?.startsWith("grad-") ? BG_GRADIENTS.find((g) => g.key === bgTheme)?.colors : null;
+    const headerBg = solidColor || (gradColors ? gradColors[0] : null) || (bgTheme?.startsWith("img-") ? "#1a1a2e" : colors.background);
     navigation.setOptions({
       headerStyle: { backgroundColor: headerBg },
-      headerTitleStyle: {
-        fontFamily: "Outfit_600SemiBold",
-        color: isDarkBgTheme ? "#FFFFFF" : colors.text,
-      },
-      headerTintColor: isDarkBgTheme ? "#FFFFFF" : accent,
+      headerTitleStyle: { fontFamily: "Outfit_600SemiBold", color: darkBg ? "#FFFFFF" : colors.text },
+      headerTintColor: darkBg ? "#FFFFFF" : accent,
     });
-  }, [hasBgTheme, bgTheme, isDarkBgTheme, colors, accent, navigation]);
+  }, [bgTheme, darkBg, colors, accent, navigation]);
 
   const handleSetBg = useCallback(async (key: string | null) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -174,14 +155,11 @@ export default function BrainDumpScreen() {
     router.push({ pathname: "/task/[id]", params: { id: task.id } });
   }, []);
 
-  const handleMoveToList = useCallback(
-    (task: Task) => {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      setSelectedTask(task);
-      setShowMoveModal(true);
-    },
-    []
-  );
+  const handleMoveToList = useCallback((task: Task) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedTask(task);
+    setShowMoveModal(true);
+  }, []);
 
   const handleSelectProject = useCallback(
     async (projectId: string) => {
@@ -199,124 +177,131 @@ export default function BrainDumpScreen() {
     [inboxTasks]
   );
 
-  const isDarkBg = isDarkBackground(bgTheme);
-  const contentTextColor = isDarkBg ? "#FFFFFF" : colors.text;
-  const contentSecondaryColor = isDarkBg ? "rgba(255,255,255,0.65)" : colors.textSecondary;
-  const containerBg = getBackgroundStyle(bgTheme, colors.background);
-  const gradientInfo = isGradientTheme(bgTheme) ? BG_GRADIENTS.find((g) => g.key === bgTheme) : null;
-  const isImage = isImageTheme(bgTheme);
+  const textColor = darkBg ? "#FFFFFF" : colors.text;
+  const secondaryColor = darkBg ? "rgba(255,255,255,0.65)" : colors.textSecondary;
+  const borderColor = darkBg ? "rgba(255,255,255,0.12)" : colors.border;
 
-  const flatList = (
-    <>
-      <FlatList
-        style={s.container}
-        data={activeTasks}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
-        ListHeaderComponent={
-          <View style={s.header}>
-            <View style={s.headerTopRow}>
-              <View style={s.headerIconRow}>
-                <View style={[s.headerIconBg, { backgroundColor: isDarkBg ? "rgba(255,255,255,0.15)" : "#FFF3E0" }]}>
-                  <Ionicons name="bulb" size={28} color="#FF9500" />
-                </View>
-              </View>
-              <Pressable
-                onPress={() => setShowBgPicker(true)}
-                hitSlop={10}
-                style={[s.bgButton, { backgroundColor: isDarkBg ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.05)" }]}
-              >
-                <Ionicons name="color-palette-outline" size={18} color={isDarkBg ? "#FFFFFF" : colors.textSecondary} />
-              </Pressable>
+  const renderList = () => (
+    <FlatList
+      style={s.container}
+      data={activeTasks}
+      keyExtractor={(item) => item.id}
+      contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
+      ListHeaderComponent={
+        <View style={s.header}>
+          <View style={s.headerTopRow}>
+            <View style={[s.headerIconBg, { backgroundColor: darkBg ? "rgba(255,255,255,0.15)" : "#FFF3E0" }]}>
+              <Ionicons name="bulb" size={28} color="#FF9500" />
             </View>
-            <Text style={[s.headerTitle, { color: contentTextColor }]}>Brain Dump</Text>
-            <Text style={[s.headerSubtitle, { color: contentSecondaryColor }]}>
-              Dump your good ideas here and sort{"\n"}them later with a coffee!
-            </Text>
-            <Text style={[s.headerCount, { color: contentSecondaryColor }]}>
-              {activeTasks.length} {activeTasks.length === 1 ? "idea" : "ideas"}
-            </Text>
-          </View>
-        }
-        renderItem={({ item: task }) => {
-          const isCompleted = !!task.completedAt;
-          return (
             <Pressable
-              style={s.taskRow}
-              onPress={() => handleTaskPress(task)}
-              onLongPress={() => handleDelete(task.id)}
+              onPress={() => setShowBgPicker(true)}
+              hitSlop={10}
+              style={[s.bgButton, { backgroundColor: darkBg ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.05)" }]}
             >
-              <Pressable onPress={() => handleComplete(task.id)} hitSlop={8}>
-                <View
-                  style={[
-                    s.checkbox,
-                    {
-                      borderColor: isCompleted ? "#FF9500" : (isDarkBg ? "rgba(255,255,255,0.5)" : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)")),
-                      backgroundColor: isCompleted ? "#FF9500" : "transparent",
-                    },
-                  ]}
-                >
-                  {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
-                </View>
-              </Pressable>
-              <Text
+              <Ionicons name="color-palette-outline" size={18} color={darkBg ? "#FFFFFF" : colors.textSecondary} />
+            </Pressable>
+          </View>
+          <Text style={[s.headerTitle, { color: textColor }]}>Brain Dump</Text>
+          <Text style={[s.headerSubtitle, { color: secondaryColor }]}>
+            Dump your good ideas here and sort{"\n"}them later with a coffee!
+          </Text>
+          <Text style={[s.headerCount, { color: secondaryColor }]}>
+            {activeTasks.length} {activeTasks.length === 1 ? "idea" : "ideas"}
+          </Text>
+        </View>
+      }
+      renderItem={({ item: task }) => {
+        const isCompleted = !!task.completedAt;
+        return (
+          <Pressable
+            style={s.taskRow}
+            onPress={() => handleTaskPress(task)}
+            onLongPress={() => handleDelete(task.id)}
+          >
+            <Pressable onPress={() => handleComplete(task.id)} hitSlop={8}>
+              <View
                 style={[
-                  s.taskTitle,
+                  s.checkbox,
                   {
-                    color: isCompleted ? contentSecondaryColor : contentTextColor,
-                    textDecorationLine: isCompleted ? "line-through" : "none",
+                    borderColor: isCompleted ? "#FF9500" : (darkBg ? "rgba(255,255,255,0.5)" : (isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.5)")),
+                    backgroundColor: isCompleted ? "#FF9500" : "transparent",
                   },
                 ]}
-                numberOfLines={2}
               >
-                {task.title}
-              </Text>
-              <Pressable
-                onPress={() => handleMoveToList(task)}
-                hitSlop={8}
-                style={s.moveButton}
-              >
-                <Feather name="folder" size={16} color={contentSecondaryColor} />
-              </Pressable>
-              <Feather name="chevron-right" size={16} color={contentSecondaryColor} />
+                {isCompleted && <Ionicons name="checkmark" size={14} color="#fff" />}
+              </View>
             </Pressable>
-          );
-        }}
-        ItemSeparatorComponent={() => (
-          <View style={[s.separator, { backgroundColor: isDarkBg ? "rgba(255,255,255,0.12)" : colors.border }]} />
-        )}
-        ListEmptyComponent={
-          <View style={s.emptyContainer}>
-            <Ionicons name="cafe-outline" size={48} color={isDarkBg ? "rgba(255,255,255,0.2)" : colors.surfaceSecondary} />
-            <Text style={[s.emptyTitle, { color: contentTextColor }]}>No ideas yet</Text>
-            <Text style={[s.emptySubtitle, { color: contentSecondaryColor }]}>
-              Tap below to dump your first idea
+            <Text
+              style={[
+                s.taskTitle,
+                {
+                  color: isCompleted ? secondaryColor : textColor,
+                  textDecorationLine: isCompleted ? "line-through" : "none",
+                },
+              ]}
+              numberOfLines={2}
+            >
+              {task.title}
             </Text>
-          </View>
-        }
-      />
-      <View style={{ paddingBottom: insets.bottom }}>
-        <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
-      </View>
-    </>
+            <Pressable onPress={() => handleMoveToList(task)} hitSlop={8} style={s.moveButton}>
+              <Feather name="folder" size={16} color={secondaryColor} />
+            </Pressable>
+            <Feather name="chevron-right" size={16} color={secondaryColor} />
+          </Pressable>
+        );
+      }}
+      ItemSeparatorComponent={() => (
+        <View style={[s.separator, { backgroundColor: borderColor }]} />
+      )}
+      ListEmptyComponent={
+        <View style={s.emptyContainer}>
+          <Ionicons name="cafe-outline" size={48} color={darkBg ? "rgba(255,255,255,0.2)" : colors.surfaceSecondary} />
+          <Text style={[s.emptyTitle, { color: textColor }]}>No ideas yet</Text>
+          <Text style={[s.emptySubtitle, { color: secondaryColor }]}>
+            Tap below to dump your first idea
+          </Text>
+        </View>
+      }
+    />
   );
 
-  const bgWrapper = (children: React.ReactNode) => {
-    if (isImage && bgTheme) {
+  const renderContent = () => {
+    const gradInfo = bgTheme?.startsWith("grad-") ? BG_GRADIENTS.find((g) => g.key === bgTheme) : null;
+    const isImg = bgTheme ? bgTheme.startsWith("img-") && bgTheme in BG_IMAGES_MAP : false;
+
+    if (isImg && bgTheme) {
       return (
         <ImageBackground source={BG_IMAGES_MAP[bgTheme]} style={s.container} resizeMode="cover">
-          <View style={[s.container, { backgroundColor: "rgba(0,0,0,0.3)" }]}>{children}</View>
+          <View style={[s.container, { backgroundColor: "rgba(0,0,0,0.3)" }]}>
+            {renderList()}
+            <View style={{ paddingBottom: insets.bottom }}>
+              <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
+            </View>
+          </View>
         </ImageBackground>
       );
     }
-    if (gradientInfo) {
+
+    if (gradInfo) {
       return (
-        <LinearGradient colors={gradientInfo.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.container}>
-          {children}
+        <LinearGradient colors={gradInfo.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.container}>
+          {renderList()}
+          <View style={{ paddingBottom: insets.bottom }}>
+            <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
+          </View>
         </LinearGradient>
       );
     }
-    return <View style={[s.container, containerBg]}>{children}</View>;
+
+    const solidColor = bgTheme ? BG_SOLID_COLORS.find((c) => c.key === bgTheme)?.color : null;
+    return (
+      <View style={[s.container, { backgroundColor: solidColor || colors.background }]}>
+        {renderList()}
+        <View style={{ paddingBottom: insets.bottom }}>
+          <QuickAddInput placeholder="Dump an idea..." onAdd={handleAddTask} />
+        </View>
+      </View>
+    );
   };
 
   return (
@@ -325,7 +310,7 @@ export default function BrainDumpScreen() {
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
     >
-      {bgWrapper(flatList)}
+      {renderContent()}
 
       <Modal
         visible={showBgPicker}
@@ -344,11 +329,7 @@ export default function BrainDumpScreen() {
             <Text style={[s.bgSectionLabel, { color: colors.textSecondary }]}>Solid Colors</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
               {BG_SOLID_COLORS.map((item) => (
-                <Pressable
-                  key={item.key || "default"}
-                  style={s.bgSwatchWrap}
-                  onPress={() => handleSetBg(item.key)}
-                >
+                <Pressable key={item.key || "default"} style={s.bgSwatchWrap} onPress={() => handleSetBg(item.key)}>
                   <View
                     style={[
                       s.bgSwatch,
@@ -356,9 +337,7 @@ export default function BrainDumpScreen() {
                       (bgTheme || null) === item.key && { borderColor: accent, borderWidth: 3 },
                     ]}
                   >
-                    {!item.color && (
-                      <Feather name="slash" size={18} color={colors.textSecondary} />
-                    )}
+                    {!item.color && <Feather name="slash" size={18} color={colors.textSecondary} />}
                   </View>
                   <Text style={[s.bgSwatchLabel, { color: colors.textSecondary }]} numberOfLines={1}>{item.label}</Text>
                 </Pressable>
@@ -368,11 +347,7 @@ export default function BrainDumpScreen() {
             <Text style={[s.bgSectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>Images</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
               {BG_IMAGE_OPTIONS.map((item) => (
-                <Pressable
-                  key={item.key}
-                  style={s.bgSwatchWrap}
-                  onPress={() => handleSetBg(item.key)}
-                >
+                <Pressable key={item.key} style={s.bgSwatchWrap} onPress={() => handleSetBg(item.key)}>
                   <Image
                     source={BG_IMAGES_MAP[item.key]}
                     style={[
@@ -390,11 +365,7 @@ export default function BrainDumpScreen() {
             <Text style={[s.bgSectionLabel, { color: colors.textSecondary, marginTop: 16 }]}>Gradients</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bgRow}>
               {BG_GRADIENTS.map((item) => (
-                <Pressable
-                  key={item.key}
-                  style={s.bgSwatchWrap}
-                  onPress={() => handleSetBg(item.key)}
-                >
+                <Pressable key={item.key} style={s.bgSwatchWrap} onPress={() => handleSetBg(item.key)}>
                   <LinearGradient
                     colors={item.colors}
                     start={{ x: 0, y: 0 }}
@@ -429,44 +400,16 @@ export default function BrainDumpScreen() {
               {selectedTask ? `"${selectedTask.title}"` : ""}
             </Text>
             <ScrollView style={s.moveList}>
-              {listGroups
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((group) => {
-                  const groupProjects = projects
-                    .filter((p) => p.groupId === group.id)
-                    .sort((a, b) => a.sortOrder - b.sortOrder);
-                  if (groupProjects.length === 0) return null;
-                  return (
-                    <View key={group.id}>
-                      <Text style={[s.moveGroupLabel, { color: colors.textSecondary }]}>
-                        {group.name}
-                      </Text>
-                      {groupProjects.map((project) => (
-                        <Pressable
-                          key={project.id}
-                          style={s.moveRow}
-                          onPress={() => handleSelectProject(project.id)}
-                        >
-                          <View style={[s.moveDot, { backgroundColor: project.color || accent }]} />
-                          <Text style={[s.moveName, { color: colors.text }]}>{project.name}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  );
-                })}
-              {projects
-                .filter((p) => !p.groupId)
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((project) => (
-                  <Pressable
-                    key={project.id}
-                    style={s.moveRow}
-                    onPress={() => handleSelectProject(project.id)}
-                  >
-                    <View style={[s.moveDot, { backgroundColor: project.color || accent }]} />
-                    <Text style={[s.moveName, { color: colors.text }]}>{project.name}</Text>
-                  </Pressable>
-                ))}
+              {projects.map((project) => (
+                <Pressable
+                  key={project.id}
+                  style={s.moveRow}
+                  onPress={() => handleSelectProject(project.id)}
+                >
+                  <View style={[s.moveDot, { backgroundColor: project.color || accent }]} />
+                  <Text style={[s.moveName, { color: colors.text }]}>{project.name}</Text>
+                </Pressable>
+              ))}
               {projects.length === 0 && (
                 <Text style={[s.moveEmpty, { color: colors.textSecondary }]}>
                   No lists created yet
@@ -495,7 +438,6 @@ const s = StyleSheet.create({
     width: "100%",
     marginBottom: 12,
   },
-  headerIconRow: {},
   headerIconBg: {
     width: 56,
     height: 56,
@@ -646,14 +588,6 @@ const s = StyleSheet.create({
   },
   moveList: {
     maxHeight: 300,
-  },
-  moveGroupLabel: {
-    fontSize: 12,
-    fontFamily: "Outfit_600SemiBold",
-    textTransform: "uppercase",
-    letterSpacing: 0.5,
-    paddingTop: 12,
-    paddingBottom: 4,
   },
   moveRow: {
     flexDirection: "row",
