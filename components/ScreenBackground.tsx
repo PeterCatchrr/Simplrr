@@ -59,7 +59,7 @@ export function ScreenBackground({ children }: { children: React.ReactNode }) {
 
   const solidColor = BG_SOLID_COLORS[bgKey];
   const showImage = !solidColor && bgKey !== "none";
-  const imageOpacity = bgDark ? 0.55 : 0.35;
+  const imageOpacity = bgDark ? 0.60 : 0.40;
 
   return (
     <View style={[styles.container, {

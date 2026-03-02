@@ -58,7 +58,7 @@ function SmartListRow({
   iconName?: string;
   hideCount?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const ActualIcon = IconComponent || Ionicons;
   const actualName = iconName || icon;
 
@@ -76,7 +76,7 @@ function SmartListRow({
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: "#8A8A8E", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: isDark ? "#AEAEB2" : "#606064", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
@@ -1264,7 +1264,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   smartListLabel: {
-    fontSize: 15,
+    fontSize: 17,
     fontFamily: "Outfit_500Medium",
     letterSpacing: -0.3,
   },
