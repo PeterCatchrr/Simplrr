@@ -11,14 +11,17 @@ import {
   ActivityIndicator,
   Animated,
   TextInput,
+  KeyboardAvoidingView,
+  Keyboard,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Audio } from "expo-av";
-
+import * as FileSystem from "expo-file-system";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/hooks/useTheme";
+import { useData } from "@/contexts/DataContext";
 import Colors from "@/constants/colors";
 import { getApiUrl } from "@/lib/query-client";
 import { ScreenBackground } from "@/components/ScreenBackground";
@@ -34,6 +37,7 @@ interface VoiceNote {
   title: string;
   type: "voice" | "meeting";
   duration: number;
+  audioUri?: string;
   transcript?: string;
   summary?: string;
   transcribeStatus: TranscribeStatus;
@@ -54,20 +58,20 @@ function formatDate(ts: number): string {
     d.getDate() === now.getDate() &&
     d.getMonth() === now.getMonth() &&
     d.getFullYear() === now.getFullYear();
-  if (isToday) {
-    return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  }
+  if (isToday) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   return d.toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 export default function NotesScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { projects, addTask } = useData();
 
   const [notes, setNotes] = useState<VoiceNote[]>([]);
+  const notesRef = useRef<VoiceNote[]>([]);
   const [showFabMenu, setShowFabMenu] = useState(false);
 
-  // Recording state
+  // Recording
   const [recordingType, setRecordingType] = useState<"voice" | "meeting" | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -78,7 +82,7 @@ export default function NotesScreen() {
   const [pendingNote, setPendingNote] = useState<VoiceNote | null>(null);
   const [noteName, setNoteName] = useState("");
 
-  // Transcribe prompt (meetings only)
+  // Transcribe prompt
   const [showTranscribePrompt, setShowTranscribePrompt] = useState(false);
   const [transcribeTargetId, setTranscribeTargetId] = useState<string | null>(null);
 
@@ -88,7 +92,16 @@ export default function NotesScreen() {
   // Options menu
   const [optionsNoteId, setOptionsNoteId] = useState<string | null>(null);
 
+  // Playback
+  const [playingNoteId, setPlayingNoteId] = useState<string | null>(null);
+  const soundRef = useRef<Audio.Sound | null>(null);
+
+  // Add to list picker
+  const [showListPicker, setShowListPicker] = useState(false);
+  const [listPickerNoteId, setListPickerNoteId] = useState<string | null>(null);
+
   const recordingRef = useRef<Audio.Recording | null>(null);
+  const pendingAudioUri = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
@@ -99,7 +112,14 @@ export default function NotesScreen() {
 
   useEffect(() => {
     loadNotes();
+    return () => {
+      soundRef.current?.unloadAsync();
+    };
   }, []);
+
+  useEffect(() => {
+    notesRef.current = notes;
+  }, [notes]);
 
   const loadNotes = async () => {
     try {
@@ -110,18 +130,20 @@ export default function NotesScreen() {
 
   const saveNotes = async (updated: VoiceNote[]) => {
     setNotes(updated);
+    notesRef.current = updated;
     await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   };
 
   const updateNote = useCallback(async (id: string, patch: Partial<VoiceNote>) => {
     setNotes((prev) => {
       const updated = prev.map((n) => (n.id === id ? { ...n, ...patch } : n));
+      notesRef.current = updated;
       AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       return updated;
     });
   }, []);
 
-  // FAB menu animation
+  // FAB
   const openFabMenu = () => {
     setShowFabMenu(true);
     Animated.spring(fabAnim, { toValue: 1, useNativeDriver: true, tension: 80, friction: 8 }).start();
@@ -161,6 +183,7 @@ export default function NotesScreen() {
     }
   };
 
+  // Recording
   const handleStartRecording = async (type: "voice" | "meeting") => {
     closeFabMenu();
     try {
@@ -180,7 +203,7 @@ export default function NotesScreen() {
       startTimer();
       startPulse();
       if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Could not start recording. Please try again.");
     }
   };
@@ -194,7 +217,7 @@ export default function NotesScreen() {
     const duration = recordingSeconds;
     await recordingRef.current.stopAndUnloadAsync();
     await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
-    const uri = recordingRef.current.getURI();
+    const tempUri = recordingRef.current.getURI();
     recordingRef.current = null;
 
     setIsRecording(false);
@@ -202,13 +225,29 @@ export default function NotesScreen() {
 
     const id = Date.now().toString() + Math.random().toString(36).substr(2, 6);
     const type = recordingType ?? "voice";
+
+    // Copy audio to permanent storage
+    let permanentUri: string | undefined;
+    if (tempUri && Platform.OS !== "web") {
+      try {
+        const dest = FileSystem.documentDirectory + `recording_${id}.m4a`;
+        await FileSystem.copyAsync({ from: tempUri, to: dest });
+        permanentUri = dest;
+      } catch {
+        permanentUri = tempUri;
+      }
+    } else {
+      permanentUri = tempUri ?? undefined;
+    }
+
+    pendingAudioUri.current = permanentUri ?? null;
+
     const newNote: VoiceNote = {
       id,
       title: type === "meeting" ? "Meeting Recording" : "Voice Note",
       type,
       duration,
-      transcript: undefined,
-      summary: undefined,
+      audioUri: permanentUri,
       transcribeStatus: "none",
       summaryStatus: "none",
       createdAt: Date.now(),
@@ -221,79 +260,140 @@ export default function NotesScreen() {
 
   const handleSaveName = async () => {
     if (!pendingNote) return;
-    const finalNote: VoiceNote = { ...pendingNote, title: noteName.trim() || pendingNote.title };
+    Keyboard.dismiss();
+    const finalNote: VoiceNote = {
+      ...pendingNote,
+      title: noteName.trim() || pendingNote.title,
+      audioUri: pendingAudioUri.current ?? pendingNote.audioUri,
+    };
     const updated = [finalNote, ...notes];
     await saveNotes(updated);
     setShowNameModal(false);
     setPendingNote(null);
     setNoteName("");
+    pendingAudioUri.current = null;
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    if (finalNote.type === "meeting") {
+    if (finalNote.type === "meeting" && finalNote.audioUri) {
       setTranscribeTargetId(finalNote.id);
       setShowTranscribePrompt(true);
     }
   };
 
+  // Transcription — reads stored audioUri
   const handleTranscribe = async (noteId: string) => {
     setShowTranscribePrompt(false);
-    await updateNote(noteId, { transcribeStatus: "processing" });
-
-    try {
-      // Re-read audio — in a real app we'd store URI; for now we handle gracefully
-      const apiUrl = getApiUrl();
-      // Simulate getting audio; if no URI available we show an error
-      // In production, store the URI in the note
-      const note = notes.find((n) => n.id === noteId);
-      if (!note) throw new Error("Note not found");
-
-      // Since we don't store the audio URI yet, we'll show a helpful message
-      // The architecture for storing URIs would need FileSystem.copyAsync to app documents dir
-      throw new Error("Audio file not available — recording must be transcribed immediately after capture");
-    } catch (err: any) {
-      await updateNote(noteId, { transcribeStatus: "error", transcript: err.message });
-    }
-  };
-
-  const handleTranscribeImmediate = async (noteId: string, audioBase64: string) => {
-    await updateNote(noteId, { transcribeStatus: "processing" });
-    try {
-      const apiUrl = getApiUrl();
-      const url = new URL("/api/transcribe", apiUrl);
-      const res = await fetch(url.toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audio: audioBase64 }),
+    const note = notesRef.current.find((n) => n.id === noteId);
+    if (!note?.audioUri) {
+      await updateNote(noteId, {
+        transcribeStatus: "error",
+        transcript: "Audio file unavailable",
       });
-      if (!res.ok) throw new Error("Transcription failed");
-      const data = await res.json();
-      await updateNote(noteId, { transcribeStatus: "done", transcript: data.transcript });
-    } catch (err: any) {
-      await updateNote(noteId, { transcribeStatus: "error" });
-      Alert.alert("Transcription failed", err.message);
+      return;
     }
+
+    await updateNote(noteId, { transcribeStatus: "processing" });
+
+    // Run in background — user can carry on
+    (async () => {
+      try {
+        let base64Audio: string;
+        if (Platform.OS === "web") {
+          const response = await fetch(note.audioUri!);
+          const blob = await response.blob();
+          base64Audio = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve((reader.result as string).split(",")[1]);
+            reader.readAsDataURL(blob);
+          });
+        } else {
+          base64Audio = await FileSystem.readAsStringAsync(note.audioUri!, {
+            encoding: FileSystem.EncodingType.Base64,
+          });
+        }
+
+        const url = new URL("/api/transcribe", getApiUrl());
+        const res = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ audio: base64Audio }),
+        });
+        if (!res.ok) throw new Error("Transcription failed");
+        const data = await res.json();
+        await updateNote(noteId, { transcribeStatus: "done", transcript: data.transcript });
+
+        // Auto-expand to show the result
+        setExpandedIds((prev) => new Set([...prev, noteId]));
+      } catch (err: any) {
+        await updateNote(noteId, { transcribeStatus: "error" });
+        Alert.alert("Transcription failed", err.message || "Please try again.");
+      }
+    })();
   };
 
+  // Summarize
   const handleSummarize = async (noteId: string, transcript: string) => {
     await updateNote(noteId, { summaryStatus: "processing" });
+    (async () => {
+      try {
+        const url = new URL("/api/summarize", getApiUrl());
+        const res = await fetch(url.toString(), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript }),
+        });
+        if (!res.ok) throw new Error("Summarization failed");
+        const data = await res.json();
+        await updateNote(noteId, { summaryStatus: "done", summary: data.summary });
+        if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      } catch (err: any) {
+        await updateNote(noteId, { summaryStatus: "error" });
+        Alert.alert("Summary failed", err.message || "Please try again.");
+      }
+    })();
+  };
+
+  // Playback
+  const handlePlayNote = async (note: VoiceNote) => {
+    if (!note.audioUri) {
+      Alert.alert("No audio", "Audio file is not available for playback.");
+      return;
+    }
+
+    if (playingNoteId === note.id) {
+      await soundRef.current?.stopAsync();
+      await soundRef.current?.unloadAsync();
+      soundRef.current = null;
+      setPlayingNoteId(null);
+      return;
+    }
+
+    if (soundRef.current) {
+      await soundRef.current.stopAsync();
+      await soundRef.current.unloadAsync();
+      soundRef.current = null;
+    }
+
     try {
-      const apiUrl = getApiUrl();
-      const url = new URL("/api/summarize", apiUrl);
-      const res = await fetch(url.toString(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ transcript }),
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      const { sound } = await Audio.Sound.createAsync({ uri: note.audioUri });
+      soundRef.current = sound;
+      setPlayingNoteId(note.id);
+      await sound.playAsync();
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          soundRef.current?.unloadAsync();
+          soundRef.current = null;
+          setPlayingNoteId(null);
+        }
       });
-      if (!res.ok) throw new Error("Summarization failed");
-      const data = await res.json();
-      await updateNote(noteId, { summaryStatus: "done", summary: data.summary });
-      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch (err: any) {
-      await updateNote(noteId, { summaryStatus: "error" });
-      Alert.alert("Summary failed", err.message);
+    } catch {
+      setPlayingNoteId(null);
+      Alert.alert("Playback failed", "Could not play this recording.");
     }
   };
 
+  // Delete
   const handleDeleteNote = (noteId: string) => {
     setOptionsNoteId(null);
     Alert.alert("Delete Note", "Are you sure you want to delete this note?", [
@@ -302,21 +402,47 @@ export default function NotesScreen() {
         text: "Delete",
         style: "destructive",
         onPress: async () => {
-          const updated = notes.filter((n) => n.id !== noteId);
-          await saveNotes(updated);
+          const note = notesRef.current.find((n) => n.id === noteId);
+          if (note?.audioUri && Platform.OS !== "web") {
+            FileSystem.deleteAsync(note.audioUri, { idempotent: true }).catch(() => {});
+          }
+          await saveNotes(notes.filter((n) => n.id !== noteId));
         },
       },
     ]);
   };
 
+  // Rename
   const handleRenameNote = (noteId: string, currentTitle: string) => {
     setOptionsNoteId(null);
-    setNoteName(currentTitle);
     const note = notes.find((n) => n.id === noteId);
     if (note) {
       setPendingNote(note);
+      setNoteName(currentTitle);
       setShowNameModal(true);
     }
+  };
+
+  // Add to list
+  const handleAddToList = async (projectId: string | null, projectName: string) => {
+    const note = listPickerNoteId ? notesRef.current.find((n) => n.id === listPickerNoteId) : null;
+    if (!note) return;
+    const text = note.transcript || note.title;
+    try {
+      await addTask({ title: text, projectId });
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setShowListPicker(false);
+      setListPickerNoteId(null);
+      Alert.alert("Added", `Added to ${projectName}.`);
+    } catch {
+      Alert.alert("Error", "Could not add the task.");
+    }
+  };
+
+  const openAddToList = (noteId: string) => {
+    setOptionsNoteId(null);
+    setListPickerNoteId(noteId);
+    setShowListPicker(true);
   };
 
   const toggleExpand = (id: string) => {
@@ -328,14 +454,20 @@ export default function NotesScreen() {
     });
   };
 
+  const allLists = [
+    { id: null, name: "Brain Dump" },
+    ...projects.map((p) => ({ id: p.id, name: p.name })),
+  ];
+
   const renderNote = ({ item }: { item: VoiceNote }) => {
     const isMeeting = item.type === "meeting";
     const isExpanded = expandedIds.has(item.id);
+    const isPlaying = playingNoteId === item.id;
     const typeColor = isMeeting ? "#7159FF" : Colors.accent;
-    const typeIconName = isMeeting ? "people" : "mic";
-
-    const hasTranscript = item.transcribeStatus === "done" && item.transcript;
-    const hasSummary = item.summaryStatus === "done" && item.summary;
+    const typeIconName: any = isMeeting ? "people" : "mic";
+    const hasAudio = !!item.audioUri;
+    const hasTranscript = item.transcribeStatus === "done" && !!item.transcript;
+    const hasSummary = item.summaryStatus === "done" && !!item.summary;
 
     return (
       <View
@@ -347,12 +479,24 @@ export default function NotesScreen() {
           },
         ]}
       >
-        <Pressable onPress={() => isMeeting && toggleExpand(item.id)} style={styles.noteHeader}>
-          <View style={[styles.noteIconWrap, { backgroundColor: typeColor + "22" }]}>
-            <Ionicons name={typeIconName} size={18} color={typeColor} />
-          </View>
+        <View style={styles.noteHeader}>
+          {/* Play button */}
+          <Pressable
+            onPress={() => handlePlayNote(item)}
+            style={[styles.noteIconWrap, { backgroundColor: isPlaying ? typeColor : typeColor + "22" }]}
+            hitSlop={6}
+          >
+            <Ionicons
+              name={isPlaying ? "stop" : "play"}
+              size={16}
+              color={isPlaying ? "#fff" : typeColor}
+            />
+          </Pressable>
 
-          <View style={styles.noteHeaderText}>
+          <Pressable
+            style={styles.noteHeaderText}
+            onPress={() => isMeeting && toggleExpand(item.id)}
+          >
             <Text style={[styles.noteTitle, { color: colors.text }]} numberOfLines={1}>
               {item.title}
             </Text>
@@ -367,17 +511,17 @@ export default function NotesScreen() {
               {isMeeting && (
                 <>
                   <View style={[styles.metaDot, { backgroundColor: colors.textSecondary }]} />
-                  <View style={[styles.typeBadge, { backgroundColor: typeColor + "22" }]}>
-                    <Text style={[styles.typeBadgeText, { color: typeColor }]}>Meeting</Text>
+                  <View style={[styles.typeBadge, { backgroundColor: "#7159FF22" }]}>
+                    <Text style={[styles.typeBadgeText, { color: "#7159FF" }]}>Meeting</Text>
                   </View>
                 </>
               )}
             </View>
-          </View>
+          </Pressable>
 
           <View style={styles.noteActions}>
             {isMeeting && (
-              <Pressable onPress={() => toggleExpand(item.id)} style={styles.expandBtn} hitSlop={8}>
+              <Pressable onPress={() => toggleExpand(item.id)} style={styles.iconBtn} hitSlop={8}>
                 <Ionicons
                   name={isExpanded ? "chevron-up" : "chevron-down"}
                   size={18}
@@ -385,89 +529,82 @@ export default function NotesScreen() {
                 />
               </Pressable>
             )}
-            <Pressable
-              onPress={() => setOptionsNoteId(item.id)}
-              style={styles.moreBtn}
-              hitSlop={8}
-            >
+            <Pressable onPress={() => setOptionsNoteId(item.id)} style={styles.iconBtn} hitSlop={8}>
               <Ionicons name="ellipsis-horizontal" size={18} color={colors.textSecondary} />
             </Pressable>
           </View>
-        </Pressable>
+        </View>
 
+        {/* Meeting expanded section */}
         {isMeeting && isExpanded && (
-          <View style={[styles.noteExpanded, { borderTopColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]}>
-            {/* Transcribe section */}
+          <View
+            style={[
+              styles.expandedSection,
+              { borderTopColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" },
+            ]}
+          >
             {item.transcribeStatus === "none" && (
               <Pressable
-                onPress={() => {
-                  setTranscribeTargetId(item.id);
-                  setShowTranscribePrompt(true);
-                }}
-                style={[styles.aiActionBtn, { backgroundColor: Colors.accent + "18", borderColor: Colors.accent + "40" }]}
+                onPress={() => { setTranscribeTargetId(item.id); setShowTranscribePrompt(true); }}
+                style={[styles.aiBtn, { backgroundColor: Colors.accent + "18", borderColor: Colors.accent + "40" }]}
               >
-                <Ionicons name="document-text-outline" size={16} color={Colors.accent} />
-                <Text style={[styles.aiActionText, { color: Colors.accent }]}>Transcribe Recording</Text>
+                <Ionicons name="document-text-outline" size={15} color={Colors.accent} />
+                <Text style={[styles.aiBtnText, { color: Colors.accent }]}>Transcribe Recording</Text>
               </Pressable>
             )}
 
             {item.transcribeStatus === "processing" && (
-              <View style={styles.aiProcessing}>
+              <View style={styles.aiStatus}>
                 <ActivityIndicator size="small" color={Colors.accent} />
-                <Text style={[styles.aiProcessingText, { color: colors.textSecondary }]}>
-                  Transcribing...
-                </Text>
+                <Text style={[styles.aiStatusText, { color: colors.textSecondary }]}>Transcribing in background…</Text>
               </View>
             )}
 
             {item.transcribeStatus === "error" && (
-              <View style={styles.aiError}>
-                <Ionicons name="alert-circle-outline" size={15} color={colors.destructive ?? "#FF5D39"} />
-                <Text style={[styles.aiErrorText, { color: colors.destructive ?? "#FF5D39" }]}>
-                  Transcription unavailable
-                </Text>
+              <View style={styles.aiStatus}>
+                <Ionicons name="alert-circle-outline" size={15} color={colors.destructive} />
+                <Text style={[styles.aiStatusText, { color: colors.destructive }]}>Transcription failed — tap to retry</Text>
+                <Pressable
+                  onPress={() => { setTranscribeTargetId(item.id); setShowTranscribePrompt(true); }}
+                  hitSlop={8}
+                >
+                  <Ionicons name="refresh-outline" size={16} color={Colors.accent} />
+                </Pressable>
               </View>
             )}
 
             {hasTranscript && (
-              <View style={styles.transcriptSection}>
-                <View style={styles.sectionLabelRow}>
-                  <Ionicons name="document-text" size={13} color={Colors.accent} />
+              <View style={styles.transcriptBlock}>
+                <View style={styles.labelRow}>
+                  <Ionicons name="document-text" size={12} color={Colors.accent} />
                   <Text style={[styles.sectionLabel, { color: Colors.accent }]}>Transcript</Text>
                 </View>
-                <Text style={[styles.transcriptText, { color: colors.text }]}>
-                  {item.transcript}
-                </Text>
+                <Text style={[styles.bodyText, { color: colors.text }]}>{item.transcript}</Text>
 
-                {/* Summarize section */}
                 {item.summaryStatus === "none" && (
                   <Pressable
                     onPress={() => handleSummarize(item.id, item.transcript!)}
-                    style={[styles.aiActionBtn, { backgroundColor: "#7159FF18", borderColor: "#7159FF40", marginTop: 10 }]}
+                    style={[styles.aiBtn, { backgroundColor: "#7159FF18", borderColor: "#7159FF40", marginTop: 10 }]}
                   >
-                    <Ionicons name="color-wand-outline" size={16} color="#7159FF" />
-                    <Text style={[styles.aiActionText, { color: "#7159FF" }]}>Add AI Summary</Text>
+                    <Ionicons name="color-wand-outline" size={15} color="#7159FF" />
+                    <Text style={[styles.aiBtnText, { color: "#7159FF" }]}>Add AI Summary</Text>
                   </Pressable>
                 )}
 
                 {item.summaryStatus === "processing" && (
-                  <View style={[styles.aiProcessing, { marginTop: 10 }]}>
+                  <View style={[styles.aiStatus, { marginTop: 10 }]}>
                     <ActivityIndicator size="small" color="#7159FF" />
-                    <Text style={[styles.aiProcessingText, { color: colors.textSecondary }]}>
-                      Generating summary...
-                    </Text>
+                    <Text style={[styles.aiStatusText, { color: colors.textSecondary }]}>Generating summary…</Text>
                   </View>
                 )}
 
                 {hasSummary && (
-                  <View style={[styles.summarySection, { backgroundColor: "#7159FF12", borderColor: "#7159FF30" }]}>
-                    <View style={styles.sectionLabelRow}>
-                      <Ionicons name="color-wand" size={13} color="#7159FF" />
+                  <View style={[styles.summaryBlock, { backgroundColor: "#7159FF12", borderColor: "#7159FF30" }]}>
+                    <View style={styles.labelRow}>
+                      <Ionicons name="color-wand" size={12} color="#7159FF" />
                       <Text style={[styles.sectionLabel, { color: "#7159FF" }]}>AI Summary</Text>
                     </View>
-                    <Text style={[styles.summaryText, { color: colors.text }]}>
-                      {item.summary}
-                    </Text>
+                    <Text style={[styles.bodyText, { color: colors.text }]}>{item.summary}</Text>
                   </View>
                 )}
               </View>
@@ -516,7 +653,7 @@ export default function NotesScreen() {
 
         {/* FAB Menu */}
         {showFabMenu && (
-          <Pressable style={styles.fabOverlay} onPress={closeFabMenu}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={closeFabMenu}>
             <Animated.View
               style={[
                 styles.fabMenuSheet,
@@ -532,35 +669,25 @@ export default function NotesScreen() {
                 },
               ]}
             >
-              <Pressable
-                style={styles.fabMenuItem}
-                onPress={() => handleStartRecording("voice")}
-              >
+              <Pressable style={styles.fabMenuItem} onPress={() => handleStartRecording("voice")}>
                 <View style={[styles.fabMenuIcon, { backgroundColor: Colors.accent }]}>
                   <Ionicons name="mic" size={20} color="#fff" />
                 </View>
                 <View style={styles.fabMenuTextWrap}>
                   <Text style={[styles.fabMenuTitle, { color: colors.text }]}>Voice Note</Text>
-                  <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
-                    Quick voice recording
-                  </Text>
+                  <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>Quick voice recording</Text>
                 </View>
               </Pressable>
 
               <View style={[styles.fabMenuDivider, { backgroundColor: colors.border }]} />
 
-              <Pressable
-                style={styles.fabMenuItem}
-                onPress={() => handleStartRecording("meeting")}
-              >
+              <Pressable style={styles.fabMenuItem} onPress={() => handleStartRecording("meeting")}>
                 <View style={[styles.fabMenuIcon, { backgroundColor: "#7159FF" }]}>
                   <Ionicons name="people" size={20} color="#fff" />
                 </View>
                 <View style={styles.fabMenuTextWrap}>
                   <Text style={[styles.fabMenuTitle, { color: colors.text }]}>Meeting</Text>
-                  <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>
-                    Transcribe + AI summary
-                  </Text>
+                  <Text style={[styles.fabMenuDesc, { color: colors.textSecondary }]}>Transcribe + AI summary</Text>
                 </View>
               </Pressable>
             </Animated.View>
@@ -569,62 +696,34 @@ export default function NotesScreen() {
 
         {/* Recording modal */}
         <Modal visible={showRecordingModal} transparent animationType="slide">
-          <View style={styles.recordingOverlay}>
-            <View
-              style={[
-                styles.recordingSheet,
-                {
-                  backgroundColor: isDark ? "#1C1C1E" : "#FFFFFF",
-                  paddingBottom: bottomInset + 24,
-                },
-              ]}
-            >
+          <View style={styles.sheetOverlay}>
+            <View style={[styles.recordingSheet, { backgroundColor: isDark ? "#1C1C1E" : "#FFF", paddingBottom: bottomInset + 24 }]}>
               <View style={styles.sheetHandle} />
-
-              <View style={styles.recordingTypeRow}>
-                <View
-                  style={[
-                    styles.recordingTypeBadge,
-                    { backgroundColor: recordingType === "meeting" ? "#7159FF22" : Colors.accent + "22" },
-                  ]}
-                >
+              <View style={styles.recordingTypeBadgeRow}>
+                <View style={[styles.typePill, { backgroundColor: recordingType === "meeting" ? "#7159FF22" : Colors.accent + "22" }]}>
                   <Ionicons
                     name={recordingType === "meeting" ? "people" : "mic"}
-                    size={14}
+                    size={13}
                     color={recordingType === "meeting" ? "#7159FF" : Colors.accent}
                   />
-                  <Text
-                    style={[
-                      styles.recordingTypeBadgeText,
-                      { color: recordingType === "meeting" ? "#7159FF" : Colors.accent },
-                    ]}
-                  >
+                  <Text style={[styles.typePillText, { color: recordingType === "meeting" ? "#7159FF" : Colors.accent }]}>
                     {recordingType === "meeting" ? "Meeting" : "Voice Note"}
                   </Text>
                 </View>
               </View>
 
               <View style={styles.recordingCenter}>
-                <Animated.View
-                  style={[
-                    styles.pulseRing,
-                    { transform: [{ scale: pulseAnim }], borderColor: "#FF3B30" + "60" },
-                  ]}
-                >
+                <Animated.View style={[styles.pulseRing, { transform: [{ scale: pulseAnim }], borderColor: "#FF3B3060" }]}>
                   <View style={styles.pulseDot} />
                 </Animated.View>
                 <Text style={[styles.timerText, { color: colors.text }]}>
-                  {String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}:
-                  {String(recordingSeconds % 60).padStart(2, "0")}
+                  {String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}:{String(recordingSeconds % 60).padStart(2, "0")}
                 </Text>
                 <Text style={[styles.recordingLabel, { color: "#FF3B30" }]}>Recording…</Text>
               </View>
 
-              <Pressable
-                onPress={handleStopRecording}
-                style={styles.stopBtn}
-              >
-                <View style={styles.stopIcon}>
+              <Pressable onPress={handleStopRecording} style={styles.stopBtn}>
+                <View style={styles.stopIconWrap}>
                   <View style={styles.stopSquare} />
                 </View>
                 <Text style={styles.stopBtnText}>Stop Recording</Text>
@@ -633,84 +732,74 @@ export default function NotesScreen() {
           </View>
         </Modal>
 
-        {/* Name prompt modal */}
+        {/* Name modal — keyboard-aware */}
         <Modal visible={showNameModal} transparent animationType="slide">
-          <View style={styles.recordingOverlay}>
-            <View
-              style={[
-                styles.nameSheet,
-                {
-                  backgroundColor: isDark ? "#1C1C1E" : "#FFFFFF",
-                  paddingBottom: bottomInset + 20,
-                },
-              ]}
-            >
-              <View style={styles.sheetHandle} />
-              <Text style={[styles.nameTitle, { color: colors.text }]}>Name this recording</Text>
-              <TextInput
-                style={[
-                  styles.nameInput,
-                  {
-                    backgroundColor: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)",
-                    color: colors.text,
-                    borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)",
-                  },
-                ]}
-                value={noteName}
-                onChangeText={setNoteName}
-                placeholder="e.g. Team standup, Client call…"
-                placeholderTextColor={colors.textSecondary}
-                autoFocus
-                returnKeyType="done"
-                onSubmitEditing={handleSaveName}
-              />
+          <KeyboardAvoidingView
+            style={{ flex: 1 }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+          >
+            <Pressable style={styles.sheetOverlay} onPress={Keyboard.dismiss}>
               <Pressable
-                onPress={handleSaveName}
-                style={[styles.savNameBtn, { backgroundColor: Colors.accent }]}
+                style={[styles.nameSheet, { backgroundColor: isDark ? "#1C1C1E" : "#FFF", paddingBottom: bottomInset + 20 }]}
+                onPress={() => {}}
               >
-                <Text style={styles.saveNameBtnText}>Save</Text>
+                <View style={styles.sheetHandle} />
+                <Text style={[styles.nameTitle, { color: colors.text }]}>Name this recording</Text>
+                <TextInput
+                  style={[
+                    styles.nameInput,
+                    {
+                      backgroundColor: isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.05)",
+                      color: colors.text,
+                      borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)",
+                    },
+                  ]}
+                  value={noteName}
+                  onChangeText={setNoteName}
+                  placeholder="e.g. Team standup, Client call…"
+                  placeholderTextColor={colors.textSecondary}
+                  autoFocus
+                  returnKeyType="done"
+                  onSubmitEditing={handleSaveName}
+                  selectTextOnFocus
+                />
+                <Pressable onPress={handleSaveName} style={[styles.saveBtn, { backgroundColor: Colors.accent }]}>
+                  <Text style={styles.saveBtnText}>Save</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => { setShowNameModal(false); setPendingNote(null); pendingAudioUri.current = null; }}
+                  style={[styles.discardBtn, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)" }]}
+                >
+                  <Text style={[styles.discardBtnText, { color: colors.textSecondary }]}>Discard</Text>
+                </Pressable>
               </Pressable>
-              <Pressable
-                onPress={() => {
-                  setShowNameModal(false);
-                  setPendingNote(null);
-                }}
-                style={[styles.cancelNameBtn, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)" }]}
-              >
-                <Text style={[styles.cancelNameText, { color: colors.textSecondary }]}>Discard</Text>
-              </Pressable>
-            </View>
-          </View>
+            </Pressable>
+          </KeyboardAvoidingView>
         </Modal>
 
         {/* Transcribe prompt */}
         <Modal visible={showTranscribePrompt} transparent animationType="fade">
-          <View style={styles.promptOverlay}>
-            <View style={[styles.promptCard, { backgroundColor: isDark ? "#1C1C1E" : "#FFFFFF" }]}>
-              <View style={[styles.promptIconWrap, { backgroundColor: Colors.accent + "18" }]}>
+          <View style={styles.centeredOverlay}>
+            <View style={[styles.promptCard, { backgroundColor: isDark ? "#1C1C1E" : "#FFF" }]}>
+              <View style={[styles.promptIcon, { backgroundColor: Colors.accent + "18" }]}>
                 <Ionicons name="document-text" size={28} color={Colors.accent} />
               </View>
               <Text style={[styles.promptTitle, { color: colors.text }]}>Transcribe meeting?</Text>
               <Text style={[styles.promptDesc, { color: colors.textSecondary }]}>
-                Your recording will be transcribed in the background. You can carry on using the app.
+                Transcription runs in the background — you can carry on using the app.
               </Text>
               <Pressable
-                onPress={() => {
-                  setShowTranscribePrompt(false);
-                  if (transcribeTargetId) handleTranscribe(transcribeTargetId);
-                }}
-                style={[styles.promptBtn, { backgroundColor: Colors.accent }]}
+                onPress={() => transcribeTargetId && handleTranscribe(transcribeTargetId)}
+                style={[styles.promptPrimaryBtn, { backgroundColor: Colors.accent }]}
               >
                 <Ionicons name="document-text-outline" size={16} color="#fff" />
-                <Text style={styles.promptBtnText}>Transcribe</Text>
+                <Text style={styles.promptPrimaryBtnText}>Transcribe</Text>
               </Pressable>
               <Pressable
                 onPress={() => setShowTranscribePrompt(false)}
-                style={[styles.promptCancelBtn, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)" }]}
+                style={[styles.promptSecondaryBtn, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)" }]}
               >
-                <Text style={[styles.promptCancelText, { color: colors.textSecondary }]}>
-                  Not now
-                </Text>
+                <Text style={[styles.promptSecondaryBtnText, { color: colors.textSecondary }]}>Not now</Text>
               </Pressable>
             </View>
           </View>
@@ -718,28 +807,65 @@ export default function NotesScreen() {
 
         {/* Options menu */}
         <Modal visible={!!optionsNoteId} transparent animationType="fade">
-          <Pressable style={styles.promptOverlay} onPress={() => setOptionsNoteId(null)}>
-            <View style={[styles.optionsCard, { backgroundColor: isDark ? "#2C2C2E" : "#FFFFFF" }]}>
+          <Pressable style={styles.centeredOverlay} onPress={() => setOptionsNoteId(null)}>
+            <View style={[styles.optionsCard, { backgroundColor: isDark ? "#2C2C2E" : "#FFF" }]}>
               <Pressable
                 style={styles.optionsItem}
                 onPress={() => {
-                  const note = notes.find((n) => n.id === optionsNoteId);
-                  if (note) handleRenameNote(note.id, note.title);
+                  const n = notes.find((x) => x.id === optionsNoteId);
+                  if (n) handleRenameNote(n.id, n.title);
                 }}
               >
                 <Ionicons name="pencil-outline" size={19} color={colors.text} />
                 <Text style={[styles.optionsText, { color: colors.text }]}>Rename</Text>
               </Pressable>
               <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
-              <Pressable
-                style={styles.optionsItem}
-                onPress={() => optionsNoteId && handleDeleteNote(optionsNoteId)}
-              >
+              <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && openAddToList(optionsNoteId)}>
+                <Ionicons name="list-outline" size={19} color={colors.text} />
+                <Text style={[styles.optionsText, { color: colors.text }]}>Add to list</Text>
+              </Pressable>
+              <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
+              <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && handleDeleteNote(optionsNoteId)}>
                 <Ionicons name="trash-outline" size={19} color="#FF3B30" />
                 <Text style={[styles.optionsText, { color: "#FF3B30" }]}>Delete</Text>
               </Pressable>
             </View>
           </Pressable>
+        </Modal>
+
+        {/* Add to list picker */}
+        <Modal visible={showListPicker} transparent animationType="slide">
+          <View style={styles.sheetOverlay}>
+            <View style={[styles.listPickerSheet, { backgroundColor: isDark ? "#1C1C1E" : "#FFF", paddingBottom: bottomInset + 16 }]}>
+              <View style={styles.sheetHandle} />
+              <Text style={[styles.nameTitle, { color: colors.text }]}>Add to list</Text>
+              <FlatList
+                data={allLists}
+                keyExtractor={(i) => i.id || "braindump"}
+                renderItem={({ item }) => (
+                  <Pressable
+                    onPress={() => handleAddToList(item.id, item.name)}
+                    style={[styles.listPickerRow, { borderBottomColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]}
+                  >
+                    <Ionicons
+                      name={item.id === null ? "flash" : "folder-outline"}
+                      size={20}
+                      color={item.id === null ? "#FF9500" : Colors.accent}
+                    />
+                    <Text style={[styles.listPickerText, { color: colors.text }]}>{item.name}</Text>
+                    <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
+                  </Pressable>
+                )}
+                style={{ maxHeight: 320 }}
+              />
+              <Pressable
+                onPress={() => { setShowListPicker(false); setListPickerNoteId(null); }}
+                style={[styles.discardBtn, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)", marginTop: 8 }]}
+              >
+                <Text style={[styles.discardBtnText, { color: colors.textSecondary }]}>Cancel</Text>
+              </Pressable>
+            </View>
+          </View>
         </Modal>
       </View>
     </ScreenBackground>
@@ -771,17 +897,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 4,
   },
-  emptyTitle: {
-    fontSize: 18,
-    fontFamily: "Outfit_600SemiBold",
-    textAlign: "center",
-  },
-  emptyDesc: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-    textAlign: "center",
-    lineHeight: 21,
-  },
+  emptyTitle: { fontSize: 18, fontFamily: "Outfit_600SemiBold", textAlign: "center" },
+  emptyDesc: { fontSize: 14, fontFamily: "Outfit_400Regular", textAlign: "center", lineHeight: 21 },
 
   // Note card
   noteCard: {
@@ -808,60 +925,22 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   noteHeaderText: { flex: 1 },
-  noteTitle: {
-    fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
-    marginBottom: 4,
-  },
-  noteMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    flexWrap: "wrap",
-  },
-  noteMetaText: {
-    fontSize: 12,
-    fontFamily: "Outfit_400Regular",
-  },
-  metaDot: {
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-  },
-  typeBadge: {
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  typeBadgeText: {
-    fontSize: 11,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  noteActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  expandBtn: {
-    width: 30,
-    height: 30,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  moreBtn: {
-    width: 30,
-    height: 30,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  noteTitle: { fontSize: 15, fontFamily: "Outfit_600SemiBold", marginBottom: 4 },
+  noteMeta: { flexDirection: "row", alignItems: "center", gap: 5, flexWrap: "wrap" },
+  noteMetaText: { fontSize: 12, fontFamily: "Outfit_400Regular" },
+  metaDot: { width: 3, height: 3, borderRadius: 1.5 },
+  typeBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  typeBadgeText: { fontSize: 11, fontFamily: "Outfit_600SemiBold" },
+  noteActions: { flexDirection: "row", alignItems: "center", gap: 2 },
+  iconBtn: { width: 32, height: 32, justifyContent: "center", alignItems: "center" },
 
-  // Expanded section
-  noteExpanded: {
+  // Expanded
+  expandedSection: {
     borderTopWidth: StyleSheet.hairlineWidth,
     padding: 14,
     gap: 10,
   },
-  aiActionBtn: {
+  aiBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
@@ -870,63 +949,27 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
   },
-  aiActionText: {
-    fontSize: 14,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  aiProcessing: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 6,
-  },
-  aiProcessingText: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-  },
-  aiError: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  aiErrorText: {
-    fontSize: 13,
-    fontFamily: "Outfit_400Regular",
-  },
-  transcriptSection: { gap: 6 },
-  sectionLabelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    marginBottom: 2,
-  },
+  aiBtnText: { fontSize: 14, fontFamily: "Outfit_600SemiBold" },
+  aiStatus: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 4 },
+  aiStatusText: { fontSize: 13, fontFamily: "Outfit_400Regular", flex: 1 },
+  transcriptBlock: { gap: 6 },
+  labelRow: { flexDirection: "row", alignItems: "center", gap: 5, marginBottom: 2 },
   sectionLabel: {
     fontSize: 11,
     fontFamily: "Outfit_600SemiBold",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
-  transcriptText: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-    lineHeight: 21,
-  },
-  summarySection: {
+  bodyText: { fontSize: 14, fontFamily: "Outfit_400Regular", lineHeight: 21 },
+  summaryBlock: {
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
     gap: 6,
-  },
-  summaryText: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-    lineHeight: 21,
+    marginTop: 8,
   },
 
   // FAB menu
-  fabOverlay: {
-    ...StyleSheet.absoluteFillObject,
-  },
   fabMenuSheet: {
     position: "absolute",
     width: 240,
@@ -938,37 +981,29 @@ const styles = StyleSheet.create({
     shadowRadius: 20,
     elevation: 12,
   },
-  fabMenuItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    gap: 12,
-  },
-  fabMenuIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  fabMenuItem: { flexDirection: "row", alignItems: "center", padding: 14, gap: 12 },
+  fabMenuIcon: { width: 38, height: 38, borderRadius: 12, justifyContent: "center", alignItems: "center" },
   fabMenuTextWrap: { flex: 1 },
-  fabMenuTitle: {
-    fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  fabMenuDesc: {
-    fontSize: 12,
-    fontFamily: "Outfit_400Regular",
-    marginTop: 1,
-  },
+  fabMenuTitle: { fontSize: 15, fontFamily: "Outfit_600SemiBold" },
+  fabMenuDesc: { fontSize: 12, fontFamily: "Outfit_400Regular", marginTop: 1 },
   fabMenuDivider: { height: StyleSheet.hairlineWidth, marginHorizontal: 14 },
 
-  // Recording modal
-  recordingOverlay: {
+  // Sheet
+  sheetOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "flex-end",
   },
+  sheetHandle: {
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    backgroundColor: "rgba(128,128,128,0.3)",
+    alignSelf: "center",
+    marginBottom: 20,
+  },
+
+  // Recording sheet
   recordingSheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -976,18 +1011,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: "center",
   },
-  sheetHandle: {
-    width: 36,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "rgba(128,128,128,0.3)",
-    marginBottom: 20,
-  },
-  recordingTypeRow: {
-    alignSelf: "flex-start",
-    marginBottom: 24,
-  },
-  recordingTypeBadge: {
+  recordingTypeBadgeRow: { alignSelf: "flex-start", marginBottom: 24 },
+  typePill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
@@ -995,15 +1020,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 20,
   },
-  recordingTypeBadgeText: {
-    fontSize: 13,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  recordingCenter: {
-    alignItems: "center",
-    gap: 12,
-    marginBottom: 40,
-  },
+  typePillText: { fontSize: 13, fontFamily: "Outfit_600SemiBold" },
+  recordingCenter: { alignItems: "center", gap: 12, marginBottom: 40 },
   pulseRing: {
     width: 100,
     height: 100,
@@ -1012,22 +1030,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  pulseDot: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: "#FF3B30",
-  },
-  timerText: {
-    fontSize: 42,
-    fontFamily: "Outfit_700Bold",
-    letterSpacing: 2,
-  },
-  recordingLabel: {
-    fontSize: 14,
-    fontFamily: "Outfit_500Medium",
-    letterSpacing: 0.5,
-  },
+  pulseDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: "#FF3B30" },
+  timerText: { fontSize: 42, fontFamily: "Outfit_700Bold", letterSpacing: 2 },
+  recordingLabel: { fontSize: 14, fontFamily: "Outfit_500Medium", letterSpacing: 0.5 },
   stopBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -1038,7 +1043,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "#FF3B30",
   },
-  stopIcon: {
+  stopIconWrap: {
     width: 20,
     height: 20,
     borderRadius: 4,
@@ -1046,31 +1051,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  stopSquare: {
-    width: 10,
-    height: 10,
-    borderRadius: 2,
-    backgroundColor: "#fff",
-  },
-  stopBtnText: {
-    color: "#fff",
-    fontSize: 17,
-    fontFamily: "Outfit_600SemiBold",
-  },
+  stopSquare: { width: 10, height: 10, borderRadius: 2, backgroundColor: "#fff" },
+  stopBtnText: { color: "#fff", fontSize: 17, fontFamily: "Outfit_600SemiBold" },
 
-  // Name modal
+  // Name sheet
   nameSheet: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingTop: 12,
     paddingHorizontal: 20,
   },
-  nameTitle: {
-    fontSize: 20,
-    fontFamily: "Outfit_700Bold",
-    marginBottom: 16,
-    marginTop: 4,
-  },
+  nameTitle: { fontSize: 20, fontFamily: "Outfit_700Bold", marginBottom: 16, marginTop: 4 },
   nameInput: {
     height: 50,
     borderRadius: 14,
@@ -1080,37 +1071,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
   },
-  savNameBtn: {
-    height: 50,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  saveNameBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  cancelNameBtn: {
-    height: 46,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  cancelNameText: {
-    fontSize: 15,
-    fontFamily: "Outfit_500Medium",
-  },
+  saveBtn: { height: 50, borderRadius: 14, justifyContent: "center", alignItems: "center", marginBottom: 10 },
+  saveBtnText: { color: "#fff", fontSize: 16, fontFamily: "Outfit_600SemiBold" },
+  discardBtn: { height: 46, borderRadius: 14, justifyContent: "center", alignItems: "center" },
+  discardBtnText: { fontSize: 15, fontFamily: "Outfit_500Medium" },
 
-  // Transcribe prompt
-  promptOverlay: {
+  // Centered overlay
+  centeredOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
+
+  // Transcribe prompt
   promptCard: {
     width: "100%",
     borderRadius: 22,
@@ -1123,27 +1098,10 @@ const styles = StyleSheet.create({
     shadowRadius: 24,
     elevation: 12,
   },
-  promptIconWrap: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  promptTitle: {
-    fontSize: 20,
-    fontFamily: "Outfit_700Bold",
-    textAlign: "center",
-  },
-  promptDesc: {
-    fontSize: 14,
-    fontFamily: "Outfit_400Regular",
-    textAlign: "center",
-    lineHeight: 21,
-    marginBottom: 4,
-  },
-  promptBtn: {
+  promptIcon: { width: 60, height: 60, borderRadius: 18, justifyContent: "center", alignItems: "center", marginBottom: 4 },
+  promptTitle: { fontSize: 20, fontFamily: "Outfit_700Bold", textAlign: "center" },
+  promptDesc: { fontSize: 14, fontFamily: "Outfit_400Regular", textAlign: "center", lineHeight: 21, marginBottom: 4 },
+  promptPrimaryBtn: {
     width: "100%",
     height: 50,
     borderRadius: 14,
@@ -1153,22 +1111,9 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 4,
   },
-  promptBtnText: {
-    color: "#fff",
-    fontSize: 16,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  promptCancelBtn: {
-    width: "100%",
-    height: 46,
-    borderRadius: 14,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  promptCancelText: {
-    fontSize: 15,
-    fontFamily: "Outfit_500Medium",
-  },
+  promptPrimaryBtnText: { color: "#fff", fontSize: 16, fontFamily: "Outfit_600SemiBold" },
+  promptSecondaryBtn: { width: "100%", height: 46, borderRadius: 14, justifyContent: "center", alignItems: "center" },
+  promptSecondaryBtnText: { fontSize: 15, fontFamily: "Outfit_500Medium" },
 
   // Options
   optionsCard: {
@@ -1181,17 +1126,23 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 10,
   },
-  optionsItem: {
+  optionsItem: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
+  optionsText: { fontSize: 15, fontFamily: "Outfit_500Medium" },
+  optionsDivider: { height: StyleSheet.hairlineWidth },
+
+  // List picker
+  listPickerSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+  },
+  listPickerRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    padding: 16,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  optionsText: {
-    fontSize: 15,
-    fontFamily: "Outfit_500Medium",
-  },
-  optionsDivider: {
-    height: StyleSheet.hairlineWidth,
-  },
+  listPickerText: { flex: 1, fontSize: 16, fontFamily: "Outfit_500Medium" },
 });
