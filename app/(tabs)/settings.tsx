@@ -232,13 +232,17 @@ export default function ProfileScreen() {
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const memberSince = profile ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: "long", year: "numeric" }) : "";
 
-  const sectionShadow = Platform.OS !== "web" ? {
-    shadowColor: isDark ? "#000" : "#8E8E93",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: isDark ? 0.35 : 0.06,
-    shadowRadius: 8,
-    elevation: 2,
-  } : {};
+  const sectionShadow = {
+    ...(Platform.OS !== "web" ? {
+      shadowColor: isDark ? "#000" : "#8E8E93",
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: isDark ? 0.4 : 0.08,
+      shadowRadius: 14,
+      elevation: 3,
+    } : {}),
+    borderWidth: 0.5,
+    borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.82)",
+  };
 
   const avatarShadow = Platform.OS !== "web" ? {
     shadowColor: isDark ? "#000" : accent,

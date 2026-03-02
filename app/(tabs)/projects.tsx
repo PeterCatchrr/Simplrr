@@ -1405,9 +1405,11 @@ const styles = StyleSheet.create({
     width: 280,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.22,
     shadowRadius: 34,
     elevation: 16,
+    borderWidth: 0.5,
+    borderColor: "rgba(255,255,255,0.5)",
   },
   fabMenuItem: {
     flexDirection: "row",
@@ -1455,6 +1457,9 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 44,
     paddingHorizontal: 24,
+    borderWidth: 0.5,
+    borderBottomWidth: 0,
+    borderColor: "rgba(255,255,255,0.5)",
   },
   sheetHeaderRow: {
     flexDirection: "row",

@@ -546,7 +546,10 @@ export default function NotesScreen() {
         style={[
           styles.noteCard,
           {
-            backgroundColor: isDark ? "rgba(28,28,30,0.92)" : "rgba(255,255,255,0.92)",
+            backgroundColor: isDark ? "rgba(28,28,30,0.80)" : "rgba(255,255,255,0.80)",
+            borderWidth: 0.5,
+            borderLeftWidth: 3,
+            borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(255,255,255,0.82)",
             borderLeftColor: typeColor,
           },
         ]}
