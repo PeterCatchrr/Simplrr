@@ -87,44 +87,50 @@ function OpacitySlider({
   colors: any;
   isDark: boolean;
 }) {
-  const THUMB = 26;
+  const THUMB = 28;
   const MIN = 0.35;
   const MAX = 0.55;
-  const containerWidthRef = useRef(0);
+  const trackWidthRef = useRef(0);
   const thumbStartRef = useRef(0);
   const thumbPosRef = useRef(0);
   const [displayValue, setDisplayValue] = useState(value);
   const thumbAnim = useRef(new RNAnimated.Value(0)).current;
 
-  const setThumbFromValue = (v: number, w: number) => {
-    if (w <= THUMB) return;
+  const posFromValue = (v: number, w: number) => {
     const usable = w - THUMB;
-    const pos = ((v - MIN) / (MAX - MIN)) * usable;
+    return usable > 0 ? ((v - MIN) / (MAX - MIN)) * usable : 0;
+  };
+
+  const valueFromPos = (pos: number) => {
+    const usable = trackWidthRef.current - THUMB;
+    return usable > 0 ? MIN + (pos / usable) * (MAX - MIN) : MIN;
+  };
+
+  const clampPos = (pos: number) => {
+    const usable = trackWidthRef.current - THUMB;
+    return Math.max(0, Math.min(pos, Math.max(0, usable)));
+  };
+
+  const applyPos = (pos: number) => {
     thumbAnim.setValue(pos);
     thumbPosRef.current = pos;
+    setDisplayValue(valueFromPos(pos));
   };
 
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
       onPanResponderGrant: () => {
         thumbStartRef.current = thumbPosRef.current;
       },
       onPanResponderMove: (_, gs) => {
-        const usable = containerWidthRef.current - THUMB;
-        if (usable <= 0) return;
-        const newPos = Math.max(0, Math.min(thumbStartRef.current + gs.dx, usable));
-        thumbAnim.setValue(newPos);
-        const newVal = MIN + (newPos / usable) * (MAX - MIN);
-        setDisplayValue(Math.round(newVal * 100) / 100);
+        applyPos(clampPos(thumbStartRef.current + gs.dx));
       },
       onPanResponderRelease: (_, gs) => {
-        const usable = containerWidthRef.current - THUMB;
-        if (usable <= 0) return;
-        const newPos = Math.max(0, Math.min(thumbStartRef.current + gs.dx, usable));
-        thumbPosRef.current = newPos;
-        const newVal = MIN + (newPos / usable) * (MAX - MIN);
-        const rounded = Math.round(newVal * 100) / 100;
+        const pos = clampPos(thumbStartRef.current + gs.dx);
+        thumbPosRef.current = pos;
+        const rounded = Math.round(valueFromPos(pos) * 100) / 100;
         setDisplayValue(rounded);
         onComplete(rounded);
         Haptics.selectionAsync();
@@ -136,11 +142,22 @@ function OpacitySlider({
     })
   ).current;
 
+  const handleTrackPress = (e: any) => {
+    const x = e.nativeEvent.locationX;
+    const pos = clampPos(x - THUMB / 2);
+    thumbPosRef.current = pos;
+    thumbAnim.setValue(pos);
+    const rounded = Math.round(valueFromPos(pos) * 100) / 100;
+    setDisplayValue(rounded);
+    onComplete(rounded);
+    Haptics.selectionAsync();
+  };
+
   const fillPercent = ((displayValue - MIN) / (MAX - MIN)) * 100;
 
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
         <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Outfit_500Medium" }}>
           Light
         </Text>
@@ -148,13 +165,16 @@ function OpacitySlider({
           Dark
         </Text>
       </View>
-      <View
+      <Pressable
+        onPress={handleTrackPress}
         onLayout={(e) => {
           const w = e.nativeEvent.layout.width;
-          containerWidthRef.current = w;
-          setThumbFromValue(displayValue, w);
+          trackWidthRef.current = w;
+          const pos = posFromValue(value, w);
+          thumbAnim.setValue(pos);
+          thumbPosRef.current = pos;
         }}
-        style={{ height: 40, justifyContent: "center" }}
+        style={{ height: 44, justifyContent: "center" }}
       >
         <View
           style={{
@@ -177,22 +197,31 @@ function OpacitySlider({
           />
         </View>
         <RNAnimated.View
-          {...pan.panHandlers}
           style={{
             position: "absolute",
             left: thumbAnim,
             width: THUMB,
-            height: THUMB,
-            borderRadius: THUMB / 2,
-            backgroundColor: accent,
-            shadowColor: "#000",
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.25,
-            shadowRadius: 4,
-            elevation: 5,
+            height: 44,
+            alignItems: "center",
+            justifyContent: "center",
           }}
-        />
-      </View>
+        >
+          <View
+            {...pan.panHandlers}
+            style={{
+              width: THUMB,
+              height: THUMB,
+              borderRadius: THUMB / 2,
+              backgroundColor: accent,
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 2 },
+              shadowOpacity: 0.3,
+              shadowRadius: 4,
+              elevation: 5,
+            }}
+          />
+        </RNAnimated.View>
+      </Pressable>
     </View>
   );
 }

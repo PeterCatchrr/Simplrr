@@ -120,7 +120,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       <View style={customTabStyles.tabRow}>
         {visibleRoutes.map((route, idx) => {
           const isFocused = idx === currentIdx;
-          const inactiveColor = isDark ? "rgba(255,255,255,0.4)" : "rgba(120,120,128,0.6)";
+          const inactiveColor = isDark ? "rgba(255,255,255,0.65)" : "rgba(80,80,90,0.85)";
           const starYellow = "#FFB800";
 
           let tintColor: string;
