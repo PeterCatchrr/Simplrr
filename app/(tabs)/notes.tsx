@@ -337,7 +337,7 @@ export default function NotesScreen() {
           });
         } else {
           base64Audio = await FileSystem.readAsStringAsync(note.audioUri!, {
-            encoding: FileSystem.EncodingType.Base64,
+            encoding: "base64" as any,
           });
         }
 
@@ -680,15 +680,15 @@ export default function NotesScreen() {
           bottomOffset={(Platform.OS === "web" ? 84 : insets.bottom) + 72}
         />
 
-        {/* FAB Menu */}
-        {showFabMenu && (
+        {/* FAB Menu — rendered in Modal so it sits above the DraggableFab */}
+        <Modal visible={showFabMenu} transparent animationType="none">
           <Pressable style={StyleSheet.absoluteFill} onPress={closeFabMenu}>
             <Animated.View
               style={[
                 styles.fabMenuSheet,
                 {
                   backgroundColor: colors.surface,
-                  bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 76,
+                  bottom: (Platform.OS === "web" ? 84 : insets.bottom) + 100,
                   right: 20,
                   transform: [
                     { scale: fabAnim.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) },
@@ -721,7 +721,7 @@ export default function NotesScreen() {
               </Pressable>
             </Animated.View>
           </Pressable>
-        )}
+        </Modal>
 
         {/* Recording modal */}
         <Modal visible={showRecordingModal} transparent animationType="slide">
