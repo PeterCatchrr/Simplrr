@@ -18,7 +18,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as Location from "expo-location";
-import { BlurView } from "expo-blur";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
@@ -355,15 +354,17 @@ export default function TodayScreen() {
     }
   }
 
-  const renderItem = ({ item, section }: { item: Task; section: { type: string } }) => (
-    <TaskRow
-      task={item}
-      onComplete={handleComplete}
-      onDelete={handleDelete}
-      onToggleFocus={handleToggleFocus}
-      projectName={getProjectName(item.projectId)}
-      isPriority={item.isFocus}
-    />
+  const renderItem = ({ item }: { item: Task; section: { type: string } }) => (
+    <View style={{ marginHorizontal: 16, backgroundColor: colors.surface }}>
+      <TaskRow
+        task={item}
+        onComplete={handleComplete}
+        onDelete={handleDelete}
+        onToggleFocus={handleToggleFocus}
+        projectName={getProjectName(item.projectId)}
+        isPriority={item.isFocus}
+      />
+    </View>
   );
 
   const renderSectionHeader = ({ section }: { section: { title: string; type: string } }) => {
@@ -384,17 +385,10 @@ export default function TodayScreen() {
         )}
       </>
     );
-    if (Platform.OS === "web") {
-      return (
-        <View style={[styles.sectionHeader, styles.glassSection, { backgroundColor: "rgba(255,255,255,0.7)" }]}>
-          {headerContent}
-        </View>
-      );
-    }
     return (
-      <BlurView intensity={60} tint="light" style={[styles.sectionHeader, styles.glassSection]}>
+      <View style={[styles.sectionHeader, styles.glassSection, { backgroundColor: colors.surface }]}>
         {headerContent}
-      </BlurView>
+      </View>
     );
   };
 
@@ -504,7 +498,12 @@ export default function TodayScreen() {
           ) : null
         }
         ItemSeparatorComponent={() => (
-          <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface }}>
+            <View style={[styles.separator, { backgroundColor: colors.border }]} />
+          </View>
+        )}
+        renderSectionFooter={() => (
+          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, height: 6, overflow: "hidden" }} />
         )}
       />
 
@@ -985,9 +984,10 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   glassSection: {
-    marginHorizontal: 0,
+    marginHorizontal: 16,
     marginTop: 12,
-    borderRadius: 0,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
     overflow: "hidden",
     paddingTop: 10,
     paddingBottom: 8,

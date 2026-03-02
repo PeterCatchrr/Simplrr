@@ -163,9 +163,6 @@ export function TaskRow({
           ]}
           {...panResponder.panHandlers}
         >
-          {isPriority && (
-            <View style={[styles.priorityDot, { backgroundColor: accent }]} />
-          )}
           <Pressable
             onPress={handleCheckPress}
             style={styles.checkButton}
@@ -343,12 +340,7 @@ const styles = StyleSheet.create({
   focusButton: {
     padding: 8,
   },
-  priorityDot: {
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    marginRight: 8,
-  },
+
   deleteButton: {
     padding: 8,
   },
