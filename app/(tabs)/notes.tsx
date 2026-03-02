@@ -102,6 +102,7 @@ export default function NotesScreen() {
 
   const recordingRef = useRef<Audio.Recording | null>(null);
   const pendingAudioUri = useRef<string | null>(null);
+  const isSavingName = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
@@ -124,14 +125,36 @@ export default function NotesScreen() {
   const loadNotes = async () => {
     try {
       const raw = await AsyncStorage.getItem(STORAGE_KEY);
-      if (raw) setNotes(JSON.parse(raw));
+      if (raw) {
+        const parsed: VoiceNote[] = JSON.parse(raw);
+        // Deduplicate on load to fix any pre-existing bad data
+        const seen = new Set<string>();
+        const deduped = parsed.filter((n) => {
+          if (seen.has(n.id)) return false;
+          seen.add(n.id);
+          return true;
+        });
+        setNotes(deduped);
+        notesRef.current = deduped;
+        // Write back if we cleaned anything up
+        if (deduped.length !== parsed.length) {
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(deduped));
+        }
+      }
     } catch {}
   };
 
   const saveNotes = async (updated: VoiceNote[]) => {
-    setNotes(updated);
-    notesRef.current = updated;
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    // Deduplicate by ID — safety net against race conditions
+    const seen = new Set<string>();
+    const deduped = updated.filter((n) => {
+      if (seen.has(n.id)) return false;
+      seen.add(n.id);
+      return true;
+    });
+    setNotes(deduped);
+    notesRef.current = deduped;
+    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(deduped));
   };
 
   const updateNote = useCallback(async (id: string, patch: Partial<VoiceNote>) => {
@@ -259,22 +282,28 @@ export default function NotesScreen() {
   };
 
   const handleSaveName = async () => {
-    if (!pendingNote) return;
+    if (!pendingNote || isSavingName.current) return;
+    isSavingName.current = true;
     Keyboard.dismiss();
     const finalNote: VoiceNote = {
       ...pendingNote,
       title: noteName.trim() || pendingNote.title,
       audioUri: pendingAudioUri.current ?? pendingNote.audioUri,
     };
-    const updated = [finalNote, ...notes];
+    // If the note already exists (rename), replace in-place; otherwise prepend
+    const isRename = notesRef.current.some((n) => n.id === finalNote.id);
+    const updated = isRename
+      ? notesRef.current.map((n) => (n.id === finalNote.id ? finalNote : n))
+      : [finalNote, ...notesRef.current];
     await saveNotes(updated);
     setShowNameModal(false);
     setPendingNote(null);
     setNoteName("");
     pendingAudioUri.current = null;
+    isSavingName.current = false;
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
-    if (finalNote.type === "meeting" && finalNote.audioUri) {
+    if (finalNote.type === "meeting" && finalNote.audioUri && !isRename) {
       setTranscribeTargetId(finalNote.id);
       setShowTranscribePrompt(true);
     }
