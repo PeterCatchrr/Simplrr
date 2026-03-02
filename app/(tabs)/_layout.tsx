@@ -2,7 +2,6 @@ import { isLiquidGlassAvailable } from "expo-glass-effect";
 import { Tabs } from "expo-router";
 import { NativeTabs, Icon, Label } from "expo-router/unstable-native-tabs";
 import { Ionicons } from "@expo/vector-icons";
-import { BlurView } from "expo-blur";
 import { Platform, StyleSheet, View, Image, Pressable, Animated } from "react-native";
 import React, { useRef, useEffect, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,19 +97,15 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     ]).start();
   };
 
+  const barBg = isDark ? "rgba(28,28,30,0.98)" : "#FFFFFF";
   const dotColor = Colors.accent;
 
   return (
     <View
-      style={[customTabStyles.container, { paddingBottom: bottomPad }]}
+      style={[customTabStyles.container, { paddingBottom: bottomPad, backgroundColor: barBg }]}
       onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
     >
-      <BlurView
-        style={StyleSheet.absoluteFillObject}
-        intensity={70}
-        tint={isDark ? "dark" : "light"}
-      />
-      <View style={[customTabStyles.topBorder, { backgroundColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)" }]} />
+      <View style={[customTabStyles.topBorder, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
 
       <Animated.View
         style={[
