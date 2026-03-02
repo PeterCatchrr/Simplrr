@@ -488,7 +488,7 @@ export default function NotesScreen() {
   const handleAddToList = async (projectId: string | null, projectName: string) => {
     const note = listPickerNoteId ? notesRef.current.find((n) => n.id === listPickerNoteId) : null;
     if (!note) return;
-    const text = note.transcript || note.title;
+    const text = note.title;
     try {
       await createTask(text, projectId);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -882,8 +882,8 @@ export default function NotesScreen() {
               </Pressable>
               <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
               <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && openAddToList(optionsNoteId)}>
-                <Ionicons name="list-outline" size={19} color={colors.text} />
-                <Text style={[styles.optionsText, { color: colors.text }]}>Add to list</Text>
+                <Ionicons name="checkbox-outline" size={19} color={colors.text} />
+                <Text style={[styles.optionsText, { color: colors.text }]}>Create task</Text>
               </Pressable>
               <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
               <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && handleDeleteNote(optionsNoteId)}>
@@ -899,7 +899,7 @@ export default function NotesScreen() {
           <View style={styles.sheetOverlay}>
             <View style={[styles.listPickerSheet, { backgroundColor: isDark ? "#1C1C1E" : "#FFF", paddingBottom: bottomInset + 16 }]}>
               <View style={styles.sheetHandle} />
-              <Text style={[styles.nameTitle, { color: colors.text }]}>Add to list</Text>
+              <Text style={[styles.nameTitle, { color: colors.text }]}>Create task in…</Text>
               <FlatList
                 data={allLists}
                 keyExtractor={(i) => i.id || "braindump"}
