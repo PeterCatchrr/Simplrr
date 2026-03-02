@@ -362,7 +362,7 @@ export default function ProfileScreen() {
                   <View style={[styles.iconContainer, { backgroundColor: isDark ? "rgba(255,193,7,0.15)" : "rgba(255,193,7,0.12)" }]}>
                     <Feather name="sun" size={17} color="#FFC107" />
                   </View>
-                  <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Background</Text>
+                  <Text style={[styles.settingLabel, { color: colors.text }]}>Background Opacity</Text>
                 </View>
                 <CustomSwitch
                   value={bgDark}
