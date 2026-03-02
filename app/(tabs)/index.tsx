@@ -499,11 +499,11 @@ export default function TodayScreen() {
         }
         ItemSeparatorComponent={() => (
           <View style={{ marginHorizontal: 16, backgroundColor: colors.surface }}>
-            <View style={{ marginLeft: 58, marginRight: 0, borderBottomWidth: 1, borderStyle: "dashed", borderColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)" }} />
+            <View style={{ marginLeft: 58, marginRight: 0, borderBottomWidth: 1, borderColor: isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.2)" }} />
           </View>
         )}
         renderSectionFooter={() => (
-          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, height: 6, overflow: "hidden" }} />
+          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, height: 10, overflow: "hidden" }} />
         )}
       />
 
