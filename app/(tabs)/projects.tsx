@@ -76,7 +76,7 @@ function SmartListRow({
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: isDark ? "#AEAEB2" : "#606064", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: isDark ? "#C0C0C6" : "#4A4A50", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
@@ -1271,7 +1271,8 @@ const styles = StyleSheet.create({
   smartListCount: {
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
-    marginRight: 4,
+    minWidth: 20,
+    textAlign: "right",
   },
   separator: {
     height: StyleSheet.hairlineWidth,
@@ -1311,9 +1312,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
   },
   userListCount: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Outfit_400Regular",
-    marginRight: 4,
+    minWidth: 20,
+    textAlign: "right",
   },
   moreButton: {
     padding: 8,
@@ -1360,9 +1362,10 @@ const styles = StyleSheet.create({
     letterSpacing: -0.3,
   },
   groupCount: {
-    fontSize: 14,
+    fontSize: 13,
     fontFamily: "Outfit_400Regular",
-    marginRight: 4,
+    minWidth: 20,
+    textAlign: "right",
   },
   indentedList: {
     paddingLeft: 28,
