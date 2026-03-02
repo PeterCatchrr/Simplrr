@@ -18,7 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Audio } from "expo-av";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
@@ -54,12 +54,23 @@ function formatDuration(seconds: number): string {
 function formatDate(ts: number): string {
   const d = new Date(ts);
   const now = new Date();
+  const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
   const isToday =
     d.getDate() === now.getDate() &&
     d.getMonth() === now.getMonth() &&
     d.getFullYear() === now.getFullYear();
-  if (isToday) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  const isYesterday =
+    d.getDate() === yesterday.getDate() &&
+    d.getMonth() === yesterday.getMonth() &&
+    d.getFullYear() === yesterday.getFullYear();
+
+  if (isToday) return `Today ${time}`;
+  if (isYesterday) return `Yesterday ${time}`;
+  return `${d.toLocaleDateString([], { month: "short", day: "numeric" })} ${time}`;
 }
 
 export default function NotesScreen() {
@@ -208,14 +219,34 @@ export default function NotesScreen() {
 
   // Recording
   const handleStartRecording = async (type: "voice" | "meeting") => {
+    // Close the FAB menu and wait for its Modal to fully dismiss
     closeFabMenu();
+    await new Promise((resolve) => setTimeout(resolve, 250));
+
+    // Stop any active playback before recording
+    if (soundRef.current) {
+      try {
+        await soundRef.current.stopAsync();
+        await soundRef.current.unloadAsync();
+      } catch {}
+      soundRef.current = null;
+      setPlayingNoteId(null);
+    }
+
     try {
       const { granted } = await Audio.requestPermissionsAsync();
       if (!granted) {
         Alert.alert("Permission needed", "Microphone access is required to record.");
         return;
       }
-      await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+        interruptionModeIOS: 1,
+        shouldDuckAndroid: true,
+        interruptionModeAndroid: 1,
+        playThroughEarpieceAndroid: false,
+      });
       const { recording } = await Audio.Recording.createAsync(
         Audio.RecordingOptionsPresets.HIGH_QUALITY
       );
@@ -226,8 +257,9 @@ export default function NotesScreen() {
       startTimer();
       startPulse();
       if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch {
-      Alert.alert("Error", "Could not start recording. Please try again.");
+    } catch (err: any) {
+      console.error("Recording error:", err);
+      Alert.alert("Could not start recording", err?.message || "Please check microphone permissions and try again.");
     }
   };
 
