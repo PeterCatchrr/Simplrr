@@ -21,6 +21,10 @@ function NativeTabLayout() {
         <Icon sf={{ default: "star", selected: "star.fill" }} md="today" />
         <Label>Today</Label>
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="notes">
+        <Icon sf={{ default: "doc.text", selected: "doc.text.fill" }} md="description" />
+        <Label>Notes</Label>
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <Icon sf={{ default: "person.circle", selected: "person.circle.fill" }} md="person" />
         <Label>Profile</Label>
@@ -49,7 +53,7 @@ function ProfileTabIcon({ color, focused }: { color: string; focused: boolean })
   );
 }
 
-const VISIBLE_TABS = ["projects", "index", "settings"];
+const VISIBLE_TABS = ["projects", "index", "notes", "settings"];
 const DOT_SIZE = 5;
 const TAB_BAR_HEIGHT = 56;
 
@@ -134,11 +138,14 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={30} color={tintColor} />;
           } else if (route.name === "index") {
             icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={30} color={tintColor} />;
+          } else if (route.name === "notes") {
+            icon = <Ionicons name={isFocused ? "document-text" : "document-text-outline"} size={28} color={tintColor} />;
           } else if (route.name === "settings") {
             icon = <ProfileTabIcon color={tintColor} focused={isFocused} />;
           }
 
-          const label = route.name === "projects" ? "Lists" : route.name === "index" ? "Today" : "Profile";
+          const labelMap: Record<string, string> = { projects: "Lists", index: "Today", notes: "Notes", settings: "Profile" };
+          const label = labelMap[route.name] || route.name;
 
           return (
             <Pressable
@@ -253,6 +260,13 @@ function ClassicTabLayout() {
         name="index"
         options={{
           title: "Today",
+          headerShown: false,
+        }}
+      />
+      <Tabs.Screen
+        name="notes"
+        options={{
+          title: "Notes",
           headerShown: false,
         }}
       />
