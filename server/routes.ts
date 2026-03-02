@@ -258,6 +258,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get("/status", (_req: Request, res: Response) => {
+    res.json({ status: "ok", timestamp: Date.now() });
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

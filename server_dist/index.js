@@ -4,6 +4,95 @@ import express from "express";
 // server/routes.ts
 import { createServer } from "node:http";
 import pg from "pg";
+
+// server/replit_integrations/audio/client.ts
+import OpenAI, { toFile } from "openai";
+import { spawn } from "child_process";
+import { writeFile, unlink, readFile } from "fs/promises";
+import { randomUUID } from "crypto";
+import { tmpdir } from "os";
+import { join } from "path";
+var openai = new OpenAI({
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL
+});
+function detectAudioFormat(buffer) {
+  if (buffer.length < 12) return "unknown";
+  if (buffer[0] === 82 && buffer[1] === 73 && buffer[2] === 70 && buffer[3] === 70) {
+    return "wav";
+  }
+  if (buffer[0] === 26 && buffer[1] === 69 && buffer[2] === 223 && buffer[3] === 163) {
+    return "webm";
+  }
+  if (buffer[0] === 255 && (buffer[1] === 251 || buffer[1] === 250 || buffer[1] === 243) || buffer[0] === 73 && buffer[1] === 68 && buffer[2] === 51) {
+    return "mp3";
+  }
+  if (buffer[4] === 102 && buffer[5] === 116 && buffer[6] === 121 && buffer[7] === 112) {
+    return "mp4";
+  }
+  if (buffer[0] === 79 && buffer[1] === 103 && buffer[2] === 103 && buffer[3] === 83) {
+    return "ogg";
+  }
+  return "unknown";
+}
+async function convertToWav(audioBuffer) {
+  const inputPath = join(tmpdir(), `input-${randomUUID()}`);
+  const outputPath = join(tmpdir(), `output-${randomUUID()}.wav`);
+  try {
+    await writeFile(inputPath, audioBuffer);
+    await new Promise((resolve2, reject) => {
+      const ffmpeg = spawn("ffmpeg", [
+        "-i",
+        inputPath,
+        "-vn",
+        // Extract audio only (ignore video track)
+        "-f",
+        "wav",
+        "-ar",
+        "16000",
+        // 16kHz sample rate (good for speech)
+        "-ac",
+        "1",
+        // Mono
+        "-acodec",
+        "pcm_s16le",
+        "-y",
+        // Overwrite output
+        outputPath
+      ]);
+      ffmpeg.stderr.on("data", () => {
+      });
+      ffmpeg.on("close", (code) => {
+        if (code === 0) resolve2();
+        else reject(new Error(`ffmpeg exited with code ${code}`));
+      });
+      ffmpeg.on("error", reject);
+    });
+    return await readFile(outputPath);
+  } finally {
+    await unlink(inputPath).catch(() => {
+    });
+    await unlink(outputPath).catch(() => {
+    });
+  }
+}
+async function ensureCompatibleFormat(audioBuffer) {
+  const detected = detectAudioFormat(audioBuffer);
+  if (detected === "wav") return { buffer: audioBuffer, format: "wav" };
+  if (detected === "mp3") return { buffer: audioBuffer, format: "mp3" };
+  const wavBuffer = await convertToWav(audioBuffer);
+  return { buffer: wavBuffer, format: "wav" };
+}
+async function speechToText(audioBuffer, format = "wav") {
+  const file = await toFile(audioBuffer, `audio.${format}`);
+  const response = await openai.audio.transcriptions.create({
+    file,
+    model: "gpt-4o-mini-transcribe"
+  });
+  return response.text;
+}
+
+// server/routes.ts
 var pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL
 });
@@ -242,6 +331,24 @@ async function registerRoutes(app2) {
       console.error("Pull sync error:", err);
       return res.status(500).json({ error: err.message });
     }
+  });
+  app2.post("/api/transcribe", async (req, res) => {
+    try {
+      const { audio } = req.body;
+      if (!audio) {
+        return res.status(400).json({ error: "Audio data (base64) is required" });
+      }
+      const rawBuffer = Buffer.from(audio, "base64");
+      const { buffer: audioBuffer, format } = await ensureCompatibleFormat(rawBuffer);
+      const transcript = await speechToText(audioBuffer, format);
+      return res.json({ transcript });
+    } catch (err) {
+      console.error("Transcription error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+  app2.get("/status", (_req, res) => {
+    res.json({ status: "ok", timestamp: Date.now() });
   });
   const httpServer = createServer(app2);
   return httpServer;
