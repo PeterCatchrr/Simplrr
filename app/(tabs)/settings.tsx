@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -10,8 +10,6 @@ import {
   Image,
   Modal,
   TextInput,
-  Animated as RNAnimated,
-  PanResponder,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -74,157 +72,6 @@ function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FFF
   );
 }
 
-function OpacitySlider({
-  value,
-  onComplete,
-  accent,
-  colors,
-  isDark,
-}: {
-  value: number;
-  onComplete: (v: number) => void;
-  accent: string;
-  colors: any;
-  isDark: boolean;
-}) {
-  const THUMB = 28;
-  const MIN = 0.35;
-  const MAX = 0.55;
-  const trackWidthRef = useRef(0);
-  const thumbStartRef = useRef(0);
-  const thumbPosRef = useRef(0);
-  const [displayValue, setDisplayValue] = useState(value);
-  const thumbAnim = useRef(new RNAnimated.Value(0)).current;
-
-  const posFromValue = (v: number, w: number) => {
-    const usable = w - THUMB;
-    return usable > 0 ? ((v - MIN) / (MAX - MIN)) * usable : 0;
-  };
-
-  const valueFromPos = (pos: number) => {
-    const usable = trackWidthRef.current - THUMB;
-    return usable > 0 ? MIN + (pos / usable) * (MAX - MIN) : MIN;
-  };
-
-  const clampPos = (pos: number) => {
-    const usable = trackWidthRef.current - THUMB;
-    return Math.max(0, Math.min(pos, Math.max(0, usable)));
-  };
-
-  const applyPos = (pos: number) => {
-    thumbAnim.setValue(pos);
-    thumbPosRef.current = pos;
-    setDisplayValue(valueFromPos(pos));
-  };
-
-  const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onStartShouldSetPanResponderCapture: () => true,
-      onPanResponderGrant: () => {
-        thumbStartRef.current = thumbPosRef.current;
-      },
-      onPanResponderMove: (_, gs) => {
-        applyPos(clampPos(thumbStartRef.current + gs.dx));
-      },
-      onPanResponderRelease: (_, gs) => {
-        const pos = clampPos(thumbStartRef.current + gs.dx);
-        thumbPosRef.current = pos;
-        const rounded = Math.round(valueFromPos(pos) * 100) / 100;
-        setDisplayValue(rounded);
-        onComplete(rounded);
-        Haptics.selectionAsync();
-      },
-      onPanResponderTerminate: () => {
-        thumbAnim.setValue(thumbStartRef.current);
-        thumbPosRef.current = thumbStartRef.current;
-      },
-    })
-  ).current;
-
-  const handleTrackPress = (e: any) => {
-    const x = e.nativeEvent.locationX;
-    const pos = clampPos(x - THUMB / 2);
-    thumbPosRef.current = pos;
-    thumbAnim.setValue(pos);
-    const rounded = Math.round(valueFromPos(pos) * 100) / 100;
-    setDisplayValue(rounded);
-    onComplete(rounded);
-    Haptics.selectionAsync();
-  };
-
-  const fillPercent = ((displayValue - MIN) / (MAX - MIN)) * 100;
-
-  return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 8 }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Outfit_500Medium" }}>
-          Light
-        </Text>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Outfit_500Medium" }}>
-          Dark
-        </Text>
-      </View>
-      <Pressable
-        onPress={handleTrackPress}
-        onLayout={(e) => {
-          const w = e.nativeEvent.layout.width;
-          trackWidthRef.current = w;
-          const pos = posFromValue(value, w);
-          thumbAnim.setValue(pos);
-          thumbPosRef.current = pos;
-        }}
-        style={{ height: 44, justifyContent: "center" }}
-      >
-        <View
-          style={{
-            height: 4,
-            borderRadius: 2,
-            backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)",
-            overflow: "hidden",
-          }}
-        >
-          <View
-            style={{
-              position: "absolute",
-              left: 0,
-              top: 0,
-              bottom: 0,
-              width: `${fillPercent}%`,
-              backgroundColor: accent,
-              borderRadius: 2,
-            }}
-          />
-        </View>
-        <RNAnimated.View
-          style={{
-            position: "absolute",
-            left: thumbAnim,
-            width: THUMB,
-            height: 44,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <View
-            {...pan.panHandlers}
-            style={{
-              width: THUMB,
-              height: THUMB,
-              borderRadius: THUMB / 2,
-              backgroundColor: accent,
-              shadowColor: "#000",
-              shadowOffset: { width: 0, height: 2 },
-              shadowOpacity: 0.3,
-              shadowRadius: 4,
-              elevation: 5,
-            }}
-          />
-        </RNAnimated.View>
-      </Pressable>
-    </View>
-  );
-}
 
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
@@ -235,7 +82,7 @@ export default function ProfileScreen() {
   const [showUpcoming, setShowUpcoming] = useState(true);
   const [showLogbook, setShowLogbook] = useState(false);
   const [appBg, setAppBg] = useState("mountain");
-  const [bgOpacity, setBgOpacity] = useState(0.4);
+  const [bgDark, setBgDark] = useState(true);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
@@ -253,7 +100,7 @@ export default function ProfileScreen() {
     getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
     getSetting("showLogbook").then((v) => { if (v === "true") setShowLogbook(true); });
     getSetting("appBackground").then((v) => { if (v) setAppBg(v); });
-    getSetting("bgOpacity").then((v) => { if (v) setBgOpacity(parseFloat(v)); });
+    getSetting("bgDark").then((v) => { if (v !== null && v !== undefined) setBgDark(v !== "false"); });
   }, [getSetting]);
 
   const handleToggle = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
@@ -510,19 +357,24 @@ export default function ProfileScreen() {
           {!isSolidBg(appBg) && appBg !== "none" && (
             <>
               <View style={[styles.rowDivider, { backgroundColor: colors.border, marginTop: 4 }]} />
-              <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 }}>
-                <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 4 }]}>Background Intensity</Text>
+              <View style={styles.settingRow}>
+                <View style={styles.settingLeft}>
+                  <View style={[styles.iconContainer, { backgroundColor: isDark ? "rgba(255,193,7,0.15)" : "rgba(255,193,7,0.12)" }]}>
+                    <Feather name="sun" size={17} color="#FFC107" />
+                  </View>
+                  <Text style={[styles.settingLabel, { color: colors.text }]}>Dark Background</Text>
+                </View>
+                <CustomSwitch
+                  value={bgDark}
+                  onValueChange={async (v) => {
+                    Haptics.selectionAsync();
+                    setBgDark(v);
+                    await setSetting("bgDark", v.toString());
+                  }}
+                  trackColorOn="#7BA6E6"
+                  isDark={isDark}
+                />
               </View>
-              <OpacitySlider
-                value={bgOpacity}
-                onComplete={async (v) => {
-                  setBgOpacity(v);
-                  await setSetting("bgOpacity", v.toString());
-                }}
-                accent={accent}
-                colors={colors}
-                isDark={isDark}
-              />
             </>
           )}
         </View>

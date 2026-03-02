@@ -42,25 +42,24 @@ export function getAppBgImage(key: string | null | undefined) {
   return BG_IMAGES[key] || BG_IMAGES.mountain;
 }
 
-const DEFAULT_OPACITY = 0.4;
-
 export function ScreenBackground({ children }: { children: React.ReactNode }) {
   const { colors, isDark } = useTheme();
   const { getSetting, settingsVersion } = useData();
   const [bgKey, setBgKey] = React.useState<string>("mountain");
-  const [bgOpacity, setBgOpacity] = React.useState<number>(DEFAULT_OPACITY);
+  const [bgDark, setBgDark] = React.useState<boolean>(true);
 
   React.useEffect(() => {
     getSetting("appBackground").then((v) => {
       setBgKey(v || "mountain");
     });
-    getSetting("bgOpacity").then((v) => {
-      setBgOpacity(v ? parseFloat(v) : DEFAULT_OPACITY);
+    getSetting("bgDark").then((v) => {
+      setBgDark(v !== "false");
     });
   }, [getSetting, settingsVersion]);
 
   const solidColor = BG_SOLID_COLORS[bgKey];
   const showImage = !solidColor && bgKey !== "none";
+  const imageOpacity = bgDark ? 0.55 : 0.35;
 
   return (
     <View style={[styles.container, {
@@ -71,7 +70,7 @@ export function ScreenBackground({ children }: { children: React.ReactNode }) {
       {showImage && (
         <Image
           source={getAppBgImage(bgKey)}
-          style={[styles.bgImage, { opacity: bgOpacity }]}
+          style={[styles.bgImage, { opacity: imageOpacity }]}
           resizeMode="cover"
         />
       )}
