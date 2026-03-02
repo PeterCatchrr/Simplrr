@@ -1,6 +1,7 @@
 import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "node:http";
 import pg from "pg";
+import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
 
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -237,6 +238,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (err: any) {
       console.error("Pull sync error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/transcribe", async (req: Request, res: Response) => {
+    try {
+      const { audio } = req.body;
+      if (!audio) {
+        return res.status(400).json({ error: "Audio data (base64) is required" });
+      }
+      const rawBuffer = Buffer.from(audio, "base64");
+      const { buffer: audioBuffer, format } = await ensureCompatibleFormat(rawBuffer);
+      const transcript = await speechToText(audioBuffer, format);
+      return res.json({ transcript });
+    } catch (err: any) {
+      console.error("Transcription error:", err);
       return res.status(500).json({ error: err.message });
     }
   });

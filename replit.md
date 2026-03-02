@@ -59,11 +59,12 @@ Default background: `mountain`. Options: 6 photo backgrounds (mountain, snow, fo
 
 ## Navigation & Routes
 
-### Tab Bar (3 visible tabs — Lists is default landing tab)
+### Tab Bar (4 visible tabs — Lists is default landing tab)
 | Tab | File | Icon |
 |---|---|---|
 | Lists | `app/(tabs)/projects.tsx` | list (default/initial) |
 | Today | `app/(tabs)/index.tsx` | star (yellow when active) |
+| Notes | `app/(tabs)/notes.tsx` | document-text |
 | Profile | `app/(tabs)/settings.tsx` | person-circle |
 
 Search is hidden from the tab bar (`href: null`). Accessed via "Quick Find" bar at top of Lists screen, which navigates to `app/(tabs)/search.tsx`.
@@ -130,6 +131,8 @@ Shows one item per day (deterministic by day-of-year). Only shows the user's cho
 | `react-native-gesture-handler` | Swipe gestures |
 | `expo-blur` + `expo-glass-effect` | Tab bar blur effects |
 | `@tanstack/react-query` | Server state (wired but app is local-only) |
+| `expo-av` | Audio recording for voice notes |
+| `openai` | AI transcription via Replit AI Integrations |
 
 ### Environment Variables
 - `SESSION_SECRET` — Server session secret

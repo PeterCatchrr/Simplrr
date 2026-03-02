@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
   View,
   Text,
@@ -6,126 +6,294 @@ import {
   Pressable,
   Modal,
   Platform,
+  FlatList,
+  Alert,
+  ActivityIndicator,
+  Animated,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
+import { Audio } from "expo-av";
+import * as FileSystem from "expo-file-system";
 import { useTheme } from "@/hooks/useTheme";
+import { useData } from "@/contexts/DataContext";
 import Colors from "@/constants/colors";
-
-type NoteType = "church" | "lectures" | null;
+import { getApiUrl } from "@/lib/query-client";
 
 export default function NotesScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const [selectedType, setSelectedType] = useState<NoteType>(null);
-  const [showPicker, setShowPicker] = useState(true);
+  const { projects, addTask } = useData();
+
+  const [isRecording, setIsRecording] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [transcript, setTranscript] = useState<string | null>(null);
+  const [showListPicker, setShowListPicker] = useState(false);
+  const recordingRef = useRef<Audio.Recording | null>(null);
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const pulseLoop = useRef<Animated.CompositeAnimation | null>(null);
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
 
-  const handleSelect = (type: NoteType) => {
-    setSelectedType(type);
-    setShowPicker(false);
+  const startPulse = () => {
+    pulseLoop.current = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, { toValue: 1.2, duration: 600, useNativeDriver: true }),
+        Animated.timing(pulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
+      ])
+    );
+    pulseLoop.current.start();
   };
 
-  const handleBack = () => {
-    setSelectedType(null);
-    setShowPicker(true);
+  const stopPulse = () => {
+    pulseLoop.current?.stop();
+    pulseAnim.setValue(1);
   };
 
-  if (selectedType === "church") {
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset }]}>
-        <View style={styles.header}>
-          <Pressable onPress={handleBack} hitSlop={12}>
-            <Ionicons name="arrow-back" size={24} color={Colors.accent} />
-          </Pressable>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Church Notes</Text>
-          <View style={{ width: 24 }} />
-        </View>
-        <View style={styles.placeholder}>
-          <Ionicons name="book" size={48} color={colors.textSecondary} />
-          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>
-            Church notes coming soon
-          </Text>
-        </View>
-      </View>
-    );
-  }
+  const startRecording = async () => {
+    try {
+      const { granted } = await Audio.requestPermissionsAsync();
+      if (!granted) {
+        Alert.alert("Permission needed", "Microphone access is required to record voice notes.");
+        return;
+      }
 
-  if (selectedType === "lectures") {
-    return (
-      <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset }]}>
-        <View style={styles.header}>
-          <Pressable onPress={handleBack} hitSlop={12}>
-            <Ionicons name="arrow-back" size={24} color={Colors.accent} />
-          </Pressable>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Lecture Notes</Text>
-          <View style={{ width: 24 }} />
-        </View>
-        <View style={styles.placeholder}>
-          <Ionicons name="school" size={48} color={colors.textSecondary} />
-          <Text style={[styles.placeholderText, { color: colors.textSecondary }]}>
-            Lecture notes coming soon
-          </Text>
-        </View>
-      </View>
-    );
-  }
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      recordingRef.current = recording;
+      setIsRecording(true);
+      startPulse();
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      }
+    } catch (err) {
+      console.error("Failed to start recording:", err);
+      Alert.alert("Error", "Could not start recording. Please try again.");
+    }
+  };
+
+  const stopRecording = async () => {
+    if (!recordingRef.current) return;
+
+    try {
+      setIsRecording(false);
+      stopPulse();
+      if (Platform.OS !== "web") {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      }
+
+      await recordingRef.current.stopAndUnloadAsync();
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+
+      const uri = recordingRef.current.getURI();
+      recordingRef.current = null;
+
+      if (!uri) {
+        Alert.alert("Error", "No recording found.");
+        return;
+      }
+
+      setIsTranscribing(true);
+
+      let base64Audio: string;
+      if (Platform.OS === "web") {
+        const response = await fetch(uri);
+        const blob = await response.blob();
+        base64Audio = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            const result = reader.result as string;
+            resolve(result.split(",")[1]);
+          };
+          reader.readAsDataURL(blob);
+        });
+      } else {
+        base64Audio = await FileSystem.readAsStringAsync(uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+      }
+
+      const apiUrl = getApiUrl();
+      const url = new URL("/api/transcribe", apiUrl);
+      const res = await fetch(url.toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ audio: base64Audio }),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Transcription failed");
+      }
+
+      const data = await res.json();
+      setTranscript(data.transcript);
+      setIsTranscribing(false);
+      setShowListPicker(true);
+    } catch (err: any) {
+      console.error("Transcription error:", err);
+      setIsTranscribing(false);
+      Alert.alert("Transcription Failed", err.message || "Could not transcribe the recording.");
+    }
+  };
+
+  const handleAddToList = async (projectId: string | null, projectName: string) => {
+    if (!transcript) return;
+
+    try {
+      await addTask({
+        title: transcript,
+        projectId: projectId,
+      });
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      }
+      setShowListPicker(false);
+      setTranscript(null);
+      Alert.alert("Added", `Your note was added to ${projectName}.`);
+    } catch (err) {
+      Alert.alert("Error", "Could not add the task. Please try again.");
+    }
+  };
+
+  const allLists = [
+    { id: null, name: "Brain Dump" },
+    ...projects.map((p) => ({ id: p.id, name: p.name })),
+  ];
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset }]}>
       <Text style={[styles.screenTitle, { color: colors.text }]}>Notes</Text>
 
+      <View style={styles.content}>
+        {isTranscribing ? (
+          <View style={styles.center}>
+            <ActivityIndicator size="large" color={Colors.accent} />
+            <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+              Transcribing your voice note...
+            </Text>
+          </View>
+        ) : transcript && !showListPicker ? (
+          <View style={styles.center}>
+            <Ionicons name="checkmark-circle" size={48} color={Colors.accent} />
+            <Text style={[styles.transcriptText, { color: colors.text }]}>{transcript}</Text>
+          </View>
+        ) : !isRecording ? (
+          <View style={styles.center}>
+            <View style={[styles.micHint, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.03)" }]}>
+              <Ionicons name="mic" size={32} color={colors.textSecondary} />
+            </View>
+            <Text style={[styles.hintText, { color: colors.textSecondary }]}>
+              Tap the button to record a voice note
+            </Text>
+            <Text style={[styles.subHint, { color: colors.textSecondary }]}>
+              It will be transcribed and you can add it to any list
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.center}>
+            <Animated.View style={[styles.recordingIndicator, { transform: [{ scale: pulseAnim }] }]}>
+              <View style={styles.recordingDot} />
+            </Animated.View>
+            <Text style={[styles.recordingText, { color: "#FF3B30" }]}>Recording...</Text>
+            <Text style={[styles.subHint, { color: colors.textSecondary }]}>
+              Tap stop when you're done
+            </Text>
+          </View>
+        )}
+      </View>
+
+      <View style={[styles.bottomArea, { paddingBottom: bottomInset + 16 }]}>
+        <Pressable
+          onPress={isRecording ? stopRecording : startRecording}
+          style={[
+            styles.recordButton,
+            { backgroundColor: isRecording ? "#FF3B30" : Colors.accent },
+          ]}
+          disabled={isTranscribing}
+        >
+          <Ionicons
+            name={isRecording ? "stop" : "mic"}
+            size={28}
+            color="#fff"
+          />
+          <Text style={styles.recordButtonText}>
+            {isRecording ? "Stop" : "Record"}
+          </Text>
+        </Pressable>
+      </View>
+
       <Modal
-        visible={showPicker}
+        visible={showListPicker}
         transparent
-        animationType="fade"
-        onRequestClose={() => setShowPicker(false)}
+        animationType="slide"
+        onRequestClose={() => {
+          setShowListPicker(false);
+          setTranscript(null);
+        }}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.pickerCard, {
-            backgroundColor: isDark ? "rgba(30,30,30,0.97)" : "rgba(255,255,255,0.97)",
+          <View style={[styles.pickerSheet, {
+            backgroundColor: isDark ? "#1C1C1E" : "#FFFFFF",
+            paddingBottom: bottomInset + 16,
           }]}>
-            <View style={[styles.pickerIconCircle, { backgroundColor: Colors.accent + "18", borderColor: Colors.accent }]}>
-              <Ionicons name="document-text" size={34} color={Colors.accent} />
-            </View>
-            <Text style={[styles.pickerTitle, { color: colors.text }]}>What are you noting?</Text>
-            <Text style={[styles.pickerSubtitle, { color: colors.textSecondary }]}>
-              Choose a template to get started
-            </Text>
+            <View style={styles.pickerHandle} />
+            <Text style={[styles.pickerTitle, { color: colors.text }]}>Add to list</Text>
 
-            <View style={styles.optionRow}>
-              <Pressable
-                onPress={() => handleSelect("church")}
-                style={[styles.optionButton, { backgroundColor: Colors.accent }]}
-              >
-                <Ionicons name="book" size={22} color="#fff" />
-                <Text style={styles.optionText}>Church</Text>
-              </Pressable>
+            {transcript && (
+              <View style={[styles.transcriptPreview, {
+                backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.03)",
+              }]}>
+                <Text style={[styles.transcriptPreviewText, { color: colors.text }]} numberOfLines={3}>
+                  "{transcript}"
+                </Text>
+              </View>
+            )}
 
-              <Pressable
-                onPress={() => handleSelect("lectures")}
-                style={[styles.optionButton, {
-                  backgroundColor: "transparent",
-                  borderWidth: 1.5,
-                  borderColor: isDark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.12)",
-                }]}
-              >
-                <Ionicons name="school" size={22} color={colors.text} />
-                <Text style={[styles.optionText, { color: colors.text }]}>Lectures</Text>
-              </Pressable>
-            </View>
+            <FlatList
+              data={allLists}
+              keyExtractor={(item) => item.id || "braindump"}
+              renderItem={({ item }) => (
+                <Pressable
+                  onPress={() => handleAddToList(item.id, item.name)}
+                  style={[styles.listOption, {
+                    borderBottomColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)",
+                  }]}
+                >
+                  <Ionicons
+                    name={item.id === null ? "flash" : "folder-outline"}
+                    size={20}
+                    color={item.id === null ? "#FF9500" : Colors.accent}
+                  />
+                  <Text style={[styles.listOptionText, { color: colors.text }]}>{item.name}</Text>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                </Pressable>
+              )}
+              style={styles.listOptions}
+            />
+
+            <Pressable
+              onPress={() => {
+                setShowListPicker(false);
+                setTranscript(null);
+              }}
+              style={[styles.cancelButton, {
+                backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
+              }]}
+            >
+              <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
+            </Pressable>
           </View>
         </View>
       </Modal>
-
-      <View style={styles.placeholder}>
-        <Pressable onPress={() => setShowPicker(true)} style={[styles.openPickerBtn, { backgroundColor: Colors.accent }]}>
-          <Ionicons name="add" size={20} color="#fff" />
-          <Text style={styles.openPickerText}>New Note</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }
@@ -141,98 +309,141 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontFamily: "Outfit_600SemiBold",
-  },
-  placeholder: {
+  content: {
     flex: 1,
     justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 32,
+  },
+  center: {
     alignItems: "center",
     gap: 12,
   },
-  placeholderText: {
-    fontSize: 16,
-    fontFamily: "Outfit_400Regular",
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
+  micHint: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
     justifyContent: "center",
     alignItems: "center",
-  },
-  pickerCard: {
-    marginHorizontal: 28,
-    borderRadius: 24,
-    padding: 32,
-    alignItems: "center",
-    maxWidth: 380,
-    width: "90%",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 24,
-    elevation: 12,
-  },
-  pickerIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 18,
-    borderWidth: 2.5,
-  },
-  pickerTitle: {
-    fontSize: 24,
-    fontFamily: "Outfit_700Bold",
-    textAlign: "center",
     marginBottom: 8,
   },
-  pickerSubtitle: {
+  hintText: {
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
+    textAlign: "center",
+  },
+  subHint: {
+    fontSize: 13,
+    fontFamily: "Outfit_400Regular",
+    textAlign: "center",
+  },
+  statusText: {
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
+    marginTop: 12,
+  },
+  recordingIndicator: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: "rgba(255,59,48,0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  recordingDot: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "#FF3B30",
+  },
+  recordingText: {
+    fontSize: 18,
+    fontFamily: "Outfit_600SemiBold",
+  },
+  transcriptText: {
     fontSize: 16,
     fontFamily: "Outfit_400Regular",
     textAlign: "center",
     lineHeight: 24,
-    marginBottom: 24,
+    paddingHorizontal: 16,
   },
-  optionRow: {
-    flexDirection: "row",
-    gap: 12,
-    width: "100%",
+  bottomArea: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
   },
-  optionButton: {
-    flex: 1,
+  recordButton: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 50,
-    borderRadius: 14,
+    height: 56,
+    borderRadius: 16,
   },
-  optionText: {
+  recordButtonText: {
     color: "#fff",
-    fontSize: 15,
+    fontSize: 17,
     fontFamily: "Outfit_600SemiBold",
   },
-  openPickerBtn: {
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    justifyContent: "flex-end",
+  },
+  pickerSheet: {
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    maxHeight: "70%",
+  },
+  pickerHandle: {
+    width: 36,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: "rgba(128,128,128,0.3)",
+    alignSelf: "center",
+    marginBottom: 16,
+  },
+  pickerTitle: {
+    fontSize: 20,
+    fontFamily: "Outfit_700Bold",
+    marginBottom: 12,
+  },
+  transcriptPreview: {
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  transcriptPreviewText: {
+    fontSize: 14,
+    fontFamily: "Outfit_400Regular",
+    fontStyle: "italic",
+    lineHeight: 20,
+  },
+  listOptions: {
+    maxHeight: 300,
+  },
+  listOption: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 14,
+    gap: 12,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  openPickerText: {
-    color: "#fff",
-    fontSize: 15,
-    fontFamily: "Outfit_600SemiBold",
+  listOptionText: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
+  },
+  cancelButton: {
+    alignItems: "center",
+    paddingVertical: 14,
+    borderRadius: 12,
+    marginTop: 12,
+  },
+  cancelText: {
+    fontSize: 16,
+    fontFamily: "Outfit_500Medium",
   },
 });
