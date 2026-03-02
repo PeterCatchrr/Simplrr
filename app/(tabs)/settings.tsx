@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -10,6 +10,8 @@ import {
   Image,
   Modal,
   TextInput,
+  Animated as RNAnimated,
+  PanResponder,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -69,6 +71,129 @@ function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FFF
         }, thumbStyle]} />
       </Animated.View>
     </Pressable>
+  );
+}
+
+function OpacitySlider({
+  value,
+  onComplete,
+  accent,
+  colors,
+  isDark,
+}: {
+  value: number;
+  onComplete: (v: number) => void;
+  accent: string;
+  colors: any;
+  isDark: boolean;
+}) {
+  const THUMB = 26;
+  const MIN = 0.35;
+  const MAX = 0.55;
+  const containerWidthRef = useRef(0);
+  const thumbStartRef = useRef(0);
+  const thumbPosRef = useRef(0);
+  const [displayValue, setDisplayValue] = useState(value);
+  const thumbAnim = useRef(new RNAnimated.Value(0)).current;
+
+  const setThumbFromValue = (v: number, w: number) => {
+    if (w <= THUMB) return;
+    const usable = w - THUMB;
+    const pos = ((v - MIN) / (MAX - MIN)) * usable;
+    thumbAnim.setValue(pos);
+    thumbPosRef.current = pos;
+  };
+
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        thumbStartRef.current = thumbPosRef.current;
+      },
+      onPanResponderMove: (_, gs) => {
+        const usable = containerWidthRef.current - THUMB;
+        if (usable <= 0) return;
+        const newPos = Math.max(0, Math.min(thumbStartRef.current + gs.dx, usable));
+        thumbAnim.setValue(newPos);
+        const newVal = MIN + (newPos / usable) * (MAX - MIN);
+        setDisplayValue(Math.round(newVal * 100) / 100);
+      },
+      onPanResponderRelease: (_, gs) => {
+        const usable = containerWidthRef.current - THUMB;
+        if (usable <= 0) return;
+        const newPos = Math.max(0, Math.min(thumbStartRef.current + gs.dx, usable));
+        thumbPosRef.current = newPos;
+        const newVal = MIN + (newPos / usable) * (MAX - MIN);
+        const rounded = Math.round(newVal * 100) / 100;
+        setDisplayValue(rounded);
+        onComplete(rounded);
+        Haptics.selectionAsync();
+      },
+      onPanResponderTerminate: () => {
+        thumbAnim.setValue(thumbStartRef.current);
+        thumbPosRef.current = thumbStartRef.current;
+      },
+    })
+  ).current;
+
+  const fillPercent = ((displayValue - MIN) / (MAX - MIN)) * 100;
+
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 6 }}>
+        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Outfit_500Medium" }}>
+          Light
+        </Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 12, fontFamily: "Outfit_500Medium" }}>
+          Dark
+        </Text>
+      </View>
+      <View
+        onLayout={(e) => {
+          const w = e.nativeEvent.layout.width;
+          containerWidthRef.current = w;
+          setThumbFromValue(displayValue, w);
+        }}
+        style={{ height: 40, justifyContent: "center" }}
+      >
+        <View
+          style={{
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.1)",
+            overflow: "hidden",
+          }}
+        >
+          <View
+            style={{
+              position: "absolute",
+              left: 0,
+              top: 0,
+              bottom: 0,
+              width: `${fillPercent}%`,
+              backgroundColor: accent,
+              borderRadius: 2,
+            }}
+          />
+        </View>
+        <RNAnimated.View
+          {...pan.panHandlers}
+          style={{
+            position: "absolute",
+            left: thumbAnim,
+            width: THUMB,
+            height: THUMB,
+            borderRadius: THUMB / 2,
+            backgroundColor: accent,
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.25,
+            shadowRadius: 4,
+            elevation: 5,
+          }}
+        />
+      </View>
+    </View>
   );
 }
 

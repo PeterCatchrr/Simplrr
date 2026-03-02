@@ -10,6 +10,7 @@ const BG_IMAGES: Record<string, any> = {
   aerial: require("@/assets/images/bg-aerial.jpg"),
   cirques: require("@/assets/images/bg-cirques.jpg"),
   pinstripe: require("@/assets/images/bg-pinstripe.jpg"),
+  ocean: require("@/assets/images/bg-ocean.jpg"),
 };
 
 export const BG_SOLID_COLORS: Record<string, { light: string; dark: string }> = {
@@ -20,6 +21,7 @@ export const BG_SOLID_COLORS: Record<string, { light: string; dark: string }> = 
 
 export const APP_BG_OPTIONS = [
   { key: "mountain", label: "Mountain" },
+  { key: "ocean", label: "Ocean" },
   { key: "snow", label: "Snow" },
   { key: "forest", label: "Forest" },
   { key: "aerial", label: "Aerial" },
@@ -40,15 +42,20 @@ export function getAppBgImage(key: string | null | undefined) {
   return BG_IMAGES[key] || BG_IMAGES.mountain;
 }
 
+const DEFAULT_OPACITY = 0.4;
+
 export function ScreenBackground({ children }: { children: React.ReactNode }) {
   const { colors, isDark } = useTheme();
   const { getSetting, settingsVersion } = useData();
   const [bgKey, setBgKey] = React.useState<string>("mountain");
+  const [bgOpacity, setBgOpacity] = React.useState<number>(DEFAULT_OPACITY);
 
   React.useEffect(() => {
     getSetting("appBackground").then((v) => {
-      if (v) setBgKey(v);
-      else setBgKey("mountain");
+      setBgKey(v || "mountain");
+    });
+    getSetting("bgOpacity").then((v) => {
+      setBgOpacity(v ? parseFloat(v) : DEFAULT_OPACITY);
     });
   }, [getSetting, settingsVersion]);
 
@@ -62,7 +69,11 @@ export function ScreenBackground({ children }: { children: React.ReactNode }) {
         : colors.background,
     }]}>
       {showImage && (
-        <Image source={getAppBgImage(bgKey)} style={styles.bgImage} resizeMode="cover" />
+        <Image
+          source={getAppBgImage(bgKey)}
+          style={[styles.bgImage, { opacity: bgOpacity }]}
+          resizeMode="cover"
+        />
       )}
       {children}
     </View>
@@ -77,6 +88,5 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     width: "100%",
     height: "100%",
-    opacity: 0.4,
   },
 });
