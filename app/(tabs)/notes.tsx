@@ -20,6 +20,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import Colors from "@/constants/colors";
 import { getApiUrl } from "@/lib/query-client";
+import { ScreenBackground } from "@/components/ScreenBackground";
 
 export default function NotesScreen() {
   const { colors, isDark } = useTheme();
@@ -170,7 +171,8 @@ export default function NotesScreen() {
   ];
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background, paddingTop: topInset }]}>
+    <ScreenBackground>
+    <View style={[styles.container, { paddingTop: topInset }]}>
       <Text style={[styles.screenTitle, { color: colors.text }]}>Notes</Text>
 
       <View style={styles.content}>
@@ -295,6 +297,7 @@ export default function NotesScreen() {
         </View>
       </Modal>
     </View>
+    </ScreenBackground>
   );
 }
 
