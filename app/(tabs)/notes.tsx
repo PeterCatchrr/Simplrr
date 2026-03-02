@@ -488,13 +488,24 @@ export default function NotesScreen() {
   const handleAddToList = async (projectId: string | null, projectName: string) => {
     const note = listPickerNoteId ? notesRef.current.find((n) => n.id === listPickerNoteId) : null;
     if (!note) return;
-    const text = note.title;
     try {
-      await createTask(text, projectId);
+      const newTask = await createTask(note.title, projectId);
+      // Persist the voice link so the task detail screen can show a player
+      if (note.audioUri && newTask?.id) {
+        const raw = await AsyncStorage.getItem("@simplrr_voice_task_links");
+        const links = raw ? JSON.parse(raw) : {};
+        links[newTask.id] = {
+          noteId: note.id,
+          audioUri: note.audioUri,
+          noteTitle: note.title,
+          duration: note.duration,
+        };
+        await AsyncStorage.setItem("@simplrr_voice_task_links", JSON.stringify(links));
+      }
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setShowListPicker(false);
       setListPickerNoteId(null);
-      Alert.alert("Added", `Added to ${projectName}.`);
+      Alert.alert("Added", `Task added to ${projectName}.`);
     } catch (err: any) {
       Alert.alert("Error", err?.message || "Could not add the task.");
     }

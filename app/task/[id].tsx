@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -18,7 +18,9 @@ import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollV
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import { Audio } from "expo-av";
 import * as ImagePicker from "expo-image-picker";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
@@ -60,6 +62,61 @@ export default function TaskDetailScreen() {
   const [newTagName, setNewTagName] = useState("");
   const [newTagColor, setNewTagColor] = useState("#0760FB");
   const [viewerImage, setViewerImage] = useState<string | null>(null);
+
+  // Voice note link
+  type VoiceLink = { noteId: string; audioUri: string; noteTitle: string; duration: number };
+  const [voiceLink, setVoiceLink] = useState<VoiceLink | null>(null);
+  const [isPlayingVoice, setIsPlayingVoice] = useState(false);
+  const voiceSoundRef = useRef<Audio.Sound | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    AsyncStorage.getItem("@simplrr_voice_task_links").then((raw) => {
+      if (raw) {
+        try {
+          const links = JSON.parse(raw);
+          if (links[id]) setVoiceLink(links[id]);
+        } catch {}
+      }
+    });
+    return () => {
+      voiceSoundRef.current?.unloadAsync().catch(() => {});
+    };
+  }, [id]);
+
+  const handlePlayVoice = async () => {
+    if (!voiceLink) return;
+    if (isPlayingVoice) {
+      await voiceSoundRef.current?.stopAsync().catch(() => {});
+      await voiceSoundRef.current?.unloadAsync().catch(() => {});
+      voiceSoundRef.current = null;
+      setIsPlayingVoice(false);
+      return;
+    }
+    try {
+      await Audio.setAudioModeAsync({ allowsRecordingIOS: false, playsInSilentModeIOS: true });
+      const { sound } = await Audio.Sound.createAsync({ uri: voiceLink.audioUri });
+      voiceSoundRef.current = sound;
+      setIsPlayingVoice(true);
+      await sound.playAsync();
+      sound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          voiceSoundRef.current?.unloadAsync().catch(() => {});
+          voiceSoundRef.current = null;
+          setIsPlayingVoice(false);
+        }
+      });
+    } catch {
+      setIsPlayingVoice(false);
+      Alert.alert("Playback failed", "Could not play the voice note.");
+    }
+  };
+
+  const formatVoiceDuration = (s: number) => {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m > 0 ? `${m}m ${sec}s` : `${sec}s`;
+  };
 
   useEffect(() => {
     const found = tasks.find((t) => t.id === id);
@@ -522,6 +579,35 @@ export default function TaskDetailScreen() {
               : "Add Photo"}
           </Text>
         </Pressable>
+
+        {voiceLink && (
+          <Pressable style={styles.actionRow} onPress={handlePlayVoice}>
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                backgroundColor: isPlayingVoice ? accent : accent + "20",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Ionicons
+                name={isPlayingVoice ? "stop" : "play"}
+                size={16}
+                color={isPlayingVoice ? "#fff" : accent}
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.actionLabel, { color: accent }]}>
+                {isPlayingVoice ? "Stop playback" : "Listen to voice note"}
+              </Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 1 }}>
+                {voiceLink.noteTitle} · {formatVoiceDuration(voiceLink.duration)}
+              </Text>
+            </View>
+          </Pressable>
+        )}
 
         {(task.images?.length ?? 0) > 0 && (
           <ScrollView
