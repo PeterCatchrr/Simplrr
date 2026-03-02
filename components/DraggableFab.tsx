@@ -9,7 +9,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-const FAB_SIZE = 56;
+const FAB_SIZE = 68;
+const DRAG_THRESHOLD = 6;
 const FAB_STORAGE_KEY = "@simplrr_fab_position";
 
 interface DraggableFabProps {
@@ -21,13 +22,13 @@ export function DraggableFab({ onPress, bottomOffset }: DraggableFabProps) {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const pan = useRef(new Animated.ValueXY()).current;
   const isDragging = useRef(false);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasDragged = useRef(false);
   const startPos = useRef({ x: 0, y: 0 });
   const lastPos = useRef({ x: 0, y: 0 });
   const scale = useRef(new Animated.Value(1)).current;
   const positionLoaded = useRef(false);
 
-  const defaultX = screenWidth / 2 - FAB_SIZE / 2 + 50;
+  const defaultX = screenWidth - FAB_SIZE - 24;
   const defaultY = screenHeight - bottomOffset - FAB_SIZE;
 
   useEffect(() => {
@@ -39,17 +40,15 @@ export function DraggableFab({ onPress, bottomOffset }: DraggableFabProps) {
           const clampedY = Math.max(60, Math.min(y, screenHeight - FAB_SIZE - 8));
           pan.setValue({ x: clampedX, y: clampedY });
           lastPos.current = { x: clampedX, y: clampedY };
-          positionLoaded.current = true;
         } catch {
           pan.setValue({ x: defaultX, y: defaultY });
           lastPos.current = { x: defaultX, y: defaultY };
-          positionLoaded.current = true;
         }
       } else {
         pan.setValue({ x: defaultX, y: defaultY });
         lastPos.current = { x: defaultX, y: defaultY };
-        positionLoaded.current = true;
       }
+      positionLoaded.current = true;
     });
   }, []);
 
@@ -63,65 +62,68 @@ export function DraggableFab({ onPress, bottomOffset }: DraggableFabProps) {
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: (_, gs) => {
-        return isDragging.current && (Math.abs(gs.dx) > 2 || Math.abs(gs.dy) > 2);
-      },
+      onMoveShouldSetPanResponder: (_, gs) =>
+        Math.abs(gs.dx) > DRAG_THRESHOLD || Math.abs(gs.dy) > DRAG_THRESHOLD,
+
       onPanResponderGrant: () => {
+        isDragging.current = false;
+        hasDragged.current = false;
         startPos.current = { ...lastPos.current };
-        longPressTimer.current = setTimeout(() => {
+
+        Animated.spring(scale, {
+          toValue: 0.93,
+          useNativeDriver: false,
+          speed: 30,
+        }).start();
+      },
+
+      onPanResponderMove: (_, gs) => {
+        const totalMove = Math.abs(gs.dx) + Math.abs(gs.dy);
+
+        if (!isDragging.current && totalMove > DRAG_THRESHOLD) {
           isDragging.current = true;
+          hasDragged.current = true;
           if (Platform.OS !== "web") {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           }
           Animated.spring(scale, {
-            toValue: 1.15,
+            toValue: 1.08,
             useNativeDriver: false,
+            speed: 30,
           }).start();
-        }, 400);
-      },
-      onPanResponderMove: (_, gs) => {
-        if (!isDragging.current) {
-          if (Math.abs(gs.dx) > 8 || Math.abs(gs.dy) > 8) {
-            if (longPressTimer.current) {
-              clearTimeout(longPressTimer.current);
-              longPressTimer.current = null;
-            }
-          }
-          return;
-        }
-        const newX = Math.max(8, Math.min(startPos.current.x + gs.dx, screenWidth - FAB_SIZE - 8));
-        const newY = Math.max(60, Math.min(startPos.current.y + gs.dy, screenHeight - FAB_SIZE - 8));
-        pan.setValue({ x: newX, y: newY });
-        lastPos.current = { x: newX, y: newY };
-      },
-      onPanResponderRelease: (_, gs) => {
-        if (longPressTimer.current) {
-          clearTimeout(longPressTimer.current);
-          longPressTimer.current = null;
         }
 
+        if (isDragging.current) {
+          const newX = Math.max(
+            8,
+            Math.min(startPos.current.x + gs.dx, screenWidth - FAB_SIZE - 8)
+          );
+          const newY = Math.max(
+            60,
+            Math.min(startPos.current.y + gs.dy, screenHeight - FAB_SIZE - 8)
+          );
+          pan.setValue({ x: newX, y: newY });
+          lastPos.current = { x: newX, y: newY };
+        }
+      },
+
+      onPanResponderRelease: (_, gs) => {
         Animated.spring(scale, {
           toValue: 1,
           useNativeDriver: false,
+          speed: 30,
+          bounciness: 8,
         }).start();
 
         if (isDragging.current) {
           isDragging.current = false;
-          AsyncStorage.setItem(
-            FAB_STORAGE_KEY,
-            JSON.stringify(lastPos.current)
-          );
-        } else {
-          if (Math.abs(gs.dx) < 8 && Math.abs(gs.dy) < 8) {
-            onPress();
-          }
+          AsyncStorage.setItem(FAB_STORAGE_KEY, JSON.stringify(lastPos.current));
+        } else if (Math.abs(gs.dx) < DRAG_THRESHOLD && Math.abs(gs.dy) < DRAG_THRESHOLD) {
+          onPress();
         }
       },
+
       onPanResponderTerminate: () => {
-        if (longPressTimer.current) {
-          clearTimeout(longPressTimer.current);
-          longPressTimer.current = null;
-        }
         isDragging.current = false;
         Animated.spring(scale, {
           toValue: 1,
@@ -145,15 +147,15 @@ export function DraggableFab({ onPress, bottomOffset }: DraggableFabProps) {
         alignItems: "center",
         justifyContent: "center",
         shadowColor: "#0760FB",
-        shadowOffset: { width: 0, height: 8 },
-        shadowOpacity: 0.5,
-        shadowRadius: 20,
-        elevation: 12,
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.45,
+        shadowRadius: 16,
+        elevation: 14,
         transform: [{ scale }],
         zIndex: 999,
       }}
     >
-      <Ionicons name="add" size={28} color="#FFFFFF" />
+      <Ionicons name="add" size={34} color="#FFFFFF" />
     </Animated.View>
   );
 }
