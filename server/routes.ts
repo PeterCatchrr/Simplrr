@@ -258,6 +258,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/summarize", async (req: Request, res: Response) => {
+    try {
+      const { transcript } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ error: "Transcript is required" });
+      }
+      const { openai } = await import("./replit_integrations/audio/client");
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are an expert meeting summarizer. Given a meeting transcript, produce a concise summary with: 1) A brief overview (2-3 sentences), 2) Key discussion points (bullet list), 3) Action items if any. Format in plain text, no markdown headers.",
+          },
+          { role: "user", content: `Please summarize this meeting transcript:\n\n${transcript}` },
+        ],
+        max_tokens: 600,
+      });
+      const summary = completion.choices[0]?.message?.content || "";
+      return res.json({ summary });
+    } catch (err: any) {
+      console.error("Summarize error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
   app.get("/status", (_req: Request, res: Response) => {
     res.json({ status: "ok", timestamp: Date.now() });
   });

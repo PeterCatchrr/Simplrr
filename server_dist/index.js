@@ -1,21 +1,34 @@
-// server/index.ts
-import express from "express";
-
-// server/routes.ts
-import { createServer } from "node:http";
-import pg from "pg";
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
 
 // server/replit_integrations/audio/client.ts
+var client_exports = {};
+__export(client_exports, {
+  convertToWav: () => convertToWav,
+  detectAudioFormat: () => detectAudioFormat,
+  ensureCompatibleFormat: () => ensureCompatibleFormat,
+  openai: () => openai,
+  speechToText: () => speechToText,
+  speechToTextStream: () => speechToTextStream,
+  textToSpeech: () => textToSpeech,
+  textToSpeechStream: () => textToSpeechStream,
+  voiceChat: () => voiceChat,
+  voiceChatStream: () => voiceChatStream
+});
 import OpenAI, { toFile } from "openai";
+import { Buffer as Buffer2 } from "node:buffer";
 import { spawn } from "child_process";
 import { writeFile, unlink, readFile } from "fs/promises";
 import { randomUUID } from "crypto";
 import { tmpdir } from "os";
 import { join } from "path";
-var openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL
-});
 function detectAudioFormat(buffer) {
   if (buffer.length < 12) return "unknown";
   if (buffer[0] === 82 && buffer[1] === 73 && buffer[2] === 70 && buffer[3] === 70) {
@@ -83,6 +96,88 @@ async function ensureCompatibleFormat(audioBuffer) {
   const wavBuffer = await convertToWav(audioBuffer);
   return { buffer: wavBuffer, format: "wav" };
 }
+async function voiceChat(audioBuffer, voice = "alloy", inputFormat = "wav", outputFormat = "mp3") {
+  const audioBase64 = audioBuffer.toString("base64");
+  const response = await openai.chat.completions.create({
+    model: "gpt-audio",
+    modalities: ["text", "audio"],
+    audio: { voice, format: outputFormat },
+    messages: [{
+      role: "user",
+      content: [
+        { type: "input_audio", input_audio: { data: audioBase64, format: inputFormat } }
+      ]
+    }]
+  });
+  const message = response.choices[0]?.message;
+  const transcript = message?.audio?.transcript || message?.content || "";
+  const audioData = message?.audio?.data ?? "";
+  return {
+    transcript,
+    audioResponse: Buffer2.from(audioData, "base64")
+  };
+}
+async function voiceChatStream(audioBuffer, voice = "alloy", inputFormat = "wav") {
+  const audioBase64 = audioBuffer.toString("base64");
+  const stream = await openai.chat.completions.create({
+    model: "gpt-audio",
+    modalities: ["text", "audio"],
+    audio: { voice, format: "pcm16" },
+    messages: [{
+      role: "user",
+      content: [
+        { type: "input_audio", input_audio: { data: audioBase64, format: inputFormat } }
+      ]
+    }],
+    stream: true
+  });
+  return (async function* () {
+    for await (const chunk of stream) {
+      const delta = chunk.choices?.[0]?.delta;
+      if (!delta) continue;
+      if (delta?.audio?.transcript) {
+        yield { type: "transcript", data: delta.audio.transcript };
+      }
+      if (delta?.audio?.data) {
+        yield { type: "audio", data: delta.audio.data };
+      }
+    }
+  })();
+}
+async function textToSpeech(text, voice = "alloy", format = "wav") {
+  const response = await openai.chat.completions.create({
+    model: "gpt-audio",
+    modalities: ["text", "audio"],
+    audio: { voice, format },
+    messages: [
+      { role: "system", content: "You are an assistant that performs text-to-speech." },
+      { role: "user", content: `Repeat the following text verbatim: ${text}` }
+    ]
+  });
+  const audioData = response.choices[0]?.message?.audio?.data ?? "";
+  return Buffer2.from(audioData, "base64");
+}
+async function textToSpeechStream(text, voice = "alloy") {
+  const stream = await openai.chat.completions.create({
+    model: "gpt-audio",
+    modalities: ["text", "audio"],
+    audio: { voice, format: "pcm16" },
+    messages: [
+      { role: "system", content: "You are an assistant that performs text-to-speech." },
+      { role: "user", content: `Repeat the following text verbatim: ${text}` }
+    ],
+    stream: true
+  });
+  return (async function* () {
+    for await (const chunk of stream) {
+      const delta = chunk.choices?.[0]?.delta;
+      if (!delta) continue;
+      if (delta?.audio?.data) {
+        yield delta.audio.data;
+      }
+    }
+  })();
+}
 async function speechToText(audioBuffer, format = "wav") {
   const file = await toFile(audioBuffer, `audio.${format}`);
   const response = await openai.audio.transcriptions.create({
@@ -91,8 +186,39 @@ async function speechToText(audioBuffer, format = "wav") {
   });
   return response.text;
 }
+async function speechToTextStream(audioBuffer, format = "wav") {
+  const file = await toFile(audioBuffer, `audio.${format}`);
+  const stream = await openai.audio.transcriptions.create({
+    file,
+    model: "gpt-4o-mini-transcribe",
+    stream: true
+  });
+  return (async function* () {
+    for await (const event of stream) {
+      if (event.type === "transcript.text.delta") {
+        yield event.delta;
+      }
+    }
+  })();
+}
+var openai;
+var init_client = __esm({
+  "server/replit_integrations/audio/client.ts"() {
+    "use strict";
+    openai = new OpenAI({
+      apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+      baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL
+    });
+  }
+});
+
+// server/index.ts
+import express from "express";
 
 // server/routes.ts
+init_client();
+import { createServer } from "node:http";
+import pg from "pg";
 var pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL
 });
@@ -344,6 +470,33 @@ async function registerRoutes(app2) {
       return res.json({ transcript });
     } catch (err) {
       console.error("Transcription error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+  app2.post("/api/summarize", async (req, res) => {
+    try {
+      const { transcript } = req.body;
+      if (!transcript) {
+        return res.status(400).json({ error: "Transcript is required" });
+      }
+      const { openai: openai2 } = await Promise.resolve().then(() => (init_client(), client_exports));
+      const completion = await openai2.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: "You are an expert meeting summarizer. Given a meeting transcript, produce a concise summary with: 1) A brief overview (2-3 sentences), 2) Key discussion points (bullet list), 3) Action items if any. Format in plain text, no markdown headers."
+          },
+          { role: "user", content: `Please summarize this meeting transcript:
+
+${transcript}` }
+        ],
+        max_tokens: 600
+      });
+      const summary = completion.choices[0]?.message?.content || "";
+      return res.json({ summary });
+    } catch (err) {
+      console.error("Summarize error:", err);
       return res.status(500).json({ error: err.message });
     }
   });
