@@ -76,7 +76,7 @@ function formatDate(ts: number): string {
 export default function NotesScreen() {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const { projects, addTask } = useData();
+  const { projects, createTask } = useData();
 
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const notesRef = useRef<VoiceNote[]>([]);
@@ -490,13 +490,13 @@ export default function NotesScreen() {
     if (!note) return;
     const text = note.transcript || note.title;
     try {
-      await addTask({ title: text, projectId });
+      await createTask(text, projectId);
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setShowListPicker(false);
       setListPickerNoteId(null);
       Alert.alert("Added", `Added to ${projectName}.`);
-    } catch {
-      Alert.alert("Error", "Could not add the task.");
+    } catch (err: any) {
+      Alert.alert("Error", err?.message || "Could not add the task.");
     }
   };
 
