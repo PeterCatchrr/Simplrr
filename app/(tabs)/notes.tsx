@@ -694,7 +694,11 @@ export default function NotesScreen() {
 
         {notes.length === 0 ? (
           <View style={styles.emptyState}>
-            <View style={[styles.emptyIcon, { backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)" }]}>
+            <View style={[styles.emptyIcon, {
+              backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
+              borderWidth: 1,
+              borderColor: isDark ? "rgba(255,255,255,0.18)" : "rgba(0,0,0,0.14)",
+            }]}>
               <Ionicons name="mic-outline" size={36} color={colors.textSecondary} />
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>No recordings yet</Text>
