@@ -206,6 +206,7 @@ export default function ProfileScreen() {
   const [showUpcoming, setShowUpcoming] = useState(true);
   const [showLogbook, setShowLogbook] = useState(false);
   const [appBg, setAppBg] = useState("mountain");
+  const [bgOpacity, setBgOpacity] = useState(0.4);
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
@@ -223,6 +224,7 @@ export default function ProfileScreen() {
     getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
     getSetting("showLogbook").then((v) => { if (v === "true") setShowLogbook(true); });
     getSetting("appBackground").then((v) => { if (v) setAppBg(v); });
+    getSetting("bgOpacity").then((v) => { if (v) setBgOpacity(parseFloat(v)); });
   }, [getSetting]);
 
   const handleToggle = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
@@ -476,6 +478,24 @@ export default function ProfileScreen() {
               </Pressable>
             ))}
           </ScrollView>
+          {!isSolidBg(appBg) && appBg !== "none" && (
+            <>
+              <View style={[styles.rowDivider, { backgroundColor: colors.border, marginTop: 4 }]} />
+              <View style={{ paddingHorizontal: 16, paddingTop: 10, paddingBottom: 2 }}>
+                <Text style={[styles.settingLabel, { color: colors.text, marginBottom: 4 }]}>Background Intensity</Text>
+              </View>
+              <OpacitySlider
+                value={bgOpacity}
+                onComplete={async (v) => {
+                  setBgOpacity(v);
+                  await setSetting("bgOpacity", v.toString());
+                }}
+                accent={accent}
+                colors={colors}
+                isDark={isDark}
+              />
+            </>
+          )}
         </View>
       </View>
 
