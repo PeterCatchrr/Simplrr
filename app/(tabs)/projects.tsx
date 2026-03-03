@@ -275,7 +275,7 @@ function GroupSection({
 const FAB_SIZE = 56;
 
 export default function ListsScreen() {
-  const { colors, accent, star } = useTheme();
+  const { colors, accent, star, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { width: screenWidth } = useWindowDimensions();
   const {
@@ -472,8 +472,8 @@ export default function ListsScreen() {
           style={({ pressed }) => [
             styles.searchBar,
             {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
+              backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)",
+              borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
               transform: [{ scale: pressed ? 0.98 : 1 }],
             },
           ]}
@@ -483,7 +483,7 @@ export default function ListsScreen() {
           <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>Quick Find</Text>
         </Pressable>
 
-        <View style={[styles.smartListsSection, { backgroundColor: colors.surface }]}>
+        <View style={[styles.smartListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }]}>
           <SmartListRow
             iconName="mail-outline"
             IconComponent={Ionicons}
@@ -565,7 +565,7 @@ export default function ListsScreen() {
           )}
         </View>
 
-        <View style={[styles.userListsSection, { backgroundColor: colors.surface }]}>
+        <View style={[styles.userListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }]}>
           {listGroups.length > 0 && (
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Groups</Text>
           )}
