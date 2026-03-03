@@ -1316,7 +1316,7 @@ const styles = StyleSheet.create({
   userListName: {
     flex: 1,
     fontSize: 16,
-    fontFamily: "Outfit_500Medium",
+    fontFamily: "Outfit_400Regular",
     letterSpacing: -0.2,
   },
   userListCount: {
@@ -1366,7 +1366,7 @@ const styles = StyleSheet.create({
   groupName: {
     flex: 1,
     fontSize: 17,
-    fontFamily: "Outfit_700Bold",
+    fontFamily: "Outfit_400Regular",
     letterSpacing: -0.3,
   },
   groupCount: {

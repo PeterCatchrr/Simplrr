@@ -108,6 +108,8 @@ export default function BrainDumpScreen() {
     [inboxTasks]
   );
 
+  const glassBg = isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)";
+
   return (
     <ScreenBackground>
     <KeyboardAvoidingView
@@ -120,24 +122,31 @@ export default function BrainDumpScreen() {
         keyExtractor={(item) => item.id}
         contentContainerStyle={{ paddingBottom: Platform.OS === "web" ? 84 : 100 }}
         ListHeaderComponent={
-          <View style={s.header}>
-            <View style={s.headerIconRow}>
-              <View style={[s.headerIconBg, { backgroundColor: "#FFF3E0" }]}>
-                <Ionicons name="bulb" size={28} color="#FF9500" />
+          <>
+            <View style={[s.header, { backgroundColor: glassBg, marginHorizontal: 16, borderRadius: 16, marginBottom: 12 }]}>
+              <View style={s.headerIconRow}>
+                <View style={[s.headerIconBg, { backgroundColor: "#FFF3E0" }]}>
+                  <Ionicons name="bulb" size={28} color="#FF9500" />
+                </View>
               </View>
+              <Text style={[s.headerTitle, { color: colors.text }]}>Brain Dump</Text>
+              <Text style={[s.headerSubtitle, { color: colors.textSecondary }]}>
+                Dump your good ideas here and sort{"\n"}them later with a coffee!
+              </Text>
+              <Text style={[s.headerCount, { color: colors.textSecondary }]}>
+                {activeTasks.length} {activeTasks.length === 1 ? "idea" : "ideas"}
+              </Text>
             </View>
-            <Text style={[s.headerTitle, { color: colors.text }]}>Brain Dump</Text>
-            <Text style={[s.headerSubtitle, { color: colors.textSecondary }]}>
-              Dump your good ideas here and sort{"\n"}them later with a coffee!
-            </Text>
-            <Text style={[s.headerCount, { color: colors.textSecondary }]}>
-              {activeTasks.length} {activeTasks.length === 1 ? "idea" : "ideas"}
-            </Text>
-          </View>
+            {activeTasks.length > 0 && (
+              <View style={{ marginHorizontal: 16, backgroundColor: glassBg, borderTopLeftRadius: 16, borderTopRightRadius: 16, height: 8 }} />
+            )}
+          </>
         }
-        renderItem={({ item: task }) => {
+        renderItem={({ item: task, index }) => {
           const isCompleted = !!task.completedAt;
+          const isLast = index === activeTasks.length - 1;
           return (
+            <View style={{ marginHorizontal: 16, backgroundColor: glassBg, borderBottomLeftRadius: isLast ? 16 : 0, borderBottomRightRadius: isLast ? 16 : 0 }}>
             <Pressable
               style={s.taskRow}
               onPress={() => handleTaskPress(task)}
@@ -177,10 +186,11 @@ export default function BrainDumpScreen() {
               </Pressable>
               <Feather name="chevron-right" size={16} color={colors.textSecondary} />
             </Pressable>
+            </View>
           );
         }}
         ItemSeparatorComponent={() => (
-          <View style={[s.separator, { backgroundColor: colors.border }]} />
+          <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: isDark ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.12)", marginHorizontal: 16 }} />
         )}
         ListEmptyComponent={
           <View style={s.emptyContainer}>
