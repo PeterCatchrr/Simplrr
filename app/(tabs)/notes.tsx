@@ -242,9 +242,10 @@ export default function NotesScreen() {
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
-        interruptionModeIOS: 1,
-        shouldDuckAndroid: true,
-        interruptionModeAndroid: 1,
+        interruptionModeIOS: 0,
+        staysActiveInBackground: true,
+        shouldDuckAndroid: false,
+        interruptionModeAndroid: 2,
         playThroughEarpieceAndroid: false,
       });
       const { recording } = await Audio.Recording.createAsync(
@@ -259,7 +260,13 @@ export default function NotesScreen() {
       if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (err: any) {
       console.error("Recording error:", err);
-      Alert.alert("Could not start recording", err?.message || "Please check microphone permissions and try again.");
+      const isCallConflict = err?.message?.includes("Session activation") || err?.message?.includes("561017449");
+      Alert.alert(
+        "Could not start recording",
+        isCallConflict
+          ? "Recording failed while a phone call was active. Try starting the recording before your call begins, or end the call first then record."
+          : err?.message || "Please check microphone permissions and try again."
+      );
     }
   };
 
@@ -271,7 +278,7 @@ export default function NotesScreen() {
 
     const duration = recordingSeconds;
     await recordingRef.current.stopAndUnloadAsync();
-    await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+    await Audio.setAudioModeAsync({ allowsRecordingIOS: false, staysActiveInBackground: false });
     const tempUri = recordingRef.current.getURI();
     recordingRef.current = null;
 
