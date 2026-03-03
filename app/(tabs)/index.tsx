@@ -365,6 +365,7 @@ export default function TodayScreen() {
         onToggleFocus={handleToggleFocus}
         projectName={getProjectName(item.projectId)}
         isPriority={item.isFocus}
+        backgroundColor={glassBg}
       />
     </View>
   );

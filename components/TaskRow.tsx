@@ -25,6 +25,7 @@ interface TaskRowProps {
   showProject?: boolean;
   projectName?: string;
   isPriority?: boolean;
+  backgroundColor?: string;
 }
 
 export function TaskRow({
@@ -36,6 +37,7 @@ export function TaskRow({
   showDueDate = true,
   projectName,
   isPriority = false,
+  backgroundColor,
 }: TaskRowProps) {
   const { colors, accent, star: starColor, isDark } = useTheme();
   const router = useRouter();
@@ -155,7 +157,7 @@ export function TaskRow({
       <View style={[styles.swipeBackground, styles.swipeBackgroundRight, { backgroundColor: colors.destructive }]}>
         <Feather name="trash-2" size={20} color="#fff" style={styles.swipeIconRight} />
       </View>
-      <View style={[styles.row, { backgroundColor: colors.surface }]}>
+      <View style={[styles.row, { backgroundColor: backgroundColor ?? colors.surface }]}>
         <Animated.View
           style={[
             styles.rowInner,
