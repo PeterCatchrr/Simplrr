@@ -62,6 +62,8 @@ function SmartListRow({
   const ActualIcon = IconComponent || Ionicons;
   const actualName = iconName || icon;
 
+  const tintedBg = iconColor + "1E";
+
   return (
     <Pressable
       style={({ pressed }) => [
@@ -70,18 +72,18 @@ function SmartListRow({
       ]}
       onPress={onPress}
     >
-      <View style={[styles.smartListIcon, { backgroundColor: iconBg, shadowColor: iconColor }]}>
-        <ActualIcon name={actualName as any} size={18} color={iconColor} />
+      <View style={[styles.smartListIcon, { backgroundColor: tintedBg, shadowColor: iconColor }]}>
+        <ActualIcon name={actualName as any} size={20} color={iconColor} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[styles.smartListLabel, { color: colors.text }]}>{label}</Text>
         {subtitle && (
-          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12, color: isDark ? "#C0C0C6" : "#4A4A50", marginTop: 1, letterSpacing: -0.1 }}>{subtitle}</Text>
+          <Text style={{ fontFamily: "Outfit_400Regular", fontSize: 12.5, color: isDark ? "#C0C0C6" : "#4A4A50", marginTop: 2, letterSpacing: -0.1 }}>{subtitle}</Text>
         )}
       </View>
       {!hideCount && (
         <Text style={[styles.smartListCount, { color: colors.textSecondary }]}>
-          {count}
+          {count > 0 ? count : ""}
         </Text>
       )}
       {hideCount && (
@@ -481,7 +483,7 @@ export default function ListsScreen() {
           <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>Quick Find</Text>
         </Pressable>
 
-        <View style={styles.smartListsSection}>
+        <View style={[styles.smartListsSection, { backgroundColor: colors.surface }]}>
           <SmartListRow
             iconName="mail-outline"
             IconComponent={Ionicons}
@@ -563,9 +565,7 @@ export default function ListsScreen() {
           )}
         </View>
 
-        <View style={[styles.separator, { backgroundColor: colors.border }]} />
-
-        <View style={styles.userListsSection}>
+        <View style={[styles.userListsSection, { backgroundColor: colors.surface }]}>
           {listGroups.length > 0 && (
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Groups</Text>
           )}
@@ -1243,63 +1243,71 @@ const styles = StyleSheet.create({
     letterSpacing: 0.1,
   },
   smartListsSection: {
-    paddingHorizontal: 20,
-    gap: 0,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    overflow: "hidden",
   },
   smartListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
-    gap: 10,
+    paddingVertical: 11,
+    gap: 13,
   },
   smartListIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.15,
+    shadowOpacity: 0.12,
     shadowRadius: 4,
     elevation: 2,
   },
   smartListLabel: {
     fontSize: 17,
-    fontFamily: "Outfit_500Medium",
+    fontFamily: "Outfit_600SemiBold",
     letterSpacing: -0.3,
   },
   smartListCount: {
-    fontSize: 13,
-    fontFamily: "Outfit_400Regular",
+    fontSize: 14,
+    fontFamily: "Outfit_500Medium",
     minWidth: 20,
     textAlign: "right",
   },
   separator: {
     height: StyleSheet.hairlineWidth,
-    marginHorizontal: 20,
-    marginVertical: 8,
+    marginLeft: 67,
+    marginRight: 0,
   },
   userListsSection: {
-    paddingHorizontal: 20,
+    marginHorizontal: 16,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    overflow: "hidden",
+    marginTop: 12,
   },
   sectionLabel: {
-    fontSize: 11,
+    fontSize: 12,
     fontFamily: "Outfit_700Bold",
     textTransform: "uppercase",
-    letterSpacing: 1.2,
-    marginBottom: 2,
-    marginTop: 2,
+    letterSpacing: 1.0,
+    marginBottom: 6,
+    marginTop: 8,
   },
   userListRow: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
-    gap: 10,
+    paddingVertical: 11,
+    gap: 13,
   },
   colorDot: {
-    width: 11,
-    height: 11,
-    borderRadius: 6,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.35,
     shadowRadius: 4,
@@ -1307,13 +1315,13 @@ const styles = StyleSheet.create({
   },
   userListName: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 16,
     fontFamily: "Outfit_500Medium",
     letterSpacing: -0.2,
   },
   userListCount: {
-    fontSize: 13,
-    fontFamily: "Outfit_400Regular",
+    fontSize: 14,
+    fontFamily: "Outfit_500Medium",
     minWidth: 20,
     textAlign: "right",
   },
@@ -1336,7 +1344,7 @@ const styles = StyleSheet.create({
   groupHeader: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 6,
+    paddingVertical: 10,
     gap: 8,
   },
   groupAddButton: {
@@ -1357,7 +1365,7 @@ const styles = StyleSheet.create({
   },
   groupName: {
     flex: 1,
-    fontSize: 15.5,
+    fontSize: 17,
     fontFamily: "Outfit_700Bold",
     letterSpacing: -0.3,
   },
