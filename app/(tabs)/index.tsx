@@ -354,8 +354,10 @@ export default function TodayScreen() {
     }
   }
 
+  const glassBg = isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)";
+
   const renderItem = ({ item }: { item: Task; section: { type: string } }) => (
-    <View style={{ marginHorizontal: 16, backgroundColor: colors.surface }}>
+    <View style={{ marginHorizontal: 16, backgroundColor: glassBg }}>
       <TaskRow
         task={item}
         onComplete={handleComplete}
@@ -386,7 +388,7 @@ export default function TodayScreen() {
       </>
     );
     return (
-      <View style={[styles.sectionHeader, styles.glassSection, { backgroundColor: colors.surface }]}>
+      <View style={[styles.sectionHeader, styles.glassSection, { backgroundColor: glassBg }]}>
         {headerContent}
       </View>
     );
@@ -498,12 +500,12 @@ export default function TodayScreen() {
           ) : null
         }
         ItemSeparatorComponent={() => (
-          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface }}>
+          <View style={{ marginHorizontal: 16, backgroundColor: glassBg }}>
             <View style={{ marginLeft: 58, marginRight: 0, borderBottomWidth: 1, borderColor: isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.2)" }} />
           </View>
         )}
         renderSectionFooter={() => (
-          <View style={{ marginHorizontal: 16, backgroundColor: colors.surface, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, height: 10, overflow: "hidden" }} />
+          <View style={{ marginHorizontal: 16, backgroundColor: glassBg, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, height: 10, overflow: "hidden" }} />
         )}
       />
 
