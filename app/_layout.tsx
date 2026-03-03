@@ -20,7 +20,7 @@ import { ThemeProvider, useTheme } from "@/hooks/useTheme";
 SplashScreen.preventAutoHideAsync();
 
 function RootLayoutNav() {
-  const { colors, accent } = useTheme();
+  const { colors, accent, isDark } = useTheme();
   const { profile, isLoading } = useData();
 
   useEffect(() => {
@@ -33,7 +33,7 @@ function RootLayoutNav() {
     <Stack
       screenOptions={{
         headerBackTitle: "Back",
-        headerStyle: { backgroundColor: colors.background },
+        headerStyle: { backgroundColor: isDark ? "rgba(22,22,26,0.88)" : "rgba(248,248,252,0.88)" },
         headerTintColor: accent,
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: "Outfit_600SemiBold", color: colors.text },
@@ -44,7 +44,7 @@ function RootLayoutNav() {
       <Stack.Screen name="project/[id]" options={{ title: "List", headerBackTitle: "Lists" }} />
       <Stack.Screen name="task/[id]" options={{ title: "", headerBackTitle: "Back" }} />
       <Stack.Screen name="smart-list/[type]" options={{ title: "", headerBackTitle: "Lists" }} />
-      <Stack.Screen name="brain-dump" options={{ title: "Brain Dump", headerBackTitle: "Back" }} />
+      <Stack.Screen name="brain-dump" options={{ title: "", headerBackTitle: "Back" }} />
       <Stack.Screen name="calendar" options={{ title: "Calendar", headerBackTitle: "Lists" }} />
     </Stack>
   );

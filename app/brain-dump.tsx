@@ -18,6 +18,7 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { QuickAddInput } from "@/components/QuickAddInput";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task, Project } from "@/types";
 
 export default function BrainDumpScreen() {
@@ -108,8 +109,9 @@ export default function BrainDumpScreen() {
   );
 
   return (
+    <ScreenBackground>
     <KeyboardAvoidingView
-      style={[s.container, { backgroundColor: colors.background }]}
+      style={s.container}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
     >
@@ -230,6 +232,7 @@ export default function BrainDumpScreen() {
         </Pressable>
       </Modal>
     </KeyboardAvoidingView>
+    </ScreenBackground>
   );
 }
 

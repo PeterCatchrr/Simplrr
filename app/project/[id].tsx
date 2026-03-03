@@ -23,6 +23,7 @@ import * as Haptics from "expo-haptics";
 import { BlurView } from "expo-blur";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { QuickAddInput } from "@/components/QuickAddInput";
 import { Task, Project } from "@/types";
 
@@ -377,7 +378,7 @@ export default function ProjectDetailScreen() {
   );
 
   return (
-    <>
+    <ScreenBackground>
       {useGradient ? (
         <KeyboardAvoidingView
           style={{ flex: 1 }}
@@ -414,7 +415,7 @@ export default function ProjectDetailScreen() {
           behavior={Platform.OS === "ios" ? "padding" : "height"}
           keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
         >
-          <View style={[s.container, containerBg]}>
+          <View style={[s.container, bgTheme ? containerBg : { backgroundColor: "transparent" }]}>
             {content}
           </View>
         </KeyboardAvoidingView>
@@ -741,7 +742,7 @@ export default function ProjectDetailScreen() {
           </Pressable>
         </Pressable>
       </Modal>
-    </>
+    </ScreenBackground>
   );
 }
 

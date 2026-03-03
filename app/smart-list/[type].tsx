@@ -15,6 +15,7 @@ import * as Haptics from "expo-haptics";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
 import { QuickAddInput } from "@/components/QuickAddInput";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task } from "@/types";
 
 const SMART_LIST_CONFIG: Record<string, { title: string; icon: string; iconColor: (c: any) => string }> = {
@@ -153,7 +154,7 @@ export default function SmartListScreen() {
   const empty = emptyMessages[type || "inbox"] || emptyMessages.inbox;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScreenBackground>
       <FlatList
         data={allItems}
         keyExtractor={(item) => item.id}
@@ -253,7 +254,7 @@ export default function SmartListScreen() {
           <QuickAddInput placeholder="Capture a task..." onAdd={handleAddTask} />
         </View>
       )}
-    </View>
+    </ScreenBackground>
   );
 }
 

@@ -25,6 +25,7 @@ import DateTimePicker from "@react-native-community/datetimepicker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "@/hooks/useTheme";
 import { useData } from "@/contexts/DataContext";
+import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task, Subtask, Project, Tag } from "@/types";
 
 export default function TaskDetailScreen() {
@@ -358,9 +359,9 @@ export default function TaskDetailScreen() {
   const taskTags = (task.tags || []).map((tagId) => tags.find((t) => t.id === tagId)).filter(Boolean) as Tag[];
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+    <ScreenBackground>
       <KeyboardAwareScrollViewCompat
-        style={[styles.container, { backgroundColor: colors.background }]}
+        style={styles.container}
         contentContainerStyle={[styles.contentContainer, { paddingBottom: insets.bottom + 40 }]}
         bottomOffset={40}
       >
@@ -938,7 +939,7 @@ export default function TaskDetailScreen() {
           )}
         </View>
       </Modal>
-    </View>
+    </ScreenBackground>
   );
 }
 
