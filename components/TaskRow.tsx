@@ -149,14 +149,20 @@ export function TaskRow({
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
   };
 
+  const swipeBgOpacity = translateX.interpolate({
+    inputRange: [-80, -2, 0, 2, 80],
+    outputRange: [1, 1, 0, 1, 1],
+    extrapolate: "clamp",
+  });
+
   return (
     <Animated.View style={[styles.container, { transform: [{ scale: rowScale }] }]}>
-      <View style={[styles.swipeBackground, { backgroundColor: colors.success }]}>
+      <Animated.View style={[styles.swipeBackground, { backgroundColor: colors.success, opacity: swipeBgOpacity }]}>
         <Ionicons name="checkmark" size={22} color="#fff" style={styles.swipeIconLeft} />
-      </View>
-      <View style={[styles.swipeBackground, styles.swipeBackgroundRight, { backgroundColor: colors.destructive }]}>
+      </Animated.View>
+      <Animated.View style={[styles.swipeBackground, styles.swipeBackgroundRight, { backgroundColor: colors.destructive, opacity: swipeBgOpacity }]}>
         <Feather name="trash-2" size={20} color="#fff" style={styles.swipeIconRight} />
-      </View>
+      </Animated.View>
       <View style={[styles.row, { backgroundColor: backgroundColor ?? colors.surface }]}>
         <Animated.View
           style={[
