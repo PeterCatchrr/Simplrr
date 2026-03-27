@@ -308,7 +308,7 @@ export async function createListGroup(name: string): Promise<ListGroup> {
 
 export async function updateListGroup(
   id: string,
-  updates: Partial<Pick<ListGroup, "name" | "isExpanded" | "sortOrder">>
+  updates: Partial<Pick<ListGroup, "name" | "color" | "isExpanded" | "sortOrder">>
 ): Promise<void> {
   const groups = await getAll<ListGroup>(KEYS.listGroups);
   const idx = groups.findIndex((g) => g.id === id);

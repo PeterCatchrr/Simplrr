@@ -37,7 +37,7 @@ interface DataContextValue {
   getProjectTaskCounts: (projectId: string) => Promise<{ total: number; completed: number }>;
   searchTasks: (query: string) => Promise<Task[]>;
   createListGroup: (name: string) => Promise<ListGroup>;
-  updateListGroup: (id: string, updates: Partial<Pick<ListGroup, "name" | "isExpanded" | "sortOrder">>) => Promise<void>;
+  updateListGroup: (id: string, updates: Partial<Pick<ListGroup, "name" | "color" | "isExpanded" | "sortOrder">>) => Promise<void>;
   deleteListGroup: (id: string) => Promise<void>;
   createTag: (name: string, color: string) => Promise<Tag>;
   updateTag: (id: string, updates: Partial<Pick<Tag, "name" | "color">>) => Promise<void>;
@@ -282,7 +282,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return group;
   }, [refreshAll, scheduleSyncPush]);
 
-  const updateListGroup = useCallback(async (id: string, updates: Partial<Pick<ListGroup, "name" | "isExpanded" | "sortOrder">>) => {
+  const updateListGroup = useCallback(async (id: string, updates: Partial<Pick<ListGroup, "name" | "color" | "isExpanded" | "sortOrder">>) => {
     await DB.updateListGroup(id, updates);
     await refreshAll();
     scheduleSyncPush();

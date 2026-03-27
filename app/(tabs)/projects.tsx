@@ -201,6 +201,9 @@ function GroupSection({
           size={16}
           color={colors.textSecondary}
         />
+        {group.color && (
+          <View style={[styles.colorDot, { backgroundColor: group.color, shadowColor: group.color, marginRight: 6 }]} />
+        )}
         <Text style={[styles.groupName, { color: colors.text }]}>{group.name}</Text>
         <Text style={[styles.groupCount, { color: colors.textSecondary }]}>
           {projects.length}
@@ -326,8 +329,10 @@ export default function ListsScreen() {
   const [newTaskText, setNewTaskText] = useState("");
   const [showGroupOptionsModal, setShowGroupOptionsModal] = useState(false);
   const [showRenameGroupModal, setShowRenameGroupModal] = useState(false);
+  const [showGroupColorModal, setShowGroupColorModal] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<ListGroup | null>(null);
   const [renameGroupName, setRenameGroupName] = useState("");
+  const [groupColor, setGroupColor] = useState<string | null>(null);
   const [taskCounts, setTaskCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -455,6 +460,14 @@ export default function ListsScreen() {
     setShowGroupOptionsModal(false);
     setSelectedGroup(null);
   }, [selectedGroup, deleteListGroup]);
+
+  const handleSaveGroupColor = useCallback(async () => {
+    if (!selectedGroup) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await updateListGroup(selectedGroup.id, { color: groupColor ?? undefined });
+    setShowGroupColorModal(false);
+    setSelectedGroup(null);
+  }, [selectedGroup, groupColor, updateListGroup]);
 
   const handleFabPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -895,6 +908,21 @@ export default function ListsScreen() {
                 styles.groupOptionRow,
                 { backgroundColor: pressed ? colors.surfaceSecondary : "transparent" },
               ]}
+              onPress={() => {
+                setShowGroupOptionsModal(false);
+                setGroupColor(selectedGroup?.color ?? null);
+                setTimeout(() => setShowGroupColorModal(true), 300);
+              }}
+            >
+              <Feather name="droplet" size={18} color="#7159FF" />
+              <Text style={[styles.groupOptionText, { color: colors.text }]}>Change Color</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.groupOptionRow,
+                { backgroundColor: pressed ? colors.surfaceSecondary : "transparent" },
+              ]}
               onPress={handleDeleteGroup}
             >
               <Feather name="trash-2" size={18} color="#FF3B30" />
@@ -957,6 +985,77 @@ export default function ListsScreen() {
             </View>
           </View>
         </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal
+        visible={showGroupColorModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowGroupColorModal(false)}
+      >
+        <Pressable style={styles.modalOverlay} onPress={() => setShowGroupColorModal(false)}>
+          <Pressable style={[styles.createSheet, { backgroundColor: colors.surface }]} onPress={(e) => e.stopPropagation()}>
+            <View style={styles.optionsHeader}>
+              {groupColor && (
+                <View style={[styles.colorDot, { backgroundColor: groupColor, shadowColor: groupColor }]} />
+              )}
+              <Text style={[styles.sheetTitle, { color: colors.text, marginBottom: 0 }]}>
+                {selectedGroup?.name}
+              </Text>
+            </View>
+            <Text style={[styles.colorLabel, { color: colors.textSecondary, marginTop: 16 }]}>Color</Text>
+            <View style={styles.colorGrid}>
+              {LIST_COLORS.map((color) => (
+                <Pressable
+                  key={color}
+                  onPress={() => {
+                    setGroupColor(color);
+                    if (Platform.OS !== "web") Haptics.selectionAsync();
+                  }}
+                  style={styles.colorOption}
+                >
+                  <View
+                    style={[
+                      styles.colorDotLarge,
+                      { backgroundColor: color },
+                      groupColor === color && styles.colorDotSelected,
+                    ]}
+                  />
+                </Pressable>
+              ))}
+              <Pressable
+                onPress={() => {
+                  setGroupColor(null);
+                  if (Platform.OS !== "web") Haptics.selectionAsync();
+                }}
+                style={styles.colorOption}
+              >
+                <View style={[styles.colorDotLarge, {
+                  backgroundColor: colors.surfaceSecondary,
+                  borderWidth: 1.5,
+                  borderColor: colors.border,
+                  borderStyle: "dashed",
+                }, groupColor === null && styles.colorDotSelected]}>
+                  <Feather name="x" size={12} color={colors.textSecondary} />
+                </View>
+              </Pressable>
+            </View>
+            <View style={styles.sheetButtons}>
+              <Pressable
+                style={[styles.sheetButton, { backgroundColor: colors.surfaceSecondary }]}
+                onPress={() => setShowGroupColorModal(false)}
+              >
+                <Text style={[styles.sheetButtonText, { color: colors.text }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.sheetButton, { backgroundColor: accent }]}
+                onPress={handleSaveGroupColor}
+              >
+                <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Save</Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
       </Modal>
 
       <Modal

@@ -156,8 +156,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (listGroups && listGroups.length > 0) {
           for (const g of listGroups) {
             await client.query(
-              "INSERT INTO app_list_groups (id, user_email, name, is_expanded, sort_order, created_at) VALUES ($1,$2,$3,$4,$5,$6)",
-              [g.id, emailLower, g.name, g.isExpanded !== false, g.sortOrder || 0, g.createdAt]
+              "INSERT INTO app_list_groups (id, user_email, name, color, is_expanded, sort_order, created_at) VALUES ($1,$2,$3,$4,$5,$6,$7)",
+              [g.id, emailLower, g.name, g.color || null, g.isExpanded !== false, g.sortOrder || 0, g.createdAt]
             );
           }
         }
@@ -243,7 +243,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: r.id, title: r.title, isDone: r.is_done, taskId: r.task_id,
         })),
         listGroups: groupsRes.rows.map((r) => ({
-          id: r.id, name: r.name, isExpanded: r.is_expanded, sortOrder: r.sort_order, createdAt: Number(r.created_at),
+          id: r.id, name: r.name, color: r.color || undefined, isExpanded: r.is_expanded, sortOrder: r.sort_order, createdAt: Number(r.created_at),
         })),
         tags: tagsRes.rows.map((r) => ({
           id: r.id, name: r.name, color: r.color, createdAt: Number(r.created_at),

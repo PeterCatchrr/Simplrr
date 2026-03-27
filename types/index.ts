@@ -13,6 +13,7 @@ export interface Project {
 export interface ListGroup {
   id: string;
   name: string;
+  color?: string;
   isExpanded: boolean;
   sortOrder: number;
   createdAt: number;
