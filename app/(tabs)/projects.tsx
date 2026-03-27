@@ -1059,11 +1059,12 @@ export default function ListsScreen() {
         animationType="fade"
         onRequestClose={() => setShowRenameModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowRenameModal(false)}>
-          <Pressable
-            style={[styles.createSheet, { backgroundColor: colors.surface }]}
-            onPress={(e) => e.stopPropagation()}
-          >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowRenameModal(false)} />
+          <View style={[styles.createSheet, { backgroundColor: colors.surface }]}>
             <Text style={[styles.sheetTitle, { color: colors.text }]}>Rename List</Text>
             <TextInput
               style={[
@@ -1099,8 +1100,8 @@ export default function ListsScreen() {
                 <Text style={[styles.sheetButtonText, { color: "#fff" }]}>Save</Text>
               </Pressable>
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal
