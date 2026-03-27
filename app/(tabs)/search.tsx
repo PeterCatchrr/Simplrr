@@ -18,7 +18,7 @@ import { ScreenBackground } from "@/components/ScreenBackground";
 import { Task } from "@/types";
 
 export default function SearchScreen() {
-  const { colors, accent } = useTheme();
+  const { colors, accent, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const { tasks, projects, tags } = useData();
   const [query, setQuery] = useState("");
