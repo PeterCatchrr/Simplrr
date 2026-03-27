@@ -10,6 +10,7 @@ import {
   Image,
   Modal,
   TextInput,
+  KeyboardAvoidingView,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -612,7 +613,11 @@ export default function ProfileScreen() {
         animationType="fade"
         onRequestClose={() => setShowDeleteAccountModal(false)}
       >
-        <Pressable style={styles.modalOverlay} onPress={() => setShowDeleteAccountModal(false)}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={styles.modalBackdrop} onPress={() => setShowDeleteAccountModal(false)} />
           <Pressable
             style={[styles.modalSheet, { backgroundColor: colors.surface }, modalShadow]}
             onPress={(e) => e.stopPropagation()}
@@ -653,7 +658,7 @@ export default function ProfileScreen() {
               <Text style={[styles.modalSecondaryButtonText, { color: colors.text }]}>Cancel</Text>
             </Pressable>
           </Pressable>
-        </Pressable>
+        </KeyboardAvoidingView>
       </Modal>
     </ScreenBackground>
   );
@@ -798,6 +803,9 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     alignItems: "center",
+  },
+  modalBackdrop: {
+    ...StyleSheet.absoluteFillObject,
   },
   modalSheet: {
     borderRadius: 28,

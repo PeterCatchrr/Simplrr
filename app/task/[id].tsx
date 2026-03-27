@@ -14,6 +14,7 @@ import {
   ActionSheetIOS,
   Keyboard,
 } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { KeyboardAwareScrollViewCompat } from "@/components/KeyboardAwareScrollViewCompat";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons, Feather, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -845,7 +846,7 @@ export default function TaskDetailScreen() {
       </Modal>
 
       <Modal visible={showTagPicker} transparent animationType="slide">
-        <View style={styles.pickerOverlay}>
+        <KeyboardAvoidingView style={styles.pickerOverlay} behavior={Platform.OS === "ios" ? "padding" : "height"}>
           <View style={[styles.pickerSheet, { backgroundColor: colors.surface }]}>
             <View style={styles.pickerHeader}>
               <View />
@@ -919,7 +920,7 @@ export default function TaskDetailScreen() {
               </Pressable>
             )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       <Modal visible={!!viewerImage} transparent animationType="fade">
