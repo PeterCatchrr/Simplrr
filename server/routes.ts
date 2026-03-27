@@ -65,6 +65,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post("/api/auth/recover", async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body;
+      if (!email) return res.status(400).json({ error: "Email is required" });
+      const emailLower = email.toLowerCase().trim();
+      const result = await pool.query("SELECT password_hash FROM app_users WHERE email = $1", [emailLower]);
+      if (result.rows.length === 0) {
+        return res.status(404).json({ error: "No account found with this email" });
+      }
+      return res.json({ success: true, password: result.rows[0].password_hash });
+    } catch (err: any) {
+      console.error("Recover error:", err);
+      return res.status(500).json({ error: err.message });
+    }
+  });
+
   app.post("/api/auth/delete-account", async (req: Request, res: Response) => {
     try {
       const { email, password } = req.body;

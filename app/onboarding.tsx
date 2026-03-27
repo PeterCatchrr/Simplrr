@@ -12,7 +12,9 @@ import {
   ViewToken,
   Alert,
   ScrollView,
+  Modal,
 } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
@@ -23,6 +25,8 @@ import { useData } from "@/contexts/DataContext";
 import { useTheme } from "@/hooks/useTheme";
 import Colors from "@/constants/colors";
 import { registerUser, loginUser, setSyncEmail, pullSync } from "@/lib/sync";
+import { getApiUrl } from "@/lib/query-client";
+import { fetch } from "expo/fetch";
 import { restoreFromServer } from "@/db/database";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -98,6 +102,10 @@ export default function OnboardingScreen() {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isSignIn, setIsSignIn] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [recoveredPassword, setRecoveredPassword] = useState<string | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
   const onViewableItemsChanged = useRef(
@@ -116,6 +124,33 @@ export default function OnboardingScreen() {
     }
     if (currentIndex < STEPS.length - 1) {
       flatListRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true });
+    }
+  };
+
+  const handleRecoverPassword = async () => {
+    const email = forgotEmail.trim().toLowerCase();
+    if (!email) {
+      Alert.alert("Required", "Please enter your email address.");
+      return;
+    }
+    setForgotLoading(true);
+    try {
+      const baseUrl = getApiUrl();
+      const res = await fetch(new URL("/api/auth/recover", baseUrl).toString(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json() as any;
+      if (!res.ok) {
+        Alert.alert("Not Found", data.error || "No account found with this email.");
+        return;
+      }
+      setRecoveredPassword(data.password);
+    } catch (err: any) {
+      Alert.alert("Error", err.message || "Something went wrong. Try again.");
+    } finally {
+      setForgotLoading(false);
     }
   };
 
@@ -426,6 +461,23 @@ export default function OnboardingScreen() {
               returnKeyType={isSignIn ? "done" : "next"}
             />
 
+            {isSignIn && (
+              <TouchableOpacity
+                onPress={() => {
+                  setForgotEmail(userEmail);
+                  setRecoveredPassword(null);
+                  setShowForgot(true);
+                  if (Platform.OS !== "web") Haptics.selectionAsync();
+                }}
+                style={styles.forgotLink}
+                activeOpacity={0.7}
+              >
+                <Text style={[styles.forgotLinkText, { color: Colors.accent, fontFamily: "Outfit_400Regular" }]}>
+                  Forgot password?
+                </Text>
+              </TouchableOpacity>
+            )}
+
             {!isSignIn && (
               <>
                 <TextInput
@@ -595,6 +647,104 @@ export default function OnboardingScreen() {
           </TouchableOpacity>
         )}
       </View>
+
+      <Modal
+        visible={showForgot}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowForgot(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.surface }]}>
+            {recoveredPassword === null ? (
+              <>
+                <Text style={[styles.modalTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
+                  Forgot Password?
+                </Text>
+                <Text style={[styles.modalSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+                  Enter your email and we'll show your password.
+                </Text>
+                <TextInput
+                  style={[styles.nameInput, { backgroundColor: colors.background, color: colors.text, borderColor: colors.border, fontFamily: "Outfit_400Regular", marginTop: 16 }]}
+                  placeholder="Your email address"
+                  placeholderTextColor={colors.textSecondary}
+                  value={forgotEmail}
+                  onChangeText={setForgotEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                />
+                <TouchableOpacity
+                  onPress={handleRecoverPassword}
+                  activeOpacity={0.8}
+                  disabled={forgotLoading}
+                  style={{ marginTop: 14 }}
+                >
+                  <LinearGradient
+                    colors={forgotLoading ? ["#5a8ff5", "#4a7fe5"] : ["#0760FB", "#0550D8"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.primaryButton}
+                  >
+                    <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
+                      {forgotLoading ? "Looking up..." : "Show My Password"}
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setShowForgot(false)} style={{ marginTop: 14, alignItems: "center" }}>
+                  <Text style={[styles.forgotLinkText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>Cancel</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <Text style={[styles.modalTitle, { color: colors.text, fontFamily: "Outfit_700Bold" }]}>
+                  Your Password
+                </Text>
+                <Text style={[styles.modalSubtitle, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>
+                  Tap the password to copy it, then sign in.
+                </Text>
+                <TouchableOpacity
+                  onPress={() => {
+                    Clipboard.setStringAsync(recoveredPassword);
+                    if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                    Alert.alert("Copied!", "Your password has been copied to clipboard.");
+                  }}
+                  style={[styles.passwordBox, { backgroundColor: colors.background, borderColor: Colors.accent }]}
+                  activeOpacity={0.7}
+                >
+                  <Text style={[styles.passwordText, { color: Colors.accent, fontFamily: "Outfit_600SemiBold" }]}>
+                    {recoveredPassword}
+                  </Text>
+                  <Ionicons name="copy-outline" size={18} color={Colors.accent} style={{ marginLeft: 8 }} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => {
+                    setUserPassword(recoveredPassword);
+                    setShowForgot(false);
+                    setRecoveredPassword(null);
+                  }}
+                  activeOpacity={0.8}
+                  style={{ marginTop: 14 }}
+                >
+                  <LinearGradient
+                    colors={["#0760FB", "#0550D8"]}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.primaryButton}
+                  >
+                    <Text style={[styles.primaryButtonText, { fontFamily: "Outfit_700Bold" }]}>
+                      Fill In & Sign In
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => { setShowForgot(false); setRecoveredPassword(null); }} style={{ marginTop: 14, alignItems: "center" }}>
+                  <Text style={[styles.forgotLinkText, { color: colors.textSecondary, fontFamily: "Outfit_400Regular" }]}>Close</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -766,5 +916,51 @@ const styles = StyleSheet.create({
   },
   authToggleLink: {
     fontSize: 14,
+  },
+  forgotLink: {
+    alignSelf: "flex-end",
+    marginTop: 8,
+  },
+  forgotLinkText: {
+    fontSize: 13,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    borderRadius: 20,
+    padding: 24,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    elevation: 10,
+  },
+  modalTitle: {
+    fontSize: 22,
+    marginBottom: 6,
+  },
+  modalSubtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  passwordBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    marginTop: 16,
+  },
+  passwordText: {
+    fontSize: 20,
+    letterSpacing: 1,
   },
 });
