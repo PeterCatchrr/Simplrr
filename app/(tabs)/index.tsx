@@ -248,12 +248,13 @@ export default function TodayScreen() {
     const trimmed = newTaskText.trim();
     if (!trimmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const inboxProj = projects.find((p) => p.name === "Inbox");
     const today = new Date();
     today.setHours(23, 59, 59, 999);
-    await createTask(trimmed, null, today.getTime());
+    await createTask(trimmed, inboxProj ? inboxProj.id : null, today.getTime());
     setNewTaskText("");
     setShowAddTaskModal(false);
-  }, [newTaskText, createTask]);
+  }, [newTaskText, createTask, projects]);
 
   const handleCreateList = useCallback(async () => {
     const trimmed = newListName.trim();
@@ -769,7 +770,7 @@ export default function TodayScreen() {
               style={[styles.modalButton, { backgroundColor: accent, opacity: newTaskText.trim().length > 0 ? 1 : 0.5 }]}
               disabled={newTaskText.trim().length === 0}
             >
-              <Text style={styles.modalButtonText}>Add to Today</Text>
+              <Text style={styles.modalButtonText}>Add to Inbox</Text>
             </Pressable>
           </View>
         </KeyboardAvoidingView>
