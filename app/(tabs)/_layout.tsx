@@ -97,16 +97,13 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     ]).start();
   };
 
-  const barBg = isDark ? "rgba(28,28,30,0.98)" : "#FFFFFF";
   const dotColor = Colors.accent;
 
   return (
     <View
-      style={[customTabStyles.container, { paddingBottom: bottomPad, backgroundColor: barBg }]}
+      style={[customTabStyles.container, { paddingBottom: bottomPad }]}
       onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}
     >
-      <View style={[customTabStyles.topBorder, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
-
       <Animated.View
         style={[
           customTabStyles.dotIndicator,
@@ -120,7 +117,7 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
       <View style={customTabStyles.tabRow}>
         {visibleRoutes.map((route, idx) => {
           const isFocused = idx === currentIdx;
-          const inactiveColor = isDark ? "rgba(255,255,255,0.65)" : "rgba(80,80,90,0.85)";
+          const inactiveColor = isDark ? "rgba(255,255,255,0.82)" : "rgba(40,40,50,0.80)";
           const starYellow = "#FFB800";
 
           let tintColor: string;
@@ -135,11 +132,11 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
 
           let icon;
           if (route.name === "projects") {
-            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={30} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "list" : "list-outline"} size={26} color={tintColor} />;
           } else if (route.name === "index") {
-            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={30} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "star" : "star-outline"} size={26} color={tintColor} />;
           } else if (route.name === "notes") {
-            icon = <Ionicons name={isFocused ? "document-text" : "document-text-outline"} size={28} color={tintColor} />;
+            icon = <Ionicons name={isFocused ? "document-text" : "document-text-outline"} size={24} color={tintColor} />;
           } else if (route.name === "settings") {
             icon = <ProfileTabIcon color={tintColor} focused={isFocused} />;
           }
@@ -147,24 +144,34 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
           const labelMap: Record<string, string> = { projects: "Lists", index: "Today", notes: "Notes", settings: "Profile" };
           const label = labelMap[route.name] || route.name;
 
+          const pillBg = isDark
+            ? "rgba(255,255,255,0.11)"
+            : "rgba(255,255,255,0.76)";
+          const pillBorder = isDark
+            ? "rgba(255,255,255,0.08)"
+            : "rgba(255,255,255,0.60)";
+
           return (
             <Pressable
               key={route.key}
               style={customTabStyles.tab}
               onPress={() => handlePress(route.key, route.name, idx)}
             >
-              <Animated.View style={[
-                customTabStyles.iconWrap,
-                { transform: [{ scale: scaleAnims[idx] }] },
-              ]}>
+              <Animated.View
+                style={[
+                  customTabStyles.pill,
+                  {
+                    backgroundColor: pillBg,
+                    borderColor: pillBorder,
+                    transform: [{ scale: scaleAnims[idx] }],
+                  },
+                ]}
+              >
                 {icon}
+                <Animated.Text style={[customTabStyles.label, { color: labelColor }]}>
+                  {label}
+                </Animated.Text>
               </Animated.View>
-              <Animated.Text style={[
-                customTabStyles.label,
-                { color: labelColor, transform: [{ scale: scaleAnims[idx] }] },
-              ]}>
-                {label}
-              </Animated.Text>
             </Pressable>
           );
         })}
@@ -179,13 +186,11 @@ const customTabStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-  },
-  topBorder: {
-    height: StyleSheet.hairlineWidth,
+    backgroundColor: "transparent",
   },
   dotIndicator: {
     position: "absolute",
-    top: 6,
+    top: 4,
     width: DOT_SIZE,
     height: DOT_SIZE,
     borderRadius: DOT_SIZE / 2,
@@ -195,20 +200,23 @@ const customTabStyles = StyleSheet.create({
     flexDirection: "row",
     height: TAB_BAR_HEIGHT,
     alignItems: "center",
+    paddingHorizontal: 6,
   },
   tab: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    gap: 2,
-    paddingTop: 8,
+    paddingVertical: 4,
   },
-  iconWrap: {
-    width: 36,
-    height: 36,
+  pill: {
     alignItems: "center",
     justifyContent: "center",
-    zIndex: 2,
+    gap: 2,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    minWidth: 60,
   },
   label: {
     fontSize: 10,
