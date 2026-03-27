@@ -77,13 +77,13 @@ function CustomSwitch({ value, onValueChange, trackColorOn, thumbColorOn = "#FFF
 export default function ProfileScreen() {
   const { colors, accent, isDark, toggleTheme } = useTheme();
   const insets = useSafeAreaInsets();
-  const { profile, updateProfile, getSetting, setSetting, exportAllData, resetAllData, clearAllData, signOut } = useData();
-  const [addNewOnTop, setAddNewOnTop] = useState(true);
-  const [completionHaptics, setCompletionHaptics] = useState(true);
-  const [showUpcoming, setShowUpcoming] = useState(true);
-  const [showLogbook, setShowLogbook] = useState(false);
-  const [appBg, setAppBg] = useState("mountain");
-  const [bgDark, setBgDark] = useState(true);
+  const { profile, updateProfile, getSetting, getSettingSync, setSetting, exportAllData, resetAllData, clearAllData, signOut } = useData();
+  const [addNewOnTop, setAddNewOnTop] = useState(() => getSettingSync("addNewOnTop") !== "false");
+  const [completionHaptics, setCompletionHaptics] = useState(() => getSettingSync("completionHaptics") !== "false");
+  const [showUpcoming, setShowUpcoming] = useState(() => getSettingSync("showUpcoming") !== "false");
+  const [showLogbook, setShowLogbook] = useState(() => getSettingSync("showLogbook") === "true");
+  const [appBg, setAppBg] = useState(() => getSettingSync("appBackground") ?? "mountain");
+  const [bgDark, setBgDark] = useState(() => getSettingSync("bgDark") !== "false");
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
@@ -95,14 +95,6 @@ export default function ProfileScreen() {
     transform: [{ scale: avatarScale.value }],
   }));
 
-  useEffect(() => {
-    getSetting("addNewOnTop").then((v) => { if (v === "false") setAddNewOnTop(false); });
-    getSetting("completionHaptics").then((v) => { if (v === "false") setCompletionHaptics(false); });
-    getSetting("showUpcoming").then((v) => { if (v === "false") setShowUpcoming(false); });
-    getSetting("showLogbook").then((v) => { if (v === "true") setShowLogbook(true); });
-    getSetting("appBackground").then((v) => { if (v) setAppBg(v); });
-    getSetting("bgDark").then((v) => { if (v !== null && v !== undefined) setBgDark(v !== "false"); });
-  }, [getSetting]);
 
   const handleToggle = useCallback(async (key: string, value: boolean, setter: (v: boolean) => void) => {
     Haptics.selectionAsync();

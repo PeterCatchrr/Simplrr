@@ -45,6 +45,7 @@ interface DataContextValue {
   saveProfile: (profile: UserProfile) => Promise<void>;
   updateProfile: (updates: Partial<UserProfile>) => Promise<void>;
   getSetting: (key: string) => Promise<string | null>;
+  getSettingSync: (key: string) => string | null;
   setSetting: (key: string, value: string) => Promise<void>;
   settingsVersion: number;
   exportAllData: () => Promise<object>;
@@ -69,6 +70,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [settingsVersion, setSettingsVersion] = useState(0);
+  const [settingsCache, setSettingsCache] = useState<Record<string, string>>({});
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pullIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isSyncingRef = useRef(false);
@@ -141,6 +143,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await DB.ensureInboxExists();
       await refreshAll();
+      const allSettings = await DB.getAllSettings();
+      const cache: Record<string, string> = {};
+      allSettings.forEach(({ key, value }) => { cache[key] = value; });
+      setSettingsCache(cache);
       setIsLoading(false);
 
       pullIntervalRef.current = setInterval(async () => {
@@ -323,8 +329,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return DB.getSetting(key);
   }, []);
 
+  const getSettingSync = useCallback((key: string): string | null => {
+    return settingsCache[key] ?? null;
+  }, [settingsCache]);
+
   const setSettingFn = useCallback(async (key: string, value: string) => {
     await DB.setSetting(key, value);
+    setSettingsCache((prev) => ({ ...prev, [key]: value }));
     setSettingsVersion((v) => v + 1);
     scheduleSyncPush();
   }, [scheduleSyncPush]);
@@ -402,6 +413,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     saveProfile: saveProfileFn,
     updateProfile: updateProfileFn,
     getSetting,
+    getSettingSync,
     setSetting: setSettingFn,
     settingsVersion,
     exportAllData,
@@ -410,7 +422,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     signOut,
     getStaleTasks: getStaleTasksFn,
     dismissDeclutter: dismissDeclutterFn,
-  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, setSettingFn, settingsVersion, exportAllData, resetAllData, clearAllData, signOut, getStaleTasksFn, dismissDeclutterFn]);
+  }), [projects, tasks, focusTasks, todayTasks, inboxTasks, completedTasks, listGroups, tags, profile, isLoading, refreshAll, createProject, updateProject, deleteProject, duplicateList, createTask, updateTask, deleteTaskFn, completeTask, uncompleteTask, toggleFocus, toggleImportant, getSubtasks, createSubtask, toggleSubtask, deleteSubtask, getTasksByProject, getProjectTaskCounts, searchTasks, createListGroup, updateListGroup, deleteListGroup, createTag, updateTag, deleteTag, saveProfileFn, updateProfileFn, getSetting, getSettingSync, setSettingFn, settingsVersion, exportAllData, resetAllData, clearAllData, signOut, getStaleTasksFn, dismissDeclutterFn]);
 
   return (
     <DataContext.Provider value={value}>

@@ -44,18 +44,11 @@ export function getAppBgImage(key: string | null | undefined) {
 
 export function ScreenBackground({ children }: { children: React.ReactNode }) {
   const { colors, isDark } = useTheme();
-  const { getSetting, settingsVersion } = useData();
-  const [bgKey, setBgKey] = React.useState<string>("mountain");
-  const [bgDark, setBgDark] = React.useState<boolean>(true);
+  const { getSettingSync, settingsVersion: _sv } = useData();
 
-  React.useEffect(() => {
-    getSetting("appBackground").then((v) => {
-      setBgKey(v || "mountain");
-    });
-    getSetting("bgDark").then((v) => {
-      setBgDark(v !== "false");
-    });
-  }, [getSetting, settingsVersion]);
+  const bgKey = getSettingSync("appBackground") ?? "mountain";
+  const bgDarkRaw = getSettingSync("bgDark");
+  const bgDark = bgDarkRaw !== "false";
 
   const solidColor = BG_SOLID_COLORS[bgKey];
   const showImage = !solidColor && bgKey !== "none";
@@ -72,6 +65,7 @@ export function ScreenBackground({ children }: { children: React.ReactNode }) {
           source={getAppBgImage(bgKey)}
           style={[styles.bgImage, { opacity: imageOpacity }]}
           resizeMode="cover"
+          fadeDuration={0}
         />
       )}
       {children}
