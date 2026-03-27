@@ -694,17 +694,22 @@ export default function NotesScreen() {
 
         {notes.length === 0 ? (
           <View style={styles.emptyState}>
-            <View style={[styles.emptyIcon, {
-              backgroundColor: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)",
-              borderWidth: 1,
-              borderColor: isDark ? "rgba(255,255,255,0.35)" : "rgba(0,0,0,0.28)",
+            <View style={[styles.emptyGlass, {
+              backgroundColor: isDark ? "rgba(30,30,35,0.68)" : "rgba(255,255,255,0.72)",
+              borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.06)",
             }]}>
-              <Ionicons name="mic-outline" size={36} color={colors.textSecondary} />
+              <View style={[styles.emptyIcon, {
+                backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
+                borderWidth: 1,
+                borderColor: isDark ? "rgba(255,255,255,0.20)" : "rgba(0,0,0,0.12)",
+              }]}>
+                <Ionicons name="mic-outline" size={36} color={colors.textSecondary} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>No recordings yet</Text>
+              <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+                Tap the + button to record a voice note or capture a meeting
+              </Text>
             </View>
-            <Text style={[styles.emptyTitle, { color: colors.text }]}>No recordings yet</Text>
-            <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-              Tap the + button to record a voice note or capture a meeting
-            </Text>
           </View>
         ) : (
           <FlatList
@@ -961,9 +966,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 40,
-    gap: 12,
+    paddingHorizontal: 32,
     marginTop: -60,
+  },
+  emptyGlass: {
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 32,
+    paddingHorizontal: 28,
+    borderRadius: 24,
+    borderWidth: 1,
   },
   emptyIcon: {
     width: 80,
