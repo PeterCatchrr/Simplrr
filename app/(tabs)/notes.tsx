@@ -546,7 +546,7 @@ export default function NotesScreen() {
         style={[
           styles.noteCard,
           {
-            backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)",
+            backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
             borderLeftColor: typeColor,
           },
         ]}
@@ -695,7 +695,7 @@ export default function NotesScreen() {
         {notes.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={[styles.emptyGlass, {
-              backgroundColor: isDark ? "rgba(30,30,35,0.68)" : "rgba(255,255,255,0.72)",
+              backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
               borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.06)",
             }]}>
               <View style={[styles.emptyIcon, {

@@ -494,7 +494,7 @@ export default function ListsScreen() {
           style={({ pressed }) => [
             styles.searchBar,
             {
-              backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)",
+              backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
               borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.08)",
               transform: [{ scale: pressed ? 0.98 : 1 }],
             },
@@ -505,7 +505,7 @@ export default function ListsScreen() {
           <Text style={[styles.searchPlaceholder, { color: colors.textSecondary }]}>Quick Find</Text>
         </Pressable>
 
-        <View style={[styles.smartListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }]}>
+        <View style={[styles.smartListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }]}>
           <SmartListRow
             iconName="mail-outline"
             IconComponent={Ionicons}
@@ -587,7 +587,7 @@ export default function ListsScreen() {
           )}
         </View>
 
-        <View style={[styles.userListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }]}>
+        <View style={[styles.userListsSection, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }]}>
           {listGroups.length > 0 && (
             <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Groups</Text>
           )}

@@ -284,7 +284,7 @@ export default function ProfileScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Appearance</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
@@ -373,7 +373,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>General</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
@@ -396,7 +396,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Inspiration</Text>
         <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleToggleInspiration}>
           <View style={styles.settingLeft}>
@@ -414,7 +414,7 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Privacy</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
@@ -444,7 +444,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Smart Lists</Text>
         <View style={styles.settingRow}>
           <View style={styles.settingLeft}>
@@ -467,7 +467,7 @@ export default function ProfileScreen() {
         </View>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>Data</Text>
         <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleExport}>
           <View style={styles.settingLeft}>
@@ -500,7 +500,7 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)" }, sectionShadow]}>
+      <View style={[styles.section, { backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)" }, sectionShadow]}>
         <Pressable style={({ pressed }) => [styles.settingRow, pressed && styles.rowPressed]} onPress={handleSignOut}>
           <View style={styles.settingLeft}>
             <View style={[styles.iconContainer, { backgroundColor: "rgba(255,93,57,0.12)" }]}>

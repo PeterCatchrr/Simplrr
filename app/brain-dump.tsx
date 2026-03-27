@@ -108,7 +108,7 @@ export default function BrainDumpScreen() {
     [inboxTasks]
   );
 
-  const glassBg = isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)";
+  const glassBg = isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)";
 
   return (
     <ScreenBackground>

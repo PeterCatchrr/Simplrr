@@ -35,7 +35,7 @@ export function InspirationCard() {
 
   return (
     <View style={[styles.card, {
-      backgroundColor: isDark ? "rgba(30,30,35,0.72)" : "rgba(255,255,255,0.72)",
+      backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
       borderColor: isDark ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.06)",
       shadowColor: isDark ? "rgba(0,0,0,0.4)" : "rgba(0,0,0,0.06)",
       shadowOffset: { width: 0, height: 4 },
