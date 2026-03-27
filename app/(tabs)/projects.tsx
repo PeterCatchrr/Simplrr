@@ -136,6 +136,7 @@ function GroupSection({
   taskCounts,
   onToggle,
   onLongPress,
+  onMore,
   onProjectPress,
   onProjectMore,
   onAddList,
@@ -146,6 +147,7 @@ function GroupSection({
   taskCounts: Record<string, number>;
   onToggle: () => void;
   onLongPress: () => void;
+  onMore: () => void;
   onProjectPress: (p: Project) => void;
   onProjectMore: (p: Project) => void;
   onAddList: () => void;
@@ -222,6 +224,13 @@ function GroupSection({
                 <Feather name="shuffle" size={14} color={colors.textSecondary} />
               </Pressable>
             )}
+            <Pressable
+              onPress={(e) => { e.stopPropagation(); onMore(); }}
+              hitSlop={12}
+              style={styles.reorderButton}
+            >
+              <Feather name="more-horizontal" size={16} color={colors.textSecondary} />
+            </Pressable>
             <Pressable
               onPress={(e) => { e.stopPropagation(); onAddList(); }}
               hitSlop={8}
@@ -579,6 +588,7 @@ export default function ListsScreen() {
                 taskCounts={taskCounts}
                 onToggle={() => handleToggleGroup(group)}
                 onLongPress={() => handleGroupLongPress(group)}
+                onMore={() => handleGroupLongPress(group)}
                 onProjectPress={handleProjectPress}
                 onProjectMore={handleProjectMore}
                 onAddList={() => {
