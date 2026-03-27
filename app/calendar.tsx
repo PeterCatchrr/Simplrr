@@ -6,6 +6,9 @@ import {
   Pressable,
   FlatList,
   Platform,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
 } from "react-native";
 import { router } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
@@ -34,12 +37,15 @@ function isSameDay(d1: Date, d2: Date) {
 }
 
 export default function CalendarScreen() {
-  const { colors, accent, isDark } = useTheme();
-  const { tasks, projects, completeTask } = useData();
+  const { colors, accent } = useTheme();
+  const { tasks, projects, completeTask, createTask } = useData();
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
   const [selectedDate, setSelectedDate] = useState(today);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [addingTask, setAddingTask] = useState(false);
 
   const tasksWithDates = useMemo(() => {
     return tasks.filter((t) => t.dueDate && !t.completedAt);
@@ -112,6 +118,17 @@ export default function CalendarScreen() {
     await completeTask(id);
   }, [completeTask]);
 
+  const handleAddTask = async () => {
+    if (!newTaskTitle.trim()) return;
+    setAddingTask(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const dueDate = new Date(currentYear, currentMonth, selectedDate.getDate()).getTime();
+    await createTask(newTaskTitle.trim(), null, dueDate);
+    setNewTaskTitle("");
+    setAddingTask(false);
+    setShowAddModal(false);
+  };
+
   const getProjectName = (projectId: string | null) => {
     if (!projectId) return "Inbox";
     const p = projects.find((pr) => pr.id === projectId);
@@ -179,27 +196,31 @@ export default function CalendarScreen() {
             return (
               <Pressable
                 key={`day-${day}`}
-                style={[
-                  styles.dayCell,
-                  isSelected && { backgroundColor: accent },
-                  isTodayDate && !isSelected && { borderWidth: 1.5, borderColor: accent },
-                ]}
+                style={styles.dayCell}
                 onPress={() => handleDayPress(day)}
               >
-                <Text
+                <View
                   style={[
-                    styles.dayText,
-                    { color: isSelected ? "#fff" : colors.text },
-                    isTodayDate && !isSelected && { color: accent, fontFamily: "Outfit_700Bold" },
+                    styles.dayCircle,
+                    isSelected && { backgroundColor: accent },
+                    isTodayDate && !isSelected && { borderWidth: 1.5, borderColor: accent },
                   ]}
                 >
-                  {day}
-                </Text>
+                  <Text
+                    style={[
+                      styles.dayText,
+                      { color: isSelected ? "#fff" : colors.text },
+                      isTodayDate && !isSelected && { color: accent, fontFamily: "Outfit_700Bold" },
+                    ]}
+                  >
+                    {day}
+                  </Text>
+                </View>
                 {hasTasks && (
                   <View
                     style={[
                       styles.taskDot,
-                      { backgroundColor: isSelected ? "#fff" : accent },
+                      { backgroundColor: isSelected ? accent : accent },
                     ]}
                   />
                 )}
@@ -212,9 +233,22 @@ export default function CalendarScreen() {
 
         <View style={styles.selectedHeader}>
           <Text style={[styles.selectedDateLabel, { color: colors.text }]}>{selectedDateLabel}</Text>
-          <Text style={[styles.taskCountLabel, { color: colors.textSecondary }]}>
-            {selectedTasks.length} {selectedTasks.length === 1 ? "task" : "tasks"}
-          </Text>
+          <View style={styles.selectedHeaderRight}>
+            <Text style={[styles.taskCountLabel, { color: colors.textSecondary }]}>
+              {selectedTasks.length} {selectedTasks.length === 1 ? "task" : "tasks"}
+            </Text>
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setNewTaskTitle("");
+                setShowAddModal(true);
+              }}
+              hitSlop={8}
+              style={({ pressed }) => [styles.addBtn, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Feather name="plus-circle" size={22} color={accent} />
+            </Pressable>
+          </View>
         </View>
 
         <FlatList
@@ -261,6 +295,54 @@ export default function CalendarScreen() {
           )}
         />
       </View>
+
+      <Modal
+        visible={showAddModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowAddModal(false)}
+      >
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <Pressable style={StyleSheet.absoluteFillObject} onPress={() => setShowAddModal(false)} />
+          <View style={[styles.addModal, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.addModalTitle, { color: colors.text }]}>
+              New Task — {selectedDateLabel}
+            </Text>
+            <TextInput
+              style={[styles.addModalInput, {
+                backgroundColor: colors.surfaceSecondary,
+                color: colors.text,
+                borderColor: colors.border,
+              }]}
+              placeholder="Task title"
+              placeholderTextColor={colors.textSecondary}
+              value={newTaskTitle}
+              onChangeText={setNewTaskTitle}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={handleAddTask}
+            />
+            <View style={styles.addModalButtons}>
+              <Pressable
+                style={[styles.addModalCancel, { backgroundColor: colors.surfaceSecondary }]}
+                onPress={() => setShowAddModal(false)}
+              >
+                <Text style={[styles.addModalCancelText, { color: colors.textSecondary }]}>Cancel</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.addModalConfirm, { backgroundColor: accent, opacity: newTaskTitle.trim() ? 1 : 0.4 }]}
+                onPress={handleAddTask}
+                disabled={!newTaskTitle.trim() || addingTask}
+              >
+                <Text style={styles.addModalConfirmText}>{addingTask ? "Adding…" : "Add Task"}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </ScreenBackground>
   );
 }
@@ -317,8 +399,13 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 20,
-    position: "relative",
+  },
+  dayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dayText: {
     fontSize: 15,
@@ -344,6 +431,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 12,
   },
+  selectedHeaderRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
   selectedDateLabel: {
     fontSize: 17,
     fontFamily: "Outfit_700Bold",
@@ -353,6 +445,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: "Outfit_400Regular",
   },
+  addBtn: {},
   emptyDay: {
     alignItems: "center",
     paddingTop: 32,
@@ -393,5 +486,55 @@ const styles = StyleSheet.create({
   taskSep: {
     height: StyleSheet.hairlineWidth,
     marginLeft: 54,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  addModal: {
+    width: "84%",
+    borderRadius: 20,
+    padding: 24,
+    gap: 16,
+  },
+  addModalTitle: {
+    fontSize: 16,
+    fontFamily: "Outfit_700Bold",
+    textAlign: "center",
+  },
+  addModalInput: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    fontFamily: "Outfit_400Regular",
+  },
+  addModalButtons: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  addModalCancel: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  addModalCancelText: {
+    fontSize: 15,
+    fontFamily: "Outfit_500Medium",
+  },
+  addModalConfirm: {
+    flex: 1,
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: "center",
+  },
+  addModalConfirmText: {
+    fontSize: 15,
+    fontFamily: "Outfit_600SemiBold",
+    color: "#fff",
   },
 });
