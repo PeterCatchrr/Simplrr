@@ -423,11 +423,10 @@ export default function ListsScreen() {
     const trimmed = newTaskText.trim();
     if (!trimmed) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    const inboxProj = projects.find((p) => p.name === "Inbox");
-    await createTask(trimmed, inboxProj ? inboxProj.id : null);
+    await createTask(trimmed, inboxProject ? inboxProject.id : null);
     setNewTaskText("");
     setShowCreateTaskModal(false);
-  }, [newTaskText, createTask, projects]);
+  }, [newTaskText, createTask, inboxProject]);
 
   const handleToggleGroup = useCallback(
     async (group: ListGroup) => {
