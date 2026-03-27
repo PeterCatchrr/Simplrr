@@ -87,6 +87,8 @@ export default function ProfileScreen() {
   const [showSignOutModal, setShowSignOutModal] = useState(false);
   const [showResetModal, setShowResetModal] = useState(false);
   const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [showEditNameModal, setShowEditNameModal] = useState(false);
+  const [editNameText, setEditNameText] = useState("");
   const [deletePassword, setDeletePassword] = useState("");
   const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -118,6 +120,19 @@ export default function ProfileScreen() {
       await updateProfile({ photoUri: result.assets[0].uri });
     }
   }, [updateProfile, avatarScale]);
+
+  const handleOpenEditName = useCallback(() => {
+    setEditNameText(profile?.name || "");
+    setShowEditNameModal(true);
+  }, [profile]);
+
+  const handleSaveName = useCallback(async () => {
+    const trimmed = editNameText.trim();
+    if (!trimmed) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    await updateProfile({ name: trimmed });
+    setShowEditNameModal(false);
+  }, [editNameText, updateProfile]);
 
   const handleToggleInspiration = useCallback(async () => {
     Haptics.selectionAsync();
@@ -269,9 +284,12 @@ export default function ProfileScreen() {
             <Feather name="camera" size={12} color="#fff" />
           </View>
         </AnimatedPressable>
-        <Text style={[styles.profileName, { color: colors.text }]}>
-          {profile?.name || "Simplrr User"}
-        </Text>
+        <Pressable onPress={handleOpenEditName} style={styles.editNameRow} hitSlop={8}>
+          <Text style={[styles.profileName, { color: colors.text }]}>
+            {profile?.name || "Simplrr User"}
+          </Text>
+          <Feather name="edit-2" size={14} color={colors.textSecondary} style={{ marginLeft: 6, marginTop: 2 }} />
+        </Pressable>
         {profile?.email ? (
           <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
             {profile.email}
@@ -527,6 +545,37 @@ export default function ProfileScreen() {
         <Text style={[styles.footerSubtext, { color: colors.textSecondary }]}>Made with care</Text>
       </View>
     </ScrollView>
+      <Modal
+        visible={showEditNameModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowEditNameModal(false)}
+      >
+        <KeyboardAvoidingView style={styles.modalOverlay} behavior={Platform.OS === "ios" ? "padding" : "height"}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setShowEditNameModal(false)} />
+          <View style={[styles.modalSheet, { backgroundColor: colors.surface }, modalShadow]}>
+            <Text style={[styles.modalTitle, { color: colors.text, marginBottom: 16 }]}>Edit Name</Text>
+            <TextInput
+              style={[styles.nameInput, { color: colors.text, backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+              value={editNameText}
+              onChangeText={setEditNameText}
+              placeholder="Your name"
+              placeholderTextColor={colors.textSecondary}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={handleSaveName}
+            />
+            <Pressable
+              onPress={handleSaveName}
+              style={[styles.modalConfirmBtn, { backgroundColor: accent, opacity: editNameText.trim().length > 0 ? 1 : 0.5 }]}
+              disabled={editNameText.trim().length === 0}
+            >
+              <Text style={styles.modalConfirmText}>Save</Text>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
       <Modal
         visible={showSignOutModal}
         transparent
@@ -860,5 +909,31 @@ const styles = StyleSheet.create({
     fontFamily: "Outfit_400Regular",
     borderWidth: 1,
     marginBottom: 16,
+  },
+  editNameRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  nameInput: {
+    width: "100%",
+    height: 48,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    fontFamily: "Outfit_400Regular",
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  modalConfirmBtn: {
+    width: "100%",
+    paddingVertical: 14,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+  modalConfirmText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontFamily: "Outfit_600SemiBold",
   },
 });
