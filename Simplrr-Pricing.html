@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+  <html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <title>Simplrr Pricing</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', sans-serif; background: #F8F9FA; color: #1A1A2E; padding: 48px; }
+    @media print { body { padding: 24px; background: white; } .no-print { display: none; } }
+
+    .header { background: linear-gradient(135deg, #0760FB, #5B3FF8); border-radius: 20px; padding: 40px 48px; color: white; margin-bottom: 36px; }
+    .header h1 { font-size: 42px; font-weight: 800; letter-spacing: -1px; }
+    .header p { font-size: 15px; opacity: 0.8; margin-top: 6px; }
+    .tagline { text-align: center; font-size: 15px; font-weight: 600; color: #0760FB; margin-bottom: 32px; }
+
+    .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 40px; }
+    .tier { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.07); }
+    .tier-header { padding: 18px 20px; }
+    .tier-name { font-size: 16px; font-weight: 700; color: white; }
+    .tier-body { padding: 20px; }
+    .tier-price { font-size: 28px; font-weight: 800; margin-bottom: 2px; }
+    .tier-period { font-size: 12px; color: #6B7280; margin-bottom: 14px; }
+    .tier-hours { font-size: 14px; font-weight: 700; }
+    .tier-mins { font-size: 11px; color: #6B7280; margin-bottom: 14px; }
+    .divider { border: none; border-top: 1px solid #F3F4F6; margin-bottom: 14px; }
+    .feature { font-size: 12px; color: #374151; margin-bottom: 7px; display: flex; align-items: flex-start; gap: 6px; }
+    .feature::before { content: "✓"; font-weight: 700; flex-shrink: 0; }
+
+    .free .tier-header { background: #6B7280; }
+    .free .tier-price { color: #6B7280; }
+    .free .feature::before { color: #6B7280; }
+
+    .pro .tier-header { background: #10B981; }
+    .pro .tier-price { color: #10B981; }
+    .pro .feature::before { color: #10B981; }
+
+    .plus .tier-header { background: #7159FF; }
+    .plus .tier-price { color: #7159FF; }
+    .plus .feature::before { color: #7159FF; }
+
+    .max .tier-header { background: linear-gradient(135deg, #0760FB, #5B3FF8); }
+    .max .tier-price { color: #0760FB; }
+    .max .feature::before { color: #0760FB; }
+    .max { border: 2px solid #0760FB; }
+
+    .compare { background: white; border-radius: 16px; padding: 28px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); margin-bottom: 24px; }
+    .compare h2 { font-size: 18px; font-weight: 700; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; padding: 10px 14px; background: #F3F4F6; color: #6B7280; font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+    td { padding: 12px 14px; border-bottom: 1px solid #F3F4F6; }
+    tr.highlight td { background: #EEF2FF; color: #0760FB; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+
+    .footnote { font-size: 11px; color: #9CA3AF; line-height: 1.6; }
+    .footer { text-align: center; margin-top: 32px; color: #9CA3AF; font-size: 12px; }
+
+    .badge { display: inline-block; background: #0760FB; color: white; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px; margin-left: 8px; vertical-align: middle; }
+  </style>
+  </head>
+  <body>
+
+  <div class="header">
+    <h1>Simplrr</h1>
+    <p>Task Management + AI Voice & Meeting Intelligence</p>
+  </div>
+
+  <p class="tagline">Cheaper than every competitor. More product than every competitor.</p>
+
+  <div class="tiers">
+    <div class="tier free">
+      <div class="tier-header"><div class="tier-name">Free</div></div>
+      <div class="tier-body">
+        <div class="tier-price">$0</div>
+        <div class="tier-period">forever</div>
+        <div class="tier-hours">1 hour</div>
+        <div class="tier-mins">60 min/month</div>
+        <hr class="divider">
+        <div class="feature">Full Task Manager</div>
+        <div class="feature">Cloud Sync</div>
+        <div class="feature">Voice Notes</div>
+        <div class="feature">60 min transcription/month</div>
+      </div>
+    </div>
+
+    <div class="tier pro">
+      <div class="tier-header"><div class="tier-name">Pro</div></div>
+      <div class="tier-body">
+        <div class="tier-price">$4.99</div>
+        <div class="tier-period">/month</div>
+        <div class="tier-hours">10 hours</div>
+        <div class="tier-mins">600 min/month</div>
+        <hr class="divider">
+        <div class="feature">Everything in Free</div>
+        <div class="feature">AI Summaries</div>
+        <div class="feature">10 hrs transcription/month</div>
+        <div class="feature">Priority support</div>
+      </div>
+    </div>
+
+    <div class="tier plus">
+      <div class="tier-header"><div class="tier-name">Plus</div></div>
+      <div class="tier-body">
+        <div class="tier-price">$7.99</div>
+        <div class="tier-period">/month</div>
+        <div class="tier-hours">20 hours</div>
+        <div class="tier-mins">1,200 min/month</div>
+        <hr class="divider">
+        <div class="feature">Everything in Pro</div>
+        <div class="feature">AI Summaries</div>
+        <div class="feature">20 hrs transcription/month</div>
+        <div class="feature">Priority support</div>
+      </div>
+    </div>
+
+    <div class="tier max">
+      <div class="tier-header">
+        <div class="tier-name">Max <span class="badge">BEST VALUE</span></div>
+      </div>
+      <div class="tier-body">
+        <div class="tier-price">$14.99</div>
+        <div class="tier-period">/month</div>
+        <div class="tier-hours">45 hours</div>
+        <div class="tier-mins">Fair use* (2,700 min/month)</div>
+        <hr class="divider">
+        <div class="feature">Everything in Plus</div>
+        <div class="feature">Unlimited AI Summaries</div>
+        <div class="feature">45 hrs transcription/month</div>
+        <div class="feature">Priority support</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <h2>How We Compare</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th>Price</th>
+          <th>Transcription</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Fireflies Pro</td>
+          <td>$10.00/mo</td>
+          <td>Unlimited transcription</td>
+          <td>No task manager. AI credits extra. Storage capped.</td>
+        </tr>
+        <tr>
+          <td>Otter Pro</td>
+          <td>$8.33/mo</td>
+          <td>1,200 min/month</td>
+          <td>No task manager. Desktop-first.</td>
+        </tr>
+        <tr>
+          <td>Fathom Pro</td>
+          <td>$19.00/mo</td>
+          <td>Unlimited recordings</td>
+          <td>No mobile recording. Desktop only.</td>
+        </tr>
+        <tr class="highlight">
+          <td>Simplrr Plus</td>
+          <td>$7.99/mo</td>
+          <td>1,200 min/month</td>
+          <td>Full task manager included. Mobile-first. Cheaper.</td>
+        </tr>
+        <tr class="highlight">
+          <td>Simplrr Max</td>
+          <td>$14.99/mo</td>
+          <td>2,700 min/month (45 hrs)</td>
+          <td>Everything. Best value for power users.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="footnote">* Max plan fair use policy: up to 2,700 minutes (45 hours) of transcription per calendar month. This accommodates over 99% of users. Users significantly exceeding this limit may be contacted by our team.</p>
+
+  <div class="footer">simplrr.app</div>
+
+  </body>
+  </html>
