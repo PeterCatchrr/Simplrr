@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "node:http";
 import pg from "pg";
 import { speechToText, ensureCompatibleFormat } from "./replit_integrations/audio/client";
+import { generatePricingPdf } from "./pricing-pdf";
 
 const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
@@ -303,6 +304,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/status", (_req: Request, res: Response) => {
     res.json({ status: "ok", timestamp: Date.now() });
+  });
+
+  app.get("/pricing.pdf", (_req: Request, res: Response) => {
+    generatePricingPdf(res);
   });
 
   const httpServer = createServer(app);
