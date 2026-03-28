@@ -14,6 +14,7 @@ import {
   KeyboardAvoidingView,
   Keyboard,
   Share,
+  InteractionManager,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -518,41 +519,39 @@ export default function NotesScreen() {
     setShowListPicker(true);
   };
 
-  const handleShareNote = async (noteId: string) => {
+  const handleShareNote = (noteId: string) => {
     const note = notes.find((n) => n.id === noteId);
     if (!note) return;
 
-    // Dismiss options menu first, then wait for modal animation to complete
     setOptionsNoteId(null);
-    await new Promise((resolve) => setTimeout(resolve, 350));
 
-    const lines: string[] = [];
-    lines.push(`${note.title}`);
-    lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
+    InteractionManager.runAfterInteractions(() => {
+      const lines: string[] = [];
+      lines.push(`${note.title}`);
+      lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
 
-    if (note.summary) {
+      if (note.summary) {
+        lines.push("");
+        lines.push("AI Summary");
+        lines.push("----------");
+        lines.push(note.summary);
+      }
+
+      if (note.transcript) {
+        lines.push("");
+        lines.push("Transcript");
+        lines.push("----------");
+        lines.push(note.transcript);
+      }
+
       lines.push("");
-      lines.push("AI Summary");
-      lines.push("----------");
-      lines.push(note.summary);
-    }
+      lines.push("Shared via Simplrr");
 
-    if (note.transcript) {
-      lines.push("");
-      lines.push("Transcript");
-      lines.push("----------");
-      lines.push(note.transcript);
-    }
-
-    lines.push("");
-    lines.push("Shared via Simplrr");
-
-    try {
-      await Share.share({
+      Share.share({
         message: lines.join("\n"),
         title: note.title,
-      });
-    } catch {}
+      }).catch(() => {});
+    });
   };
 
   const toggleExpand = (id: string) => {
