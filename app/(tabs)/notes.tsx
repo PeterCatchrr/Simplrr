@@ -519,23 +519,28 @@ export default function NotesScreen() {
   };
 
   const handleShareNote = async (noteId: string) => {
-    setOptionsNoteId(null);
     const note = notes.find((n) => n.id === noteId);
     if (!note) return;
 
+    // Dismiss options menu first, then wait for modal animation to complete
+    setOptionsNoteId(null);
+    await new Promise((resolve) => setTimeout(resolve, 350));
+
     const lines: string[] = [];
-    lines.push(`📋 ${note.title}`);
-    lines.push(`🕐 ${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
+    lines.push(`${note.title}`);
+    lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
 
     if (note.summary) {
       lines.push("");
-      lines.push("✨ AI Summary");
+      lines.push("AI Summary");
+      lines.push("----------");
       lines.push(note.summary);
     }
 
     if (note.transcript) {
       lines.push("");
-      lines.push("📝 Transcript");
+      lines.push("Transcript");
+      lines.push("----------");
       lines.push(note.transcript);
     }
 

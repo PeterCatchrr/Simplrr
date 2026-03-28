@@ -130,9 +130,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      let hasStoredEmail = false;
       try {
         const email = await getSyncEmail();
         if (email) {
+          hasStoredEmail = true;
           const serverData = await pullSync(email);
           if (serverData && serverData.success) {
             await DB.restoreFromServer(serverData);
@@ -143,6 +145,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
       await DB.ensureInboxExists();
       await refreshAll();
+      // If the user has a stored email but the local profile is missing
+      // hasCompletedOnboarding (e.g. after a failed pull on a fresh install
+      // or after sign-out + server unavailable), restore the session flag so
+      // the app doesn't kick them back to onboarding unnecessarily.
+      if (hasStoredEmail) {
+        const localProfile = await DB.getProfile();
+        if (!localProfile?.hasCompletedOnboarding) {
+          await DB.updateProfile({ hasCompletedOnboarding: true });
+          await refreshAll();
+        }
+      }
       const allSettings = await DB.getAllSettings();
       const cache: Record<string, string> = {};
       allSettings.forEach(({ key, value }) => { cache[key] = value; });
