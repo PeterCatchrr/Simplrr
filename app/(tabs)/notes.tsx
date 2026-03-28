@@ -13,6 +13,7 @@ import {
   TextInput,
   KeyboardAvoidingView,
   Keyboard,
+  Share,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -517,6 +518,38 @@ export default function NotesScreen() {
     setShowListPicker(true);
   };
 
+  const handleShareNote = async (noteId: string) => {
+    setOptionsNoteId(null);
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+
+    const lines: string[] = [];
+    lines.push(`📋 ${note.title}`);
+    lines.push(`🕐 ${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
+
+    if (note.summary) {
+      lines.push("");
+      lines.push("✨ AI Summary");
+      lines.push(note.summary);
+    }
+
+    if (note.transcript) {
+      lines.push("");
+      lines.push("📝 Transcript");
+      lines.push(note.transcript);
+    }
+
+    lines.push("");
+    lines.push("Shared via Simplrr");
+
+    try {
+      await Share.share({
+        message: lines.join("\n"),
+        title: note.title,
+      });
+    } catch {}
+  };
+
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
       const next = new Set(prev);
@@ -904,6 +937,11 @@ export default function NotesScreen() {
               <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && openAddToList(optionsNoteId)}>
                 <Ionicons name="checkbox-outline" size={19} color={colors.text} />
                 <Text style={[styles.optionsText, { color: colors.text }]}>Create task</Text>
+              </Pressable>
+              <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
+              <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && handleShareNote(optionsNoteId)}>
+                <Ionicons name="share-outline" size={19} color={colors.text} />
+                <Text style={[styles.optionsText, { color: colors.text }]}>Share</Text>
               </Pressable>
               <View style={[styles.optionsDivider, { backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)" }]} />
               <Pressable style={styles.optionsItem} onPress={() => optionsNoteId && handleDeleteNote(optionsNoteId)}>
