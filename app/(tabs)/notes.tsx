@@ -780,41 +780,47 @@ export default function NotesScreen() {
       <View style={[styles.container, { paddingTop: topInset }]}>
         <Text style={[styles.screenTitle, { color: colors.text }]}>Notes</Text>
 
-        {notes.length === 0 ? (
-          <View style={styles.emptyState}>
-            <View style={[styles.emptyGlass, {
-              backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
-              borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.06)",
-            }]}>
-              <View style={[styles.emptyIcon, {
-                backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
-                borderWidth: 1,
-                borderColor: isDark ? "rgba(255,255,255,0.20)" : "rgba(0,0,0,0.12)",
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          keyboardVerticalOffset={0}
+        >
+          {notes.length === 0 ? (
+            <View style={styles.emptyState}>
+              <View style={[styles.emptyGlass, {
+                backgroundColor: isDark ? "rgba(30,30,35,0.55)" : "rgba(255,255,255,0.55)",
+                borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.06)",
               }]}>
-                <Ionicons name="mic-outline" size={36} color={colors.textSecondary} />
+                <View style={[styles.emptyIcon, {
+                  backgroundColor: isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.05)",
+                  borderWidth: 1,
+                  borderColor: isDark ? "rgba(255,255,255,0.20)" : "rgba(0,0,0,0.12)",
+                }]}>
+                  <Ionicons name="mic-outline" size={36} color={colors.textSecondary} />
+                </View>
+                <Text style={[styles.emptyTitle, { color: colors.text }]}>No recordings yet</Text>
+                <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
+                  Tap the + button to record a voice note or capture a meeting
+                </Text>
               </View>
-              <Text style={[styles.emptyTitle, { color: colors.text }]}>No recordings yet</Text>
-              <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-                Tap the + button to record a voice note or capture a meeting
-              </Text>
             </View>
-          </View>
-        ) : (
-          <FlatList
-            data={notes}
-            keyExtractor={(n) => n.id}
-            renderItem={renderNote}
-            contentContainerStyle={{
-              paddingHorizontal: 16,
-              paddingTop: 8,
-              paddingBottom: (Platform.OS === "web" ? 84 : insets.bottom) + 90 + keyboardHeight,
-            }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
-            ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
-          />
-        )}
+          ) : (
+            <FlatList
+              data={notes}
+              keyExtractor={(n) => n.id}
+              renderItem={renderNote}
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingTop: 8,
+                paddingBottom: (Platform.OS === "web" ? 84 : insets.bottom) + 90,
+              }}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+            />
+          )}
+        </KeyboardAvoidingView>
 
         {/* FAB */}
         <DraggableFab
