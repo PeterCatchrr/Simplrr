@@ -42,6 +42,7 @@ interface VoiceNote {
   audioUri?: string;
   transcript?: string;
   summary?: string;
+  userNotes?: string;
   transcribeStatus: TranscribeStatus;
   summaryStatus: SummaryStatus;
   createdAt: number;
@@ -550,6 +551,13 @@ export default function NotesScreen() {
       lines.push("Open Simplrr to generate a transcript and summary.");
     }
 
+    const hasUserNotes = !!note.userNotes?.trim();
+    if (hasUserNotes) {
+      lines.push("");
+      lines.push("─── My Notes ───");
+      lines.push(note.userNotes!.trim());
+    }
+
     lines.push("");
     lines.push("— Shared via Simplrr – Your personal AI meeting note taker! Try me at www.simplrr.ai");
 
@@ -740,6 +748,27 @@ export default function NotesScreen() {
                 )}
               </View>
             )}
+
+            {/* Your Notes — user-editable section always visible when expanded */}
+            <View style={[styles.userNotesBlock, {
+              backgroundColor: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.03)",
+              borderColor: isDark ? "rgba(255,255,255,0.10)" : "rgba(0,0,0,0.08)",
+            }]}>
+              <View style={styles.labelRow}>
+                <Ionicons name="create-outline" size={12} color={colors.textSecondary} />
+                <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Your Notes</Text>
+              </View>
+              <TextInput
+                style={[styles.userNotesInput, { color: colors.text }]}
+                multiline
+                placeholder="Add anything the AI missed…"
+                placeholderTextColor={isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.25)"}
+                value={item.userNotes ?? ""}
+                onChangeText={(text) => updateNote(item.id, { userNotes: text })}
+                textAlignVertical="top"
+                scrollEnabled={false}
+              />
+            </View>
           </View>
         )}
       </View>
@@ -1119,6 +1148,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     gap: 6,
     marginTop: 8,
+  },
+  userNotesBlock: {
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    gap: 6,
+    marginTop: 8,
+  },
+  userNotesInput: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: "Inter_400Regular",
+    minHeight: 60,
   },
 
   // FAB menu
