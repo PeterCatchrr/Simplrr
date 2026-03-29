@@ -521,27 +521,37 @@ export default function NotesScreen() {
   };
 
   const doShareNote = (noteId: string) => {
-    const note = notes.find((n) => n.id === noteId);
+    const note = notesRef.current.find((n) => n.id === noteId);
     if (!note) return;
     pendingShareRef.current = null;
 
+    const hasSummary = !!note.summary?.trim();
+    const hasTranscript = !!note.transcript?.trim();
+
     const lines: string[] = [];
-    lines.push(`${note.title}`);
+    lines.push(`📋 ${note.title}`);
     lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
-    if (note.summary) {
+
+    if (hasSummary) {
       lines.push("");
-      lines.push("AI Summary");
-      lines.push("----------");
-      lines.push(note.summary);
+      lines.push("─── Summary ───");
+      lines.push(note.summary!.trim());
     }
-    if (note.transcript) {
+
+    if (hasTranscript) {
       lines.push("");
-      lines.push("Transcript");
-      lines.push("----------");
-      lines.push(note.transcript);
+      lines.push("─── Transcript ───");
+      lines.push(note.transcript!.trim());
     }
+
+    if (!hasSummary && !hasTranscript) {
+      lines.push("");
+      lines.push("This recording has not been transcribed yet.");
+      lines.push("Open Simplrr to generate a transcript and summary.");
+    }
+
     lines.push("");
-    lines.push("Shared via Simplrr");
+    lines.push("— Shared via Simplrr");
 
     Share.share({ message: lines.join("\n"), title: note.title }).catch(() => {});
   };
