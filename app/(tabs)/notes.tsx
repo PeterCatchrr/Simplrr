@@ -84,6 +84,7 @@ export default function NotesScreen() {
   const [notes, setNotes] = useState<VoiceNote[]>([]);
   const notesRef = useRef<VoiceNote[]>([]);
   const [showFabMenu, setShowFabMenu] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   // Recording
   const [recordingType, setRecordingType] = useState<"voice" | "meeting" | null>(null);
@@ -136,6 +137,12 @@ export default function NotesScreen() {
   useEffect(() => {
     notesRef.current = notes;
   }, [notes]);
+
+  useEffect(() => {
+    const show = Keyboard.addListener("keyboardDidShow", (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener("keyboardDidHide", () => setKeyboardHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
 
   const loadNotes = async () => {
     try {
@@ -551,13 +558,6 @@ export default function NotesScreen() {
       lines.push("Open Simplrr to generate a transcript and summary.");
     }
 
-    const hasUserNotes = !!note.userNotes?.trim();
-    if (hasUserNotes) {
-      lines.push("");
-      lines.push("─── My Notes ───");
-      lines.push(note.userNotes!.trim());
-    }
-
     lines.push("");
     lines.push("— Shared via Simplrr – Your personal AI meeting note taker! Try me at www.simplrr.ai");
 
@@ -807,9 +807,11 @@ export default function NotesScreen() {
             contentContainerStyle={{
               paddingHorizontal: 16,
               paddingTop: 8,
-              paddingBottom: (Platform.OS === "web" ? 84 : insets.bottom) + 90,
+              paddingBottom: (Platform.OS === "web" ? 84 : insets.bottom) + 90 + keyboardHeight,
             }}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
           />
         )}
@@ -1157,9 +1159,9 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   userNotesInput: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    lineHeight: 19,
+    fontFamily: "Outfit_400Regular",
     minHeight: 60,
   },
 
