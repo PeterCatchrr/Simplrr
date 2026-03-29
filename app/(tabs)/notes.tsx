@@ -551,7 +551,7 @@ export default function NotesScreen() {
     }
 
     lines.push("");
-    lines.push("— Shared via Simplrr");
+    lines.push("— Shared via Simplrr – Your personal AI meeting note taker! Try me at www.simplrr.ai");
 
     Share.share({ message: lines.join("\n"), title: note.title }).catch(() => {});
   };
