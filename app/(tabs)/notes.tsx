@@ -104,6 +104,7 @@ export default function NotesScreen() {
 
   // Options menu
   const [optionsNoteId, setOptionsNoteId] = useState<string | null>(null);
+  const pendingShareRef = useRef<string | null>(null);
 
   // Playback
   const [playingNoteId, setPlayingNoteId] = useState<string | null>(null);
@@ -519,39 +520,50 @@ export default function NotesScreen() {
     setShowListPicker(true);
   };
 
+  const doShareNote = (noteId: string) => {
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
+    pendingShareRef.current = null;
+
+    const lines: string[] = [];
+    lines.push(`${note.title}`);
+    lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
+    if (note.summary) {
+      lines.push("");
+      lines.push("AI Summary");
+      lines.push("----------");
+      lines.push(note.summary);
+    }
+    if (note.transcript) {
+      lines.push("");
+      lines.push("Transcript");
+      lines.push("----------");
+      lines.push(note.transcript);
+    }
+    lines.push("");
+    lines.push("Shared via Simplrr");
+
+    Share.share({ message: lines.join("\n"), title: note.title }).catch(() => {});
+  };
+
+  const handleOptionsDismiss = () => {
+    if (pendingShareRef.current) {
+      doShareNote(pendingShareRef.current);
+    }
+  };
+
   const handleShareNote = (noteId: string) => {
     const note = notes.find((n) => n.id === noteId);
     if (!note) return;
-
+    pendingShareRef.current = noteId;
     setOptionsNoteId(null);
-
-    InteractionManager.runAfterInteractions(() => {
-      const lines: string[] = [];
-      lines.push(`${note.title}`);
-      lines.push(`${formatDate(note.createdAt)} · ${formatDuration(note.duration)}`);
-
-      if (note.summary) {
-        lines.push("");
-        lines.push("AI Summary");
-        lines.push("----------");
-        lines.push(note.summary);
-      }
-
-      if (note.transcript) {
-        lines.push("");
-        lines.push("Transcript");
-        lines.push("----------");
-        lines.push(note.transcript);
-      }
-
-      lines.push("");
-      lines.push("Shared via Simplrr");
-
-      Share.share({
-        message: lines.join("\n"),
-        title: note.title,
-      }).catch(() => {});
-    });
+    // On Android onDismiss is not fired — use InteractionManager there
+    if (Platform.OS !== "ios") {
+      InteractionManager.runAfterInteractions(() => {
+        if (pendingShareRef.current) doShareNote(pendingShareRef.current);
+      });
+    }
+    // On iOS: handleOptionsDismiss fires via Modal onDismiss after animation ends
   };
 
   const toggleExpand = (id: string) => {
@@ -924,7 +936,7 @@ export default function NotesScreen() {
         </Modal>
 
         {/* Options menu */}
-        <Modal visible={!!optionsNoteId} transparent animationType="fade">
+        <Modal visible={!!optionsNoteId} transparent animationType="fade" onDismiss={handleOptionsDismiss}>
           <Pressable style={styles.centeredOverlay} onPress={() => setOptionsNoteId(null)}>
             <View style={[styles.optionsCard, { backgroundColor: isDark ? "#2C2C2E" : "#FFF" }]}>
               <Pressable
